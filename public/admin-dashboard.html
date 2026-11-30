@@ -4095,5 +4095,23 @@
     </div>
 
   </body>
-
-  </html>
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.settings-nav-item').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const setting = this.dataset.setting;
+            document.querySelectorAll('.setting-content').forEach(c => c.classList.add('hidden'));
+            document.querySelectorAll('.settings-nav-item').forEach(n => {
+              n.classList.remove('active', 'border-blue-500', 'text-blue-600');
+              n.classList.add('border-transparent', 'text-gray-500');
+            });
+            this.classList.add('active', 'border-blue-500', 'text-blue-600');
+            this.classList.remove('border-transparent', 'text-gray-500');
+            const target = document.getElementById(setting + 'Setting');
+            if (target) target.classList.remove('hidden');
+            if (setting === 'locations' && typeof loadTenantLocations === 'function') loadTenantLocations();
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
