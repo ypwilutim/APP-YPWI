@@ -2437,10 +2437,6 @@ function formatKelas(tingkatan, nama_kelas) {
       paymentsLimit = 10000;
       loadPaymentsActive(1);
     }
-      // Reset to page 1 and search on the server side
-      document.getElementById('paymentsPagination').setAttribute('data-search', document.getElementById('paymentsSearch').value);
-      loadSaldo(1);
-    }
 
     let currentStudentBillingId = null;
     async function showStudentBilling(studentId) {
