@@ -3913,8 +3913,8 @@ router.post('/admin/students/incomplete/import', authenticateOperator, excelUplo
         errors.push(`Baris ${rowNo}: No. WhatsApp wajib diisi`);
         continue;
       }
-      if (!iuranRaw || isNaN(iuran)) {
-        errors.push(`Baris ${rowNo}: Iuran Bulanan wajib diisi (nominal)`);
+      if (!iuranRaw || isNaN(iuran) || iuran <= 0) {
+        errors.push(`Baris ${rowNo}: Iuran Bulanan wajib diisi (> 0)`);
         continue;
       }
       if (!status) {
@@ -4077,8 +4077,8 @@ router.post('/admin/students/import', authenticateOperator, excelUpload.single('
         errors.push(`Baris ${rowNo}: No. WhatsApp wajib diisi`);
         continue;
       }
-      if (!iuranRaw || isNaN(iuran)) {
-        errors.push(`Baris ${rowNo}: Iuran Bulanan wajib diisi (nominal)`);
+      if (!iuranRaw || isNaN(iuran) || iuran <= 0) {
+        errors.push(`Baris ${rowNo}: Iuran Bulanan wajib diisi (> 0)`);
         continue;
       }
       if (!status) {
@@ -4676,6 +4676,11 @@ router.post('/admin/students', authenticateOperator, async (req, res) => {
       tahun_masuk: tahun_masuk || null, status: status || 'aktif',
       nama_orang_tua, no_wa, email_orang_tua, nik_orang_tua
     };
+
+    const iuranValue = parseFloat(iuran_bulanan) || 0;
+    if (iuranValue <= 0) {
+      return res.status(400).json({ success: false, message: 'Iuran Bulanan wajib diisi (> 0)' });
+    }
 
     if (!fields.nama_siswa || !fields.tenant_id) {
       return res.status(400).json({ success: false, message: 'Nama siswa dan tenant_id wajib diisi' });
@@ -5312,6 +5317,11 @@ router.put('/admin/students/:id/payment', authenticateOperator, async (req, res)
 
     if (iuran_bulanan === undefined) {
       return res.status(400).json({ success: false, message: 'iuran_bulanan wajib diisi' });
+    }
+
+    const iuranValue = parseFloat(iuran_bulanan);
+    if (isNaN(iuranValue) || iuranValue <= 0) {
+      return res.status(400).json({ success: false, message: 'Iuran Bulanan harus > 0' });
     }
 
     const result = await db.query(

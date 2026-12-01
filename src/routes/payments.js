@@ -282,11 +282,6 @@ router.post('/payments/invoices/:id/approve', async (req, res) => {
       [invoiceId, invoice.status, 'paid', (req.user && req.user.id) || 0, notes || 'Pembayaran disetujui oleh bendahara']
     );
 
-    await db.query(
-      'UPDATE students SET iuran_bulanan = ? WHERE id = ?',
-      [parseFloat(paid_amount || invoice.amount), invoice.student_id]
-    );
-
     res.json({ success: true, message: 'Pembayaran berhasil disetujui' });
   } catch (error) {
     console.error('Approve internal payment error:', error);

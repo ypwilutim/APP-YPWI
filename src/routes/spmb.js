@@ -593,10 +593,16 @@ router.post('/admin/spmb/students/:id/accept', authenticateOperator, async (req,
     const tenantId = getTenant(req) || app.tenant_id;
     if (tenantId && app.tenant_id !== tenantId) return res.status(403).json({ success: false, message: 'Akses ditolak' });
 
+    // Require iuran_bulanan from request body or application data
+    const iuranBulanan = parseFloat(req.body.iuran_bulanan) || 0;
+    if (iuranBulanan <= 0) {
+      return res.status(400).json({ success: false, message: 'Iuran Bulanan wajib diisi (> 0)' });
+    }
+
     await db.transaction(async (conn) => {
       const [studentResult] = await conn.execute(
-        `INSERT INTO students (tenant_id, nama_siswa, nisn, jenis_kelamin, tahun_masuk) VALUES (?, ?, ?, ?, ?)`,
-        [app.tenant_id, app.nama, app.nisn || null, app.jenis_kelamin || null, new Date().getFullYear().toString()]
+        `INSERT INTO students (tenant_id, nama_siswa, nisn, jenis_kelamin, tahun_masuk, iuran_bulanan) VALUES (?, ?, ?, ?, ?, ?)`,
+        [app.tenant_id, app.nama, app.nisn || null, app.jenis_kelamin || null, new Date().getFullYear().toString(), iuranBulanan]
       );
       const studentId = studentResult.insertId;
       await conn.execute(

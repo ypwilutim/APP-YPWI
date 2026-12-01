@@ -283,13 +283,22 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Status</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Status Saldo</label>
                 <select id="paymentsStatus"
                   class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
                   <option value="">Semua</option>
                   <option value="tunggakan">Tunggakan</option>
                   <option value="kelebihan">Kelebihan</option>
                   <option value="lunas">Lunas</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Status Siswa</label>
+                <select id="paymentsStudentStatus"
+                  class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                  <option value="">Semua</option>
+                  <option value="aktif">Aktif</option>
+                  <option value="alumni">Alumni</option>
                 </select>
               </div>
               <div>
@@ -341,6 +350,7 @@
                   <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">#</th>
                   <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Nama Siswa</th>
                   <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">NISN</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Kelas</th>
                   <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Sekolah</th>
                   <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Iuran/Bln</th>
                   <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Status Saldo</th>
@@ -349,7 +359,7 @@
               </thead>
               <tbody id="paymentsTable" class="divide-y divide-gray-100">
                 <tr>
-                  <td colspan="7" class="px-4 py-8 text-center text-gray-500">
+                  <td colspan="8" class="px-4 py-8 text-center text-gray-500">
                     <i class="fas fa-spinner fa-spin text-xl mb-2"></i>
                     <p>Klik Tampilkan untuk memuat saldo siswa</p>
                   </td>
@@ -2034,15 +2044,17 @@
     async function loadSaldo(page = 1) {
       const tenantId = document.getElementById('paymentsTenantFilter').value;
       const statusFilter = document.getElementById('paymentsStatus').value;
+      const studentStatusFilter = document.getElementById('paymentsStudentStatus').value;
       const search = document.getElementById('paymentsSearch').value;
       const tbody = document.getElementById('paymentsTable');
       const limit = paymentsLimit;
 
-      tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin"></i> Memuat...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin"></i> Memuat...</td></tr>';
       try {
         const params = new URLSearchParams({ limit, page });
         if (tenantId) params.set('tenant_id', tenantId);
         if (statusFilter) params.set('status', statusFilter);
+        if (studentStatusFilter) params.set('student_status', studentStatusFilter);
         if (search) params.set('search', search);
 
         const res = await fetch('/api/treasurer/bendahara/saldo?' + params.toString(), {
@@ -2057,18 +2069,20 @@
             });
             const searchData = await searchRes.json();
             if (!searchData.success || !searchData.data.length) {
-              tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">Tidak ada data siswa</td></tr>';
+              tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">Tidak ada data siswa</td></tr>';
               document.getElementById('paymentsPagination').innerHTML = '';
               return;
             }
             // Display search results directly (without billing info)
             tbody.innerHTML = searchData.data.map((s, i) => {
               const saldo = 0; // No billing yet
+              const kelas = s.nama_kelas ? `${s.nama_kelas}${s.tingkatan ? ' ' + s.tingkatan : ''}` : '-';
               return `
                 <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="showStudentBilling(${s.id})">
                   <td class="px-4 py-2">${i + 1}</td>
                   <td class="px-4 py-2"><span class="text-emerald-600 hover:underline">${s.nama_siswa || '-'}</span></td>
                   <td class="px-4 py-2">${s.nisn || '-'}</td>
+                  <td class="px-4 py-2">${kelas}</td>
                   <td class="px-4 py-2">${s.nama_sekolah || '-'}</td>
                   <td class="px-4 py-2 text-right">${fmtRp(s.iuran_bulanan)}</td>
                   <td class="px-4 py-2 text-center">${saldoBadge(saldo, s.iuran_bulanan)}</td>
@@ -2082,7 +2096,7 @@
             document.getElementById('payTotalSiswa').textContent = searchData.data.length;
             return;
           }
-          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-red-500">' + (data.message || 'Gagal memuat') + '</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-red-500">' + (data.message || 'Gagal memuat') + '</td></tr>';
           return;
         }
 
@@ -2106,11 +2120,13 @@
             : saldo > 0
               ? `<span class="text-emerald-600 font-medium">+${fmtRp(saldo)}</span>`
               : `<span class="text-gray-500">Rp 0</span>`;
+          const kelas = d.nama_kelas ? `${d.nama_kelas}${d.tingkatan ? ' ' + d.tingkatan : ''}` : '-';
           return `
             <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="showStudentBilling(${d.id})">
               <td class="px-4 py-2">${(page - 1) * limit + i + 1}</td>
               <td class="px-4 py-2"><span class="text-emerald-600 hover:underline">${d.nama_siswa || '-'}</span></td>
               <td class="px-4 py-2">${d.nisn || '-'}</td>
+              <td class="px-4 py-2">${kelas}</td>
               <td class="px-4 py-2">${d.nama_sekolah || d.tenant_id || '-'}</td>
               <td class="px-4 py-2 text-right">${fmtRp(d.iuran_bulanan)}</td>
               <td class="px-4 py-2 text-center">${saldoBadge(saldo, d.iuran_bulanan)}</td>
@@ -2123,7 +2139,7 @@
         const totalPages = Math.ceil((data.summary?.total_siswa || 0) / limit);
         renderPagination(page, totalPages, tenantId, statusFilter, data.summary?.total_siswa || 0);
       } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-red-500">Error: ' + e.message + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-red-500">Error: ' + e.message + '</td></tr>';
       }
     }
 
@@ -4462,7 +4478,7 @@ async function importBsiReport(input) {
           return;
         }
         
-        // Build map of VA number -> total amount
+        // Build map of VA number -> total amount (normalize VA from students table)
         const vaAmountMap = {};
         txData.data.forEach(t => {
           const va = t.beneficiary_va || '';
@@ -4470,8 +4486,16 @@ async function importBsiReport(input) {
           vaAmountMap[va] += (t.amount || 0);
         });
         
+        // Also create normalized map for student VA numbers
+        const studentVaMap = {};
+        withVa.forEach(s => {
+          const normalized = (s.va_number || '').replace(/BSI\s*/g, '').replace(/\s/g, '').replace(/-/g, '');
+          if (normalized) studentVaMap[normalized] = s;
+        });
+        
         tbody.innerHTML = withVa.map(s => {
-          const totalTx = vaAmountMap[s.va_number] || 0;
+          const normalizedVa = (s.va_number || '').replace(/BSI\s*/g, '').replace(/\s/g, '').replace(/-/g, '');
+          const totalTx = vaAmountMap[normalizedVa] || 0;
           const status = s.va_status || 'pending';
           const badge = {
             paid: 'bg-green-100 text-green-800',

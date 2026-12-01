@@ -244,7 +244,8 @@ async function applyNotification(notif) {
   const status = mapStatus(notif.transaction_status, notif.fraud_status);
   const isPaid = status === 'paid';
   if (isPaid) {
-    await db.query('UPDATE students SET iuran_bulanan = ? WHERE id = ?', [tx.gross_amount, tx.student_id]);
+    // iuran_bulanan is monthly fee, NOT updated with payment amount
+    // Payment amount is recorded in midtrans_transactions and billing_payment
   }
   await db.query(
     'UPDATE midtrans_transactions SET transaction_status = ?, payment_type = ?, status = ?, raw = ?, paid_at = ? WHERE order_id = ?',
@@ -364,7 +365,7 @@ async function handleStatus(req, res) {
     const status = mapStatus(notif.transaction_status, notif.fraud_status);
     const isPaid = status === 'paid';
     if (isPaid && tx.status !== 'paid') {
-      await db.query('UPDATE students SET iuran_bulanan = ? WHERE id = ?', [tx.gross_amount, tx.student_id]);
+      // iuran_bulanan is monthly fee, NOT updated with payment amount
     }
     await db.query(
       'UPDATE midtrans_transactions SET transaction_status = ?, payment_type = ?, status = ?, raw = ?, paid_at = ? WHERE order_id = ?',
@@ -417,7 +418,7 @@ router.get('/midtrans/sync-all-pending', authenticateOperator, async (req, res) 
         const notif = response.data;
         const status = mapStatus(notif.transaction_status, notif.fraud_status);
         if (status === 'paid') {
-          await db.query('UPDATE students SET iuran_bulanan = ? WHERE id = ?', [inv.gross_amount, inv.student_id]);
+          // iuran_bulanan is monthly fee, NOT updated with payment amount
           paid++;
         } else if (status === 'expired') expired++;
         else if (status === 'failed') failed++;

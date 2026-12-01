@@ -505,7 +505,7 @@ const paidRows = await db.query(
             const syncData = syncResponse.data;
             if (syncData.status === 'PAID' || syncData.status === 'SETTLED') {
               await db.query('UPDATE xendit_invoices SET status = ?, paid_at = NOW() WHERE id = ?', ['PAID', existingInvoice.id]);
-              await db.query('UPDATE students SET iuran_bulanan = ?, updated_at = NOW() WHERE id = ?', [existingInvoice.amount || 0, st.id]);
+              // iuran_bulanan is monthly fee, NOT updated with payment amount
               console.log(`[BATCH] Synced invoice ${existingInvoice.xendit_invoice_id} to PAID for student ${st.id}`);
             } else if (syncData.status === 'EXPIRED') {
               await db.query('UPDATE xendit_invoices SET status = "EXPIRED" WHERE id = ?', [existingInvoice.id]);
@@ -580,7 +580,7 @@ router.get('/xendit/public/invoices/:id/sync', async (req, res) => {
     const xenditInvoice = response.data;
     const isPaidOrSettled = xenditInvoice.status === 'PAID' || xenditInvoice.status === 'SETTLED';
     if (isPaidOrSettled) {
-      await db.query('UPDATE students SET iuran_bulanan = ?, updated_at = NOW() WHERE id = ?', [invoice.amount, invoice.student_id]);
+      // iuran_bulanan is monthly fee, NOT updated with payment amount
     }
     await db.query('UPDATE xendit_invoices SET status = ?, paid_at = ? WHERE id = ?', [
       xenditInvoice.status,
@@ -726,15 +726,12 @@ router.get('/xendit/invoices/:id/sync', authenticateOperator, async (req, res) =
     );
 
 const xenditInvoice = response.data;
-     const isPaidOrSettled = xenditInvoice.status === 'PAID' || xenditInvoice.status === 'SETTLED';
-     if (xenditInvoice.status === 'PAID' || xenditInvoice.status === 'SETTLED') {
-       await db.query('UPDATE students SET iuran_bulanan = ?, updated_at = NOW() WHERE id = ?', [
-         invoice.amount,
-         invoice.student_id
-       ]);
-     }
+      const isPaidOrSettled = xenditInvoice.status === 'PAID' || xenditInvoice.status === 'SETTLED';
+      if (xenditInvoice.status === 'PAID' || xenditInvoice.status === 'SETTLED') {
+        // iuran_bulanan is monthly fee, NOT updated with payment amount
+      }
 
-     await db.query('UPDATE xendit_invoices SET status = ?, paid_at = ? WHERE id = ?', [
+      await db.query('UPDATE xendit_invoices SET status = ?, paid_at = ? WHERE id = ?', [
        xenditInvoice.status,
        isPaidOrSettled ? (xenditInvoice.paid_at || new Date()) : null,
        invoiceId
@@ -762,10 +759,7 @@ router.post('/xendit/webhook', async (req, res) => {
 
       if (invoice) {
         await db.query('UPDATE xendit_invoices SET status = ?, paid_at = NOW() WHERE id = ?', ['PAID', invoice.id]);
-        await db.query('UPDATE students SET iuran_bulanan = ?, updated_at = NOW() WHERE id = ?', [
-          invoice.amount,
-          invoice.student_id
-        ]);
+        // iuran_bulanan is monthly fee, NOT updated with payment amount
         console.log(`[WEBHOOK] Invoice ${invoice.id} marked as PAID, student ${invoice.student_id} updated`);
       } else {
         console.log(`[WEBHOOK] Invoice not found for xendit_invoice_id: ${data.id}`);
@@ -804,17 +798,14 @@ router.post('/api/xendit/webhook-fallback', async (req, res) => {
     const [invoice] = await db.query('SELECT * FROM xendit_invoices WHERE xendit_invoice_id = ?', [invoice_id]);
 
 if (invoice) {
-       await db.query('UPDATE xendit_invoices SET status = ?, updated_at = NOW() WHERE xendit_invoice_id = ?', [
-         xenditInvoice.status,
-         invoice_id
-       ]);
-       if (xenditInvoice.status === 'PAID' || xenditInvoice.status === 'SETTLED') {
-         await db.query('UPDATE students SET iuran_bulanan = ?, updated_at = NOW() WHERE id = ?', [
-           invoice.amount,
-           invoice.student_id
-         ]);
-       }
-     }
+        await db.query('UPDATE xendit_invoices SET status = ?, updated_at = NOW() WHERE xendit_invoice_id = ?', [
+          xenditInvoice.status,
+          invoice_id
+        ]);
+        if (xenditInvoice.status === 'PAID' || xenditInvoice.status === 'SETTLED') {
+          // iuran_bulanan is monthly fee, NOT updated with payment amount
+        }
+      }
 
     res.json({ success: true, data: xenditInvoice });
   } catch (error) {
@@ -852,12 +843,12 @@ router.get('/xendit/public/invoice-status', async (req, res) => {
       }
     );
 
-    const xenditInvoice = response.data;
+const xenditInvoice = response.data;
 
 if ((xenditInvoice.status === 'PAID' || xenditInvoice.status === 'SETTLED') && (invoice.status !== 'PAID' && invoice.status !== 'SETTLED')) {
-       await db.query('UPDATE xendit_invoices SET status = ?, paid_at = NOW() WHERE id = ?', ['PAID', invoice.id]);
-       await db.query('UPDATE students SET iuran_bulanan = ?, updated_at = NOW() WHERE id = ?', [invoice.amount, invoice.student_id]);
-     }
+        await db.query('UPDATE xendit_invoices SET status = ?, paid_at = NOW() WHERE id = ?', ['PAID', invoice.id]);
+        // iuran_bulanan is monthly fee, NOT updated with payment amount
+      }
 
     res.json({
       success: true,
@@ -941,10 +932,7 @@ router.get('/xendit/sync-all-pending', authenticateOperator, async (req, res) =>
             xenditInvoice.paid_at || new Date(),
             inv.id
           ]);
-          await db.query('UPDATE students SET iuran_bulanan = ?, updated_at = NOW() WHERE id = ?', [
-            inv.amount,
-            inv.student_id
-          ]);
+          // iuran_bulanan is monthly fee, NOT updated with payment amount
           paid++;
         } else if (xenditInvoice.status === 'EXPIRED') {
           await db.query('UPDATE xendit_invoices SET status = "EXPIRED", updated_at = NOW() WHERE id = ?', [inv.id]);

@@ -1831,15 +1831,20 @@ router.get('/treasurer/bendahara/profile', authenticateBendahara, async (req, re
 router.get('/treasurer/bendahara/search-students', authenticateBendahara, async (req, res) => {
   try {
     const search = req.query.q || '';
+    const studentStatusFilter = req.query.student_status || '';
     if (!search || search.length < 2) {
       return res.json({ success: false, message: 'Kata kunci minimal 2 karakter' });
     }
     
+    let statusCondition = "(s.status = 'active' OR s.status = 'aktif' OR s.status IS NULL)";
+    if (studentStatusFilter === 'aktif') { statusCondition = "s.status = 'aktif'"; }
+    else if (studentStatusFilter === 'alumni') { statusCondition = "s.status = 'alumni'"; }
+    
     const [students] = await db.query(`
-      SELECT s.id, s.nama_siswa, s.nisn, s.tenant_id, s.iuran_bulanan, tn.nama_sekolah, s.va_number
+      SELECT s.id, s.nama_siswa, s.nisn, s.tenant_id, s.iuran_bulanan, s.nama_kelas, s.tingkatan, tn.nama_sekolah, s.va_number
       FROM students s
       JOIN tenants tn ON s.tenant_id = tn.tenant_id
-      WHERE (s.nama_siswa LIKE ? OR s.nisn LIKE ?) AND (s.status = 'active' OR s.status = 'aktif' OR s.status IS NULL)
+      WHERE (s.nama_siswa LIKE ? OR s.nisn LIKE ?) AND ${statusCondition}
       ORDER BY s.nama_siswa ASC
       LIMIT 50
     `, ['%' + search + '%', '%' + search + '%']);
@@ -1861,7 +1866,8 @@ router.get('/treasurer/bendahara/saldo', authenticateBendahara, async (req, res)
     }
 
     let tenantId = req.query.tenant_id || '';
-    const statusFilter = req.query.status || ''; // 'tunggakan' | 'kelebihan' | '' (semua)
+    const statusFilter = req.query.status || ''; // 'tunggakan' | 'kelebihan' | 'lunas' | '' (semua)
+    const studentStatusFilter = req.query.student_status || ''; // 'aktif' | 'alumni' | '' (semua)
     const search = req.query.search || ''; // Cari nama_siswa atau nisn
     const limit = Math.max(1, Math.min(1000, parseInt(req.query.limit) || 25));
     const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -1880,6 +1886,10 @@ router.get('/treasurer/bendahara/saldo', authenticateBendahara, async (req, res)
     if (statusFilter === 'tunggakan') { where += ' AND COALESCE(ss.saldo, 0) < 0'; }
     else if (statusFilter === 'kelebihan') { where += ' AND COALESCE(ss.saldo, 0) > 0'; }
     else if (statusFilter === 'lunas') { where += ' AND COALESCE(ss.saldo, 0) = 0'; }
+
+    // Filter status siswa (aktif/alumni)
+    if (studentStatusFilter === 'aktif') { where += ' AND s.status = "aktif"'; }
+    else if (studentStatusFilter === 'alumni') { where += ' AND s.status = "alumni"'; }
 
     // Tambahkan filter pencarian
     if (search) {
@@ -1934,6 +1944,8 @@ router.get('/treasurer/bendahara/saldo', authenticateBendahara, async (req, res)
       FROM students s
       LEFT JOIN saldo_siswa ss ON ss.student_id = s.id
       ${tenantWhere}${search ? summaryWhere : ''}
+      ${studentStatusFilter === 'aktif' ? ' AND s.status = "aktif"' : ''}
+      ${studentStatusFilter === 'alumni' ? ' AND s.status = "alumni"' : ''}
     `, [...summaryParams]);
 
     res.json({
@@ -2514,13 +2526,17 @@ router.put('/treasurer/bendahara/billing/update-iuran', authenticateBendahara, a
       return res.status(400).json({ success: false, message: 'student_id dan iuran_bulanan wajib' });
     }
 
+    const newIuran = parseFloat(iuran_bulanan);
+    if (isNaN(newIuran) || newIuran <= 0) {
+      return res.status(400).json({ success: false, message: 'Iuran Bulanan harus > 0' });
+    }
+
     const [student] = await db.query('SELECT id, nama_siswa, iuran_bulanan, ransportasi FROM students WHERE id = ?', [student_id]);
     if (!student) {
       return res.status(404).json({ success: false, message: 'Siswa tidak ditemukan' });
     }
 
     const oldIuran = parseFloat(student.iuran_bulanan) || 0;
-    const newIuran = parseFloat(iuran_bulanan) || 0;
     const transport = parseFloat(student.ransportasi) || 0;
 
     // Update iuran in students table
@@ -4097,11 +4113,17 @@ router.post('/api/bsi/import-report', async (req, res) => {
               const [defaultTenant] = await db.query('SELECT tenant_id FROM tenants LIMIT 1');
               tenantId = defaultTenant?.tenant_id || 'UNKNOWN';
             }
+            const iuranValue = parseFloat(iuran_bulanan) || 0;
+            if (iuranValue <= 0) {
+              error++;
+              console.error('Iuran Bulanan wajib diisi (> 0) for:', nama_siswa);
+              continue;
+            }
             const insertQuery = `
               INSERT INTO students (nama_siswa, nisn, tenant_id, iuran_bulanan, va_number, va_name, status)
               VALUES (?, ?, ?, ?, ?, ?, 'pending')
             `;
-            await db.query(insertQuery, [nama_siswa || '', nisn || '', tenantId, iuran_bulanan || 0, va_number, nama_siswa || '', 'pending']);
+            await db.query(insertQuery, [nama_siswa || '', nisn || '', tenantId, iuranValue, va_number, nama_siswa || '', 'pending']);
             updated++;
           }
         }
@@ -4385,7 +4407,10 @@ router.get('/treasurer/bsi/summary', authenticateToken, authenticateOperator, ve
         MIN(transaction_date) as transaksi_pertama,
         MAX(transaction_date) as transaksi_terakhir
        FROM payment_bsi_transactions 
-       WHERE beneficiary_va IN (SELECT va_number FROM students WHERE tenant_id = ?) AND status = 'Success'`,
+       WHERE beneficiary_va IN (
+         SELECT REPLACE(REPLACE(REPLACE(va_number, 'BSI ', ''), ' ', ''), '-', '') 
+         FROM students WHERE tenant_id = ?
+       ) AND status = 'Success'`,
       [tenantId]
     );
 
@@ -4404,7 +4429,8 @@ router.get('/treasurer/bsi/transactions', authenticateToken, authenticateOperato
 
     const [transactions] = await db.query(
       `SELECT t.*, s.nama_siswa FROM payment_bsi_transactions t 
-       LEFT JOIN students s ON t.beneficiary_va = s.va_number 
+       LEFT JOIN students s 
+         ON REPLACE(REPLACE(REPLACE(s.va_number, 'BSI ', ''), ' ', ''), '-', '') = t.beneficiary_va 
        WHERE s.tenant_id = ? ORDER BY t.created_at DESC LIMIT ? OFFSET ?`,
       [tenantId, limit, offset]
     );
@@ -4501,7 +4527,11 @@ router.put('/treasurer/bendahara/spp/:id', authenticateBendahara, async (req, re
     if (!tenantId) {
       return res.status(400).json({ success: false, message: 'tenant_id required' });
     }
-    await db.query('UPDATE students SET iuran_bulanan = ? WHERE id = ? AND tenant_id = ?', [iuran_bulanan, studentId, tenantId]);
+    const iuranValue = parseFloat(iuran_bulanan);
+    if (isNaN(iuranValue) || iuranValue <= 0) {
+      return res.status(400).json({ success: false, message: 'Iuran Bulanan harus > 0' });
+    }
+    await db.query('UPDATE students SET iuran_bulanan = ? WHERE id = ? AND tenant_id = ?', [iuranValue, studentId, tenantId]);
     res.json({ success: true, message: 'Iuran diupdate' });
   } catch (e) {
     res.status(500).json({ success: false, message: 'Gagal update SPP' });
