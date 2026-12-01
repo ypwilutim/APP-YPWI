@@ -4211,14 +4211,22 @@ async function openBsiVaModal() {
         tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">Tidak ada siswa</td></tr>';
         return;
       }
-      tbody.innerHTML = list.map((s, i) => `
-        <tr class="border-b">
-          <td class="px-4 py-2 text-center"><input type="checkbox" class="bsi-checkbox" value="${s.id}" onchange="updateBsiCount()"></td>
-          <td class="px-4 py-2">${s.nama_siswa || ''}</td>
-          <td class="px-4 py-2">${s.nisn || '-'}</td>
-          <td class="px-4 py-2 text-right">${s.iuran_bulanan ? 'Rp ' + Number(s.iuran_bulanan).toLocaleString('id-ID') : '-'}</td>
-          <td class="px-4 py-2 text-center font-mono text-xs">${s.va_number && s.va_number !== 'null' ? s.va_number : '<span class="text-gray-400">-</span>'}</td>
-        </tr>`).join('');
+      tbody.innerHTML = list.map((s, i) => {
+        const hasVa = s.va_number && s.va_number !== 'null' && s.va_number !== '';
+        return `
+          <tr class="border-b">
+            <td class="px-4 py-2 text-center">
+              <input type="checkbox" class="bsi-checkbox" value="${s.id}" onchange="updateBsiCount()" ${hasVa ? 'disabled' : ''}>
+            </td>
+            <td class="px-4 py-2">${s.nama_siswa || ''}</td>
+            <td class="px-4 py-2">${s.nisn || '-'}</td>
+            <td class="px-4 py-2 text-right">${s.iuran_bulanan ? 'Rp ' + Number(s.iuran_bulanan).toLocaleString('id-ID') : '-'}</td>
+            <td class="px-4 py-2 text-center font-mono text-xs">
+              ${hasVa ? s.va_number : '<span class="text-gray-400">-</span>'}
+              ${hasVa ? `<button onclick="resetBsiVa(${s.id})" class="ml-2 px-2 py-1 text-xs bg-orange-600 text-white rounded hover:bg-orange-700" title="Reset VA"><i class="fas fa-undo"></i> Reset</button>` : ''}
+            </td>
+          </tr>`;
+      }).join('');
     }
 
     function filterBsiStudents() {
@@ -4226,13 +4234,36 @@ async function openBsiVaModal() {
     }
 
     function bsiToggleSelectAll(cb) {
-      document.querySelectorAll('.bsi-checkbox').forEach(c => c.checked = cb.checked);
+      document.querySelectorAll('.bsi-checkbox:not(:disabled)').forEach(c => c.checked = cb.checked);
       updateBsiCount();
     }
 
     function updateBsiCount() {
       const n = document.querySelectorAll('.bsi-checkbox:checked').length;
       document.getElementById('bsiSelectedCount').textContent = n + ' siswa dipilih';
+    }
+
+    async function resetBsiVa(studentId) {
+      if (!confirm('Reset VA akan membuat VA baru dan menonaktifkan VA lama. Lanjutkan?')) return;
+      const tenantId = document.getElementById('bsiTenantSelect').value;
+      if (!tenantId || tenantId === 'all') { showToast('Pilih sekolah tertentu', 'error'); return; }
+      try {
+        const res = await fetch('/api/treasurer/bsi/reset-va', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+          body: JSON.stringify({ tenant_id: tenantId, student_id: studentId })
+        });
+        const d = await res.json();
+        if (d.success) {
+          showToast('VA berhasil direset: ' + d.data.old_va + ' → ' + d.data.new_va, 'success');
+          loadBsiStudents();
+          openBsiVaModal(); // Refresh modal
+        } else {
+          showToast(d.message || 'Gagal reset VA', 'error');
+        }
+      } catch (e) {
+        showToast('Error: ' + e.message, 'error');
+      }
     }
 
     function closeBsiVaModal() {
