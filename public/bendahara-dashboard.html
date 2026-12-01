@@ -1569,15 +1569,16 @@
   <div id="bsiTransactionsModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="flex justify-between items-center p-4 border-b sticky top-0 bg-white z-10">
-        <h4 class="font-semibold text-lg">Transaksi BSI (Siswa dengan VA)</h4>
+        <h4 class="font-semibold text-lg">Transaksi BSI (Semua Riwayat)</h4>
         <button onclick="closeBsiTransactionsModal()" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">&times;</button>
       </div>
       <div class="p-4 border-b">
         <div class="flex items-center gap-2">
           <select id="bsiTransSchoolFilter" onchange="loadBsiTransactions()"
             class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 text-sm">
-            <option value="all">Semua Sekolah</option>
+            <option value="">Semua Sekolah</option>
           </select>
+          <span class="text-xs text-gray-500">(Filter opsional)</span>
         </div>
       </div>
       <div class="overflow-auto flex-1">
@@ -1585,16 +1586,17 @@
           <table class="w-full text-sm">
             <thead class="bg-gray-50 border-b border-gray-100 sticky top-0">
               <tr>
-                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Siswa</th>
-                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Iuran</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Tanggal</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Siswa / Keterangan</th>
+                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Jumlah</th>
                 <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">VA Number</th>
-                <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Status</th>
-                <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Besaran Transfer</th>
+                <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Sekolah</th>
+                <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Aksi</th>
               </tr>
             </thead>
             <tbody id="bsiTransactionTable" class="divide-y divide-gray-100">
               <tr>
-                <td colspan="5" class="px-4 py-8 text-center text-gray-500">Memuat transaksi...</td>
+                <td colspan="6" class="px-4 py-8 text-center text-gray-500">Memuat transaksi...</td>
               </tr>
             </tbody>
           </table>
@@ -3342,13 +3344,16 @@ function formatKelas(tingkatan, nama_kelas) {
     let updateBillingData = { existing: [], missing: [] };
 
     function showUpdateBillingModal() {
-      const tenantId = document.getElementById('paymentsTenantFilter').value;
+      // Determine which tab is active to get the correct tenant filter
+      const activeTab = document.querySelector('[data-tab].bg-emerald-600')?.dataset.tab || 'paymentsActive';
+      const tenantFilterId = activeTab === 'paymentsAlumni' ? 'paymentsAlumniTenantFilter' : 'paymentsActiveTenantFilter';
+      const tenantId = document.getElementById(tenantFilterId)?.value || '';
       const now = new Date();
       const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
       // Populate tenant dropdown
       const tenantSelect = document.getElementById('updateBillingTenantInput');
-      const paymentsSelect = document.getElementById('paymentsTenantFilter');
+      const paymentsSelect = document.getElementById(tenantFilterId);
       tenantSelect.innerHTML = '<option value="">Semua Sekolah</option>';
       if (paymentsSelect && paymentsSelect.options) {
         for (let i = 0; i < paymentsSelect.options.length; i++) {
@@ -4283,6 +4288,10 @@ async function openBsiVaModal() {
           modalSelect.appendChild(newOpt);
         });
       }
+      // Select current school if not "all"
+      if (mainSelect && mainSelect.value && mainSelect.value !== 'all') {
+        modalSelect.value = mainSelect.value;
+      }
       document.getElementById('bsiTransactionsModal').classList.remove('hidden');
       loadBsiTransactions();
     }
@@ -4729,74 +4738,71 @@ async function importBsiReport(input) {
     }
 
     async function loadBsiTransactions() {
-      const tenantId = document.getElementById('bsiTenantSelect').value;
-      if (!tenantId) { showToast('Pilih sekolah terlebih dahulu', 'error'); return; }
+      // Use modal's school filter (optional)
+      const tenantId = document.getElementById('bsiTransSchoolFilter').value;
       const tbody = document.getElementById('bsiTransactionTable');
 
-      tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin"></i> Memuat transaksi...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin"></i> Memuat transaksi...</td></tr>';
 
       try {
-        // Fetch students with VA numbers
-        const url = tenantId === 'all' 
-          ? '/api/treasurer/public/students' 
-          : '/api/treasurer/public/students?tenant_id=' + tenantId;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (!data.success || !data.data.length) {
-          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">Tidak ada siswa dengan VA</td></tr>';
-          return;
-        }
-        const withVa = data.data.filter(s => s.va_number && s.va_number !== 'null' && s.va_number !== '');
-        if (!withVa.length) {
-          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">Belum ada siswa dengan VA BSI</td></tr>';
-          return;
-        }
-        
-        // Fetch transaction amounts from payment_bsi_transactions
-        const tenantParam = tenantId === 'all' ? '' : '&tenant_id=' + tenantId;
-        const txRes = await fetch('/api/treasurer/bsi/transactions?limit=100' + tenantParam, { headers: getAuthHeader() });
+        // Fetch ALL transactions from payment_bsi_transactions (not just students with VA)
+        const tenantParam = tenantId ? '&tenant_id=' + tenantId : '';
+        const txRes = await fetch('/api/treasurer/bsi/transactions?limit=200' + tenantParam, { headers: getAuthHeader() });
         const txData = await txRes.json();
-        if (!txData.success) {
-          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-red-500">Gagal ambil transaksi</td></tr>';
+        if (!txData.success || !Array.isArray(txData.data)) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-red-500">Gagal ambil transaksi: ' + (txData.message || 'Format data tidak valid') + '</td></tr>';
           return;
         }
-        
-        // Build map of VA number -> total amount (normalize VA from students table)
-        const vaAmountMap = {};
-        txData.data.forEach(t => {
-          const va = t.beneficiary_va || '';
-          if (!vaAmountMap[va]) vaAmountMap[va] = 0;
-          vaAmountMap[va] += (t.amount || 0);
-        });
-        
-        // Also create normalized map for student VA numbers
-        const studentVaMap = {};
-        withVa.forEach(s => {
-          const normalized = (s.va_number || '').replace(/BSI\s*/g, '').replace(/\s/g, '').replace(/-/g, '');
-          if (normalized) studentVaMap[normalized] = s;
-        });
-        
-        tbody.innerHTML = withVa.map(s => {
-          const normalizedVa = (s.va_number || '').replace(/BSI\s*/g, '').replace(/\s/g, '').replace(/-/g, '');
-          const totalTx = vaAmountMap[normalizedVa] || 0;
-          const status = s.va_status || 'pending';
-          const badge = {
-            paid: 'bg-green-100 text-green-800',
-            pending: 'bg-amber-100 text-amber-800',
-            failed: 'bg-red-100 text-red-800',
-            '-': 'bg-gray-100 text-gray-800'
-          }[status] || 'bg-gray-100 text-gray-800';
+
+        if (txData.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">Belum ada transaksi BSI</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = txData.data.map(t => {
+          const amount = parseFloat(t.amount) || 0;
+          const date = t.created_at ? new Date(t.created_at).toLocaleString('id-ID') : '-';
+          const studentName = t.nama_siswa ? `${t.nama_siswa} (Siswa)` : t.description || 'Tidak terikat siswa';
+          const school = t.student_tenant_id || t.tenant_id || '-';
+          const vaNumber = t.beneficiary_va || '-';
+          const hasStudent = t.student_id ? true : false;
+          
           return `
             <tr class="border-b">
-              <td class="px-4 py-2">${s.nama_siswa || ''}</td>
-              <td class="px-4 py-2 text-right">${s.iuran_bulanan ? 'Rp ' + Number(s.iuran_bulanan).toLocaleString('id-ID') : '-'}</td>
-              <td class="px-4 py-2 text-center font-mono text-xs">${s.va_number}</td>
-              <td class="px-4 py-2 text-center"><span class="text-xs px-2 py-1 rounded ${badge}">${status}</span></td>
-              <td class="px-4 py-2 text-right">${totalTx > 0 ? 'Rp ' + Number(totalTx).toLocaleString('id-ID') : '-'}</td>
+              <td class="px-4 py-2 text-xs">${date}</td>
+              <td class="px-4 py-2">${studentName}</td>
+              <td class="px-4 py-2 text-right">${amount > 0 ? 'Rp ' + amount.toLocaleString('id-ID') : '-'}</td>
+              <td class="px-4 py-2 text-center font-mono text-xs">${vaNumber}</td>
+              <td class="px-4 py-2 text-center text-xs">${school}</td>
+              <td class="px-4 py-2 text-center">
+                ${hasStudent 
+                  ? `<button onclick="deleteBsiTransaction(${t.id})" class="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700" title="Hapus (akan kurangi saldo siswa)"><i class="fas fa-trash"></i> Hapus</button>`
+                  : `<button onclick="deleteBsiTransaction(${t.id})" class="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700" title="Hapus"><i class="fas fa-trash"></i> Hapus</button>`
+                }
+              </td>
             </tr>`;
         }).join('');
       } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-red-500">Error: ' + e.message + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-red-500">Error: ' + e.message + '</td></tr>';
+      }
+    }
+
+    async function deleteBsiTransaction(txId) {
+      if (!confirm('Hapus transaksi ini? Jika terikat siswa, saldo siswa akan berkurang. Lanjutkan?')) return;
+      try {
+        const res = await fetch('/api/treasurer/bsi/transactions/' + txId, {
+          method: 'DELETE',
+          headers: getAuthHeader()
+        });
+        const d = await res.json();
+        if (d.success) {
+          showToast(d.message || 'Transaksi dihapus', 'success');
+          loadBsiTransactions();
+        } else {
+          showToast(d.message || 'Gagal hapus transaksi', 'error');
+        }
+      } catch (e) {
+        showToast('Error: ' + e.message, 'error');
       }
     }
 

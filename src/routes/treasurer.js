@@ -4433,24 +4433,111 @@ router.get('/treasurer/bsi/summary', authenticateToken, authenticateOperator, ve
   }
 });
 
-// GET list transaksi BSI
-router.get('/treasurer/bsi/transactions', authenticateToken, authenticateOperator, verifyTenantAccess, async (req, res) => {
+// GET list transaksi BSI (all history)
+router.get('/treasurer/bsi/transactions', authenticateToken, authenticateOperator, async (req, res) => {
   try {
-    const tenantId = req.tenant_id;
-    const limit = parseInt(req.query.limit) || 50;
+    const tenantId = req.query.tenant_id || '';
+    const limit = parseInt(req.query.limit) || 100;
     const offset = parseInt(req.query.offset) || 0;
 
-    const [transactions] = await db.query(
-      `SELECT t.*, s.nama_siswa FROM payment_bsi_transactions t 
-       LEFT JOIN students s 
-         ON REPLACE(REPLACE(REPLACE(s.va_number, 'BSI ', ''), ' ', ''), '-', '') = t.beneficiary_va 
-       WHERE s.tenant_id = ? ORDER BY t.created_at DESC LIMIT ? OFFSET ?`,
-      [tenantId, limit, offset]
-    );
+    // Show ALL transactions (matched + unmatched).
+    // If tenantId provided, filter by student's tenant.
+    // Unmatched transactions (no student) are always shown.
+    let where = '';
+    const params = [];
+    if (tenantId) {
+      where = 'WHERE s.tenant_id = ? OR s.tenant_id IS NULL';
+      params.push(tenantId);
+    }
+
+    console.log('[DEBUG] BSI transactions query:', { tenantId, limit, offset, where, params });
+    
+    // Test simple count query first
+    const [countRows] = await db.query('SELECT COUNT(*) as cnt FROM payment_bsi_transactions');
+    console.log('[DEBUG] Count query result:', countRows);
+    
+    // Test simple select without JOIN
+    const [simpleRows] = await db.query('SELECT * FROM payment_bsi_transactions LIMIT 5');
+    console.log('[DEBUG] Simple select result:', simpleRows.length, 'rows');
+    
+    const sql = `SELECT t.*, s.nama_siswa, s.id as student_id, s.tenant_id as student_tenant_id
+       FROM payment_bsi_transactions t
+       LEFT JOIN students s
+         ON REPLACE(REPLACE(REPLACE(s.va_number, 'BSI ', ''), ' ', ''), '-', '') = t.beneficiary_va
+       ${where}
+       ORDER BY t.created_at DESC LIMIT ? OFFSET ?`;
+    console.log('[DEBUG] SQL:', sql);
+    console.log('[DEBUG] Params:', [...params, limit, offset]);
+    
+    const [rows] = await db.query(sql, [...params, limit, offset]);
+
+    console.log('[DEBUG] BSI transactions result:', rows?.length || 0, 'rows');
+
+    const transactions = Array.isArray(rows) ? rows : [];
 
     res.json({ success: true, data: transactions });
   } catch (e) {
-    res.status(500).json({ success: false, message: 'Gagal ambil transaksi BSI' });
+    console.error('BSI transactions error:', e.message, e.stack);
+    res.status(500).json({ success: false, message: 'Gagal ambil transaksi BSI: ' + e.message });
+  }
+});
+
+// DELETE transaksi BSI - jika terikat siswa, kurangi saldo
+router.delete('/treasurer/bsi/transactions/:id', authenticateToken, authenticateOperator, async (req, res) => {
+  try {
+    const txId = req.params.id;
+
+    const [tx] = await db.query(
+      `SELECT t.*, s.id as student_id, s.tenant_id as student_tenant_id
+       FROM payment_bsi_transactions t
+       LEFT JOIN students s
+         ON REPLACE(REPLACE(REPLACE(s.va_number, 'BSI ', ''), ' ', ''), '-', '') COLLATE utf8mb4_unicode_ci = t.beneficiary_va COLLATE utf8mb4_unicode_ci
+       WHERE t.id = ?`,
+      [txId]
+    );
+
+    if (!tx) {
+      return res.status(404).json({ success: false, message: 'Transaksi tidak ditemukan' });
+    }
+
+    // Check tenant access
+    if (tx.student_tenant_id && !verifyTenantAccess(req, tx.student_tenant_id)) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak' });
+    }
+
+    const amount = parseFloat(tx.amount) || 0;
+    const studentId = tx.student_id;
+
+    // Delete transaction
+    await db.query('DELETE FROM payment_bsi_transactions WHERE id = ?', [txId]);
+
+    // If linked to student, recalculate saldo
+    if (studentId && amount > 0) {
+      try {
+        // Get current saldo
+        const [saldoRow] = await db.query('SELECT saldo FROM saldo_siswa WHERE student_id = ?', [studentId]);
+        const currentSaldo = saldoRow ? parseFloat(saldoRow.saldo) || 0 : 0;
+        const newSaldo = currentSaldo - amount;
+
+        // Update saldo_siswa
+        await db.query(
+          'INSERT INTO saldo_siswa (student_id, saldo, total_billed, total_paid, last_updated) VALUES (?, ?, 0, 0, NOW()) ON DUPLICATE KEY UPDATE saldo = ?, last_updated = NOW()',
+          [studentId, newSaldo, newSaldo]
+        );
+
+        // Also update billing_payment if exists (FIFO)
+        await db.query(
+          `UPDATE billing_payment SET keterangan_spp = keterangan_spp + ?, transaksi = transaksi - ? WHERE student_id = ? AND status = 'belum' ORDER BY tanggal ASC LIMIT 1`,
+          [amount, amount, studentId]
+        );
+      } catch (e) {
+        console.error('Saldo recalc error on delete:', e.message);
+      }
+    }
+
+    res.json({ success: true, message: 'Transaksi dihapus', deletedId: txId });
+  } catch (e) {
+    res.status(500).json({ success: false, message: 'Gagal hapus transaksi' });
   }
 });
 
@@ -4861,9 +4948,9 @@ router.get('/treasurer/financial/transactions', authenticateBendahara, async (re
     const [countRow] = await db.query(countQuery, countParams);
 
     res.json({ success: true, data: rows, total: countRow.total, page: pageNum, limit: limitNum });
-  } catch (e) {
-    console.error('Get financial transactions error:', e);
-    res.status(500).json({ success: false, message: 'Gagal mengambil transaksi' });
+} catch (e) {
+    console.error('BSI transactions error:', e.message, e.stack);
+    res.status(500).json({ success: false, message: 'Gagal ambil transaksi BSI: ' + e.message });
   }
 });
 

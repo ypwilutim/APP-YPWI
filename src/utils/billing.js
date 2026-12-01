@@ -85,7 +85,7 @@ async function insertIncoming(rec) {
 
   let matchedStudentId = null;
   const studentResult = await db.query(
-    'SELECT id FROM students WHERE REPLACE(REPLACE(REPLACE(va_number, "BSI ", ""), " ", ""), "-", "") = ? LIMIT 1',
+    'SELECT id FROM students WHERE REPLACE(REPLACE(REPLACE(va_number, "BSI ", ""), " ", ""), "-", "") COLLATE utf8mb4_unicode_ci = ? COLLATE utf8mb4_unicode_ci LIMIT 1',
     [va]
   );
   if (studentResult.length > 0) {
@@ -180,6 +180,17 @@ async function insertIncoming(rec) {
 }
 
 async function allocatePaymentToBilling(studentId, amount, transactionId, channel, status, remarks) {
+  // Check if this transaction was already allocated (prevent double allocation on re-import)
+  const alreadyAllocated = await db.query(
+    `SELECT id FROM billing_payment 
+     WHERE student_id = ? AND catatan_pelunasan LIKE ? LIMIT 1`,
+    [studentId, `%BSI: ${transactionId}%`]
+  );
+  if (alreadyAllocated.length > 0) {
+    console.log(`Transaction ${transactionId} already allocated for student ${studentId}, skipping`);
+    return;
+  }
+
   let remainingAmount = parseFloat(amount);
 
   // Get oldest unpaid billing periods

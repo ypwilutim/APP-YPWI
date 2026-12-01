@@ -58,9 +58,8 @@ const query = async (sql, params = []) => {
   const connection = await getConnection();
   try {
     const safeParams = Array.isArray(params) && params.length > 0 ? params : [];
-    const [results] = safeParams.length > 0
-      ? await connection.execute(sql, safeParams)
-      : await connection.query(sql);
+    // Use query() instead of execute() for all queries to avoid prepared statement issues with COLLATE
+    const [results] = await connection.query(sql, safeParams);
     return results;
   } finally {
     connection.release();
