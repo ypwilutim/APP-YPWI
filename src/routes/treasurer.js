@@ -1869,6 +1869,7 @@ router.get('/treasurer/bendahara/saldo', authenticateBendahara, async (req, res)
     const statusFilter = req.query.status || ''; // 'tunggakan' | 'kelebihan' | 'lunas' | '' (semua)
     const studentStatusFilter = req.query.student_status || ''; // 'aktif' | 'alumni' | '' (semua)
     const search = req.query.search || ''; // Cari nama_siswa atau nisn
+    const sort = req.query.sort || 'saldo_asc'; // saldo_asc | saldo_desc | nama_asc | nama_desc | iuran_desc | iuran_asc
     const limit = Math.max(1, Math.min(1000, parseInt(req.query.limit) || 25));
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const offset = (page - 1) * limit;
@@ -1897,6 +1898,18 @@ router.get('/treasurer/bendahara/saldo', authenticateBendahara, async (req, res)
       params.push('%' + search + '%', '%' + search + '%');
     }
 
+    // Sorting
+    let orderBy = 'saldo ASC';
+    switch (sort) {
+      case 'saldo_desc': orderBy = 'saldo DESC'; break;
+      case 'nama_asc': orderBy = 's.nama_siswa ASC'; break;
+      case 'nama_desc': orderBy = 's.nama_siswa DESC'; break;
+      case 'iuran_desc': orderBy = 's.iuran_bulanan DESC'; break;
+      case 'iuran_asc': orderBy = 's.iuran_bulanan ASC'; break;
+      case 'saldo_asc':
+      default: orderBy = 'saldo ASC'; break;
+    }
+
     const query = `
       SELECT s.id, s.nama_siswa, s.nisn, s.tenant_id, tn.nama_sekolah,
         s.iuran_bulanan, s.ransportasi, s.subsidi, s.biaya_admin_va, s.va_number, p.no_wa as parent_wa,
@@ -1907,7 +1920,7 @@ router.get('/treasurer/bendahara/saldo', authenticateBendahara, async (req, res)
       LEFT JOIN parents p ON s.parent_id = p.id
       LEFT JOIN saldo_siswa ss ON ss.student_id = s.id
       ${where}
-      ORDER BY saldo ASC
+      ORDER BY ${orderBy}
       LIMIT ? OFFSET ?
     `;
     // Ensure limit and offset are integers for MySQL prepared statement

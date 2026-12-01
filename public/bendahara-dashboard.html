@@ -96,9 +96,15 @@
         </button>
         <button
           class="nav-item w-full text-left flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-100"
-          data-tab="payments">
-          <i class="fas fa-file-invoice-dollar"></i>
-          <span>Pembayaran Siswa</span>
+          data-tab="paymentsActive">
+          <i class="fas fa-users"></i>
+          <span>Siswa Aktif</span>
+        </button>
+        <button
+          class="nav-item w-full text-left flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-100"
+          data-tab="paymentsAlumni">
+          <i class="fas fa-user-graduate"></i>
+          <span>Alumni</span>
         </button>
         <button
           class="nav-item w-full text-left flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-100"
@@ -269,22 +275,22 @@
 </div>
       </div>
 
-      <!-- Pembayaran Siswa Tab -->
-      <div id="paymentsTab" class="tab-content hidden">
+      <!-- Siswa Aktif Tab -->
+      <div id="paymentsActiveTab" class="tab-content hidden">
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-4">
           <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
-            <h3 class="text-lg font-semibold text-gray-900">Pembayaran Siswa (Saldo)</h3>
+            <h3 class="text-lg font-semibold text-gray-900">Pembayaran Siswa Aktif (Saldo)</h3>
             <div class="flex flex-wrap items-end gap-2">
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Sekolah</label>
-                <select id="paymentsTenantFilter"
+                <select id="paymentsActiveTenantFilter"
                   class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
                   <option value="">Semua Sekolah</option>
                 </select>
               </div>
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Status Saldo</label>
-                <select id="paymentsStatus"
+                <select id="paymentsActiveStatus"
                   class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
                   <option value="">Semua</option>
                   <option value="tunggakan">Tunggakan</option>
@@ -293,20 +299,23 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-medium text-gray-600 mb-1">Status Siswa</label>
-                <select id="paymentsStudentStatus"
+                <label class="block text-xs font-medium text-gray-600 mb-1">Urutkan</label>
+                <select id="paymentsActiveSort"
                   class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
-                  <option value="">Semua</option>
-                  <option value="aktif">Aktif</option>
-                  <option value="alumni">Alumni</option>
+                  <option value="saldo_asc">Saldo: Terkecil (Tunggakan dulu)</option>
+                  <option value="saldo_desc">Saldo: Terbesar (Kelebihan dulu)</option>
+                  <option value="nama_asc">Nama: A-Z</option>
+                  <option value="nama_desc">Nama: Z-A</option>
+                  <option value="iuran_desc">Iuran: Terbesar</option>
+                  <option value="iuran_asc">Iuran: Terkecil</option>
                 </select>
               </div>
               <div>
                 <label class="block text-xs font-medium text-gray-600 mb-1">Cari Siswa</label>
                 <div class="flex gap-1">
-                  <input type="text" id="paymentsSearch" onkeyup="if(event.key==='Enter')searchStudents()" placeholder="Nama/NISN..."
+                  <input type="text" id="paymentsActiveSearch" onkeyup="if(event.key==='Enter')loadPaymentsActive()" placeholder="Nama/NISN..."
                     class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 w-48">
-                  <button onclick="searchStudents()" class="px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700" title="Cari">
+                  <button onclick="loadPaymentsActive()" class="px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700" title="Cari">
                     <i class="fas fa-search"></i>
                   </button>
                 </div>
@@ -319,7 +328,7 @@
                 class="bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-cyan-700">
                 <i class="fas fa-calculator mr-1"></i>Hitung Saldo
               </button>
-              <button onclick="loadSaldo()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              <button onclick="loadPaymentsActive()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
                 <i class="fas fa-sync-alt mr-1"></i>Tampilkan
               </button>
             </div>
@@ -329,17 +338,17 @@
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
               <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Tunggakan</p>
-              <p class="text-2xl font-bold text-orange-600 mt-1" id="payTotalTunggakan">Rp 0</p>
-              <p class="text-xs text-gray-400 mt-1" id="payJumlahTunggakan">0 siswa</p>
+              <p class="text-2xl font-bold text-orange-600 mt-1" id="payActiveTotalTunggakan">Rp 0</p>
+              <p class="text-xs text-gray-400 mt-1" id="payActiveJumlahTunggakan">0 siswa</p>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
               <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Kelebihan</p>
-              <p class="text-2xl font-bold text-emerald-600 mt-1" id="payTotalKelebihan">Rp 0</p>
-              <p class="text-xs text-gray-400 mt-1" id="payJumlahKelebihan">0 siswa</p>
+              <p class="text-2xl font-bold text-emerald-600 mt-1" id="payActiveTotalKelebihan">Rp 0</p>
+              <p class="text-xs text-gray-400 mt-1" id="payActiveJumlahKelebihan">0 siswa</p>
             </div>
             <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-              <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Siswa</p>
-              <p class="text-2xl font-bold text-gray-900 mt-1" id="payTotalSiswa">0</p>
+              <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Siswa Aktif</p>
+              <p class="text-2xl font-bold text-gray-900 mt-1" id="payActiveTotalSiswa">0</p>
             </div>
           </div>
 
@@ -357,17 +366,118 @@
                   <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Saldo</th>
                 </tr>
               </thead>
-              <tbody id="paymentsTable" class="divide-y divide-gray-100">
+              <tbody id="paymentsActiveTable" class="divide-y divide-gray-100">
                 <tr>
                   <td colspan="8" class="px-4 py-8 text-center text-gray-500">
                     <i class="fas fa-spinner fa-spin text-xl mb-2"></i>
-                    <p>Klik Tampilkan untuk memuat saldo siswa</p>
+                    <p>Klik Tampilkan untuk memuat saldo siswa aktif</p>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div id="paymentsPagination" class="mt-4"></div>
+          <div id="paymentsActivePagination" class="mt-4"></div>
+        </div>
+      </div>
+
+      <!-- Alumni Tab -->
+      <div id="paymentsAlumniTab" class="tab-content hidden">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-4">
+          <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+            <h3 class="text-lg font-semibold text-gray-900">Pembayaran Alumni (Saldo)</h3>
+            <div class="flex flex-wrap items-end gap-2">
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Sekolah</label>
+                <select id="paymentsAlumniTenantFilter"
+                  class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                  <option value="">Semua Sekolah</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Status Saldo</label>
+                <select id="paymentsAlumniStatus"
+                  class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                  <option value="">Semua</option>
+                  <option value="tunggakan">Tunggakan</option>
+                  <option value="kelebihan">Kelebihan</option>
+                  <option value="lunas">Lunas</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Urutkan</label>
+                <select id="paymentsAlumniSort"
+                  class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                  <option value="saldo_asc">Saldo: Terkecil (Tunggakan dulu)</option>
+                  <option value="saldo_desc">Saldo: Terbesar (Kelebihan dulu)</option>
+                  <option value="nama_asc">Nama: A-Z</option>
+                  <option value="nama_desc">Nama: Z-A</option>
+                  <option value="iuran_desc">Iuran: Terbesar</option>
+                  <option value="iuran_asc">Iuran: Terkecil</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Cari Siswa</label>
+                <div class="flex gap-1">
+                  <input type="text" id="paymentsAlumniSearch" onkeyup="if(event.key==='Enter')loadPaymentsAlumni()" placeholder="Nama/NISN..."
+                    class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 w-48">
+                  <button onclick="loadPaymentsAlumni()" class="px-3 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700" title="Cari">
+                    <i class="fas fa-search"></i>
+                  </button>
+                </div>
+              </div>
+              <button onclick="recalcBilling()"
+                class="bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-cyan-700">
+                <i class="fas fa-calculator mr-1"></i>Hitung Saldo
+              </button>
+              <button onclick="loadPaymentsAlumni()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                <i class="fas fa-sync-alt mr-1"></i>Tampilkan
+              </button>
+            </div>
+          </div>
+
+          <!-- Summary -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+              <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Tunggakan</p>
+              <p class="text-2xl font-bold text-orange-600 mt-1" id="payAlumniTotalTunggakan">Rp 0</p>
+              <p class="text-xs text-gray-400 mt-1" id="payAlumniJumlahTunggakan">0 siswa</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+              <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Kelebihan</p>
+              <p class="text-2xl font-bold text-emerald-600 mt-1" id="payAlumniTotalKelebihan">Rp 0</p>
+              <p class="text-xs text-gray-400 mt-1" id="payAlumniJumlahKelebihan">0 siswa</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+              <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Alumni</p>
+              <p class="text-2xl font-bold text-gray-900 mt-1" id="payAlumniTotalSiswa">0</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 border-b border-gray-100">
+                <tr>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">#</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Nama Siswa</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">NISN</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Kelas</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Sekolah</th>
+                  <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Iuran/Bln</th>
+                  <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Status Saldo</th>
+                  <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Saldo</th>
+                </tr>
+              </thead>
+              <tbody id="paymentsAlumniTable" class="divide-y divide-gray-100">
+                <tr>
+                  <td colspan="8" class="px-4 py-8 text-center text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-xl mb-2"></i>
+                    <p>Klik Tampilkan untuk memuat saldo alumni</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="paymentsAlumniPagination" class="mt-4"></div>
         </div>
       </div>
 
@@ -1642,7 +1752,8 @@
           this.classList.add('bg-emerald-600', 'text-white');
 
             if (tabName === 'dashboard') loadDashboardData();
-            if (tabName === 'payments') loadSaldo();
+            if (tabName === 'paymentsActive') loadPaymentsActive();
+            if (tabName === 'paymentsAlumni') loadPaymentsAlumni();
             if (tabName === 'payment-gateway') loadBsiTenants();
             if (tabName === 'financial') {
               const today = new Date();
@@ -2009,7 +2120,7 @@
       }
     }
 
-    function formatKelas(tingkatan, nama_kelas) {
+function formatKelas(tingkatan, nama_kelas) {
       const t = (tingkatan != null && tingkatan !== '') ? String(tingkatan) : '';
       const n = (nama_kelas != null && nama_kelas !== '') ? String(nama_kelas) : '';
       if (!t && !n) return '-';
@@ -2041,12 +2152,16 @@
     }
 
     let paymentsLimit = 25;
-    async function loadSaldo(page = 1) {
-      const tenantId = document.getElementById('paymentsTenantFilter').value;
-      const statusFilter = document.getElementById('paymentsStatus').value;
-      const studentStatusFilter = document.getElementById('paymentsStudentStatus').value;
-      const search = document.getElementById('paymentsSearch').value;
-      const tbody = document.getElementById('paymentsTable');
+
+    // ============================================================
+    // LOAD PAYMENTS ACTIVE (Siswa Aktif)
+    // ============================================================
+    async function loadPaymentsActive(page = 1) {
+      const tenantId = document.getElementById('paymentsActiveTenantFilter').value;
+      const statusFilter = document.getElementById('paymentsActiveStatus').value;
+      const sort = document.getElementById('paymentsActiveSort').value;
+      const search = document.getElementById('paymentsActiveSearch').value;
+      const tbody = document.getElementById('paymentsActiveTable');
       const limit = paymentsLimit;
 
       tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin"></i> Memuat...</td></tr>';
@@ -2054,28 +2169,27 @@
         const params = new URLSearchParams({ limit, page });
         if (tenantId) params.set('tenant_id', tenantId);
         if (statusFilter) params.set('status', statusFilter);
-        if (studentStatusFilter) params.set('student_status', studentStatusFilter);
+        if (sort) params.set('sort', sort);
         if (search) params.set('search', search);
+        params.set('student_status', 'aktif');
 
         const res = await fetch('/api/treasurer/bendahara/saldo?' + params.toString(), {
           headers: getAuthHeader()
         });
         const data = await res.json();
         if (!data.success) {
-          // Try search-students endpoint if no billing data found
           if (search) {
-            const searchRes = await fetch('/api/treasurer/bendahara/search-students?q=' + encodeURIComponent(search), {
+            const searchRes = await fetch('/api/treasurer/bendahara/search-students?q=' + encodeURIComponent(search) + '&student_status=aktif', {
               headers: getAuthHeader()
             });
             const searchData = await searchRes.json();
             if (!searchData.success || !searchData.data.length) {
-              tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">Tidak ada data siswa</td></tr>';
-              document.getElementById('paymentsPagination').innerHTML = '';
+              tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">Tidak ada data siswa aktif</td></tr>';
+              document.getElementById('paymentsActivePagination').innerHTML = '';
               return;
             }
-            // Display search results directly (without billing info)
             tbody.innerHTML = searchData.data.map((s, i) => {
-              const saldo = 0; // No billing yet
+              const saldo = 0;
               const kelas = s.nama_kelas ? `${s.nama_kelas}${s.tingkatan ? ' ' + s.tingkatan : ''}` : '-';
               return `
                 <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="showStudentBilling(${s.id})">
@@ -2090,10 +2204,10 @@
                 </tr>
               `;
             }).join('');
-            document.getElementById('paymentsPagination').innerHTML = '';
-            document.getElementById('payTotalTunggakan').textContent = '0';
-            document.getElementById('payTotalKelebihan').textContent = '0';
-            document.getElementById('payTotalSiswa').textContent = searchData.data.length;
+            document.getElementById('paymentsActivePagination').innerHTML = '';
+            document.getElementById('payActiveTotalTunggakan').textContent = '0';
+            document.getElementById('payActiveTotalKelebihan').textContent = '0';
+            document.getElementById('payActiveTotalSiswa').textContent = searchData.data.length;
             return;
           }
           tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-red-500">' + (data.message || 'Gagal memuat') + '</td></tr>';
@@ -2101,15 +2215,15 @@
         }
 
         const s = data.summary || {};
-        document.getElementById('payTotalTunggakan').textContent = fmtRp(s.total_tunggakan || 0);
-        document.getElementById('payTotalKelebihan').textContent = fmtRp(s.total_kelebihan || 0);
-        document.getElementById('payTotalSiswa').textContent = s.total_siswa || 0;
-        document.getElementById('payJumlahTunggakan').textContent = (s.jumlah_tunggakan || 0) + ' siswa';
-        document.getElementById('payJumlahKelebihan').textContent = (s.jumlah_kelebihan || 0) + ' siswa';
+        document.getElementById('payActiveTotalTunggakan').textContent = fmtRp(s.total_tunggakan || 0);
+        document.getElementById('payActiveTotalKelebihan').textContent = fmtRp(s.total_kelebihan || 0);
+        document.getElementById('payActiveTotalSiswa').textContent = s.total_siswa || 0;
+        document.getElementById('payActiveJumlahTunggakan').textContent = (s.jumlah_tunggakan || 0) + ' siswa';
+        document.getElementById('payActiveJumlahKelebihan').textContent = (s.jumlah_kelebihan || 0) + ' siswa';
 
         const rows = data.data || [];
         if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">Tidak ada data siswa</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">Tidak ada data siswa aktif</td></tr>';
           return;
         }
 
@@ -2137,50 +2251,192 @@
 
         // Render pagination controls
         const totalPages = Math.ceil((data.summary?.total_siswa || 0) / limit);
-        renderPagination(page, totalPages, tenantId, statusFilter, data.summary?.total_siswa || 0);
+        renderPaginationActive(page, totalPages, tenantId, statusFilter, sort, search, data.summary?.total_siswa || 0);
       } catch (e) {
         tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-red-500">Error: ' + e.message + '</td></tr>';
       }
     }
 
-    function renderPagination(currentPage, totalPages, tenantId, statusFilter, totalData) {
-      const pagDiv = document.getElementById('paymentsPagination');
+    // ============================================================
+    // LOAD PAYMENTS ALUMNI
+    // ============================================================
+    async function loadPaymentsAlumni(page = 1) {
+      const tenantId = document.getElementById('paymentsAlumniTenantFilter').value;
+      const statusFilter = document.getElementById('paymentsAlumniStatus').value;
+      const sort = document.getElementById('paymentsAlumniSort').value;
+      const search = document.getElementById('paymentsAlumniSearch').value;
+      const tbody = document.getElementById('paymentsAlumniTable');
+      const limit = paymentsLimit;
+
+      tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin"></i> Memuat...</td></tr>';
+      try {
+        const params = new URLSearchParams({ limit, page });
+        if (tenantId) params.set('tenant_id', tenantId);
+        if (statusFilter) params.set('status', statusFilter);
+        if (sort) params.set('sort', sort);
+        if (search) params.set('search', search);
+        params.set('student_status', 'alumni');
+
+        const res = await fetch('/api/treasurer/bendahara/saldo?' + params.toString(), {
+          headers: getAuthHeader()
+        });
+        const data = await res.json();
+        if (!data.success) {
+          if (search) {
+            const searchRes = await fetch('/api/treasurer/bendahara/search-students?q=' + encodeURIComponent(search) + '&student_status=alumni', {
+              headers: getAuthHeader()
+            });
+            const searchData = await searchRes.json();
+            if (!searchData.success || !searchData.data.length) {
+              tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">Tidak ada data alumni</td></tr>';
+              document.getElementById('paymentsAlumniPagination').innerHTML = '';
+              return;
+            }
+            tbody.innerHTML = searchData.data.map((s, i) => {
+              const saldo = 0;
+              const kelas = s.nama_kelas ? `${s.nama_kelas}${s.tingkatan ? ' ' + s.tingkatan : ''}` : '-';
+              return `
+                <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="showStudentBilling(${s.id})">
+                  <td class="px-4 py-2">${i + 1}</td>
+                  <td class="px-4 py-2"><span class="text-emerald-600 hover:underline">${s.nama_siswa || '-'}</span></td>
+                  <td class="px-4 py-2">${s.nisn || '-'}</td>
+                  <td class="px-4 py-2">${kelas}</td>
+                  <td class="px-4 py-2">${s.nama_sekolah || '-'}</td>
+                  <td class="px-4 py-2 text-right">${fmtRp(s.iuran_bulanan)}</td>
+                  <td class="px-4 py-2 text-center">${saldoBadge(saldo, s.iuran_bulanan)}</td>
+                  <td class="px-4 py-2 text-right"><span class="text-gray-500">Rp 0</span></td>
+                </tr>
+              `;
+            }).join('');
+            document.getElementById('paymentsAlumniPagination').innerHTML = '';
+            document.getElementById('payAlumniTotalTunggakan').textContent = '0';
+            document.getElementById('payAlumniTotalKelebihan').textContent = '0';
+            document.getElementById('payAlumniTotalSiswa').textContent = searchData.data.length;
+            return;
+          }
+          tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-red-500">' + (data.message || 'Gagal memuat') + '</td></tr>';
+          return;
+        }
+
+        const s = data.summary || {};
+        document.getElementById('payAlumniTotalTunggakan').textContent = fmtRp(s.total_tunggakan || 0);
+        document.getElementById('payAlumniTotalKelebihan').textContent = fmtRp(s.total_kelebihan || 0);
+        document.getElementById('payAlumniTotalSiswa').textContent = s.total_siswa || 0;
+        document.getElementById('payAlumniJumlahTunggakan').textContent = (s.jumlah_tunggakan || 0) + ' siswa';
+        document.getElementById('payAlumniJumlahKelebihan').textContent = (s.jumlah_kelebihan || 0) + ' siswa';
+
+        const rows = data.data || [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">Tidak ada data alumni</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map((d, i) => {
+          const saldo = parseFloat(d.saldo) || 0;
+          const saldoText = saldo < 0
+            ? `<span class="text-orange-600 font-medium">-${fmtRp(Math.abs(saldo))}</span>`
+            : saldo > 0
+              ? `<span class="text-emerald-600 font-medium">+${fmtRp(saldo)}</span>`
+              : `<span class="text-gray-500">Rp 0</span>`;
+          const kelas = d.nama_kelas ? `${d.nama_kelas}${d.tingkatan ? ' ' + d.tingkatan : ''}` : '-';
+          return `
+            <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="showStudentBilling(${d.id})">
+              <td class="px-4 py-2">${(page - 1) * limit + i + 1}</td>
+              <td class="px-4 py-2"><span class="text-emerald-600 hover:underline">${d.nama_siswa || '-'}</span></td>
+              <td class="px-4 py-2">${d.nisn || '-'}</td>
+              <td class="px-4 py-2">${kelas}</td>
+              <td class="px-4 py-2">${d.nama_sekolah || d.tenant_id || '-'}</td>
+              <td class="px-4 py-2 text-right">${fmtRp(d.iuran_bulanan)}</td>
+              <td class="px-4 py-2 text-center">${saldoBadge(saldo, d.iuran_bulanan)}</td>
+              <td class="px-4 py-2 text-right">${saldoText}</td>
+            </tr>
+          `;
+        }).join('');
+
+        // Render pagination controls
+        const totalPages = Math.ceil((data.summary?.total_siswa || 0) / limit);
+        renderPaginationAlumni(page, totalPages, tenantId, statusFilter, sort, search, data.summary?.total_siswa || 0);
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-red-500">Error: ' + e.message + '</td></tr>';
+      }
+    }
+
+    // ============================================================
+    // RENDER PAGINATION HELPERS
+    // ============================================================
+    function renderPaginationActive(currentPage, totalPages, tenantId, statusFilter, sort, search, totalData) {
+      const pagDiv = document.getElementById('paymentsActivePagination');
       if (totalPages <= 1) {
         pagDiv.innerHTML = '';
         return;
       }
       let html = '<div class="flex items-center justify-center gap-1">';
-      html += `<button onclick="loadSaldo(1)" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === 1 ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === 1 ? 'disabled' : ''} title="Halaman Pertama"><i class="fas fa-angle-double-left text-xs"></i></button>`;
-      html += `<button onclick="loadSaldo(${Math.max(1, currentPage - 1)})" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === 1 ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === 1 ? 'disabled' : ''} title="Sebelumnya"><i class="fas fa-angle-left text-sm"></i></button>`;
+      html += `<button onclick="loadPaymentsActive(1)" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === 1 ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === 1 ? 'disabled' : ''} title="Halaman Pertama"><i class="fas fa-angle-double-left text-xs"></i></button>`;
+      html += `<button onclick="loadPaymentsActive(${Math.max(1, currentPage - 1)})" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === 1 ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === 1 ? 'disabled' : ''} title="Sebelumnya"><i class="fas fa-angle-left text-sm"></i></button>`;
 
       let startPage = Math.max(1, currentPage - 2);
       let endPage = Math.min(totalPages, currentPage + 2);
       if (startPage > 1) {
-        html += `<button onclick="loadSaldo(1)" class="pagination-btn px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-emerald-50 text-gray-700">1</button>`;
+        html += `<button onclick="loadPaymentsActive(1)" class="pagination-btn px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-emerald-50 text-gray-700">1</button>`;
         if (startPage > 2) html += '<span class="px-2 text-gray-400">...</span>';
       }
       for (let i = startPage; i <= endPage; i++) {
-        html += `<button onclick="loadSaldo(${i})" class="pagination-btn px-3 py-1.5 rounded-lg ${i === currentPage ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white border border-gray-200 hover:bg-emerald-50 text-gray-700 font-medium'}">${i}</button>`;
+        html += `<button onclick="loadPaymentsActive(${i})" class="pagination-btn px-3 py-1.5 rounded-lg ${i === currentPage ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white border border-gray-200 hover:bg-emerald-50 text-gray-700 font-medium'}">${i}</button>`;
       }
       if (endPage < totalPages) {
         if (endPage < totalPages - 1) html += '<span class="px-2 text-gray-400">...</span>';
-        html += `<button onclick="loadSaldo(${totalPages})" class="pagination-btn px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-emerald-50 text-gray-700">${totalPages}</button>`;
+        html += `<button onclick="loadPaymentsActive(${totalPages})" class="pagination-btn px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-emerald-50 text-gray-700">${totalPages}</button>`;
       }
 
-      html += `<button onclick="loadSaldo(${Math.min(totalPages, currentPage + 1)})" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === totalPages ? 'disabled' : ''} title="Selanjutnya"><i class="fas fa-angle-right text-sm"></i></button>`;
-      html += `<button onclick="loadSaldo(${totalPages})" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === totalPages ? 'disabled' : ''} title="Halaman Terakhir"><i class="fas fa-angle-double-right text-xs"></i></button>`;
+      html += `<button onclick="loadPaymentsActive(${Math.min(totalPages, currentPage + 1)})" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === totalPages ? 'disabled' : ''} title="Selanjutnya"><i class="fas fa-angle-right text-sm"></i></button>`;
+      html += `<button onclick="loadPaymentsActive(${totalPages})" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === totalPages ? 'disabled' : ''} title="Halaman Terakhir"><i class="fas fa-angle-double-right text-xs"></i></button>`;
 
       html += `</div><div class="text-xs text-gray-500 mt-1 text-center">Halaman ${currentPage} dari ${totalPages} (Total ${totalData} data)</div>`;
-      html += `<button onclick="showAllPayments()" class="ml-2 text-xs text-emerald-600 underline hover:text-emerald-800">Tampilkan Semua</button>`;
       pagDiv.innerHTML = html;
     }
 
-    function showAllPayments() {
-      paymentsLimit = 10000;
-      loadSaldo(1);
+    function renderPaginationAlumni(currentPage, totalPages, tenantId, statusFilter, sort, search, totalData) {
+      const pagDiv = document.getElementById('paymentsAlumniPagination');
+      if (totalPages <= 1) {
+        pagDiv.innerHTML = '';
+        return;
+      }
+      let html = '<div class="flex items-center justify-center gap-1">';
+      html += `<button onclick="loadPaymentsAlumni(1)" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === 1 ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === 1 ? 'disabled' : ''} title="Halaman Pertama"><i class="fas fa-angle-double-left text-xs"></i></button>`;
+      html += `<button onclick="loadPaymentsAlumni(${Math.max(1, currentPage - 1)})" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === 1 ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === 1 ? 'disabled' : ''} title="Sebelumnya"><i class="fas fa-angle-left text-sm"></i></button>`;
+
+      let startPage = Math.max(1, currentPage - 2);
+      let endPage = Math.min(totalPages, currentPage + 2);
+      if (startPage > 1) {
+        html += `<button onclick="loadPaymentsAlumni(1)" class="pagination-btn px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-emerald-50 text-gray-700">1</button>`;
+        if (startPage > 2) html += '<span class="px-2 text-gray-400">...</span>';
+      }
+      for (let i = startPage; i <= endPage; i++) {
+        html += `<button onclick="loadPaymentsAlumni(${i})" class="pagination-btn px-3 py-1.5 rounded-lg ${i === currentPage ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white border border-gray-200 hover:bg-emerald-50 text-gray-700 font-medium'}">${i}</button>`;
+      }
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) html += '<span class="px-2 text-gray-400">...</span>';
+        html += `<button onclick="loadPaymentsAlumni(${totalPages})" class="pagination-btn px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:bg-emerald-50 text-gray-700">${totalPages}</button>`;
+      }
+
+      html += `<button onclick="loadPaymentsAlumni(${Math.min(totalPages, currentPage + 1)})" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === totalPages ? 'disabled' : ''} title="Selanjutnya"><i class="fas fa-angle-right text-sm"></i></button>`;
+      html += `<button onclick="loadPaymentsAlumni(${totalPages})" class="pagination-btn px-3 py-1.5 rounded-lg ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed bg-gray-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" ${currentPage === totalPages ? 'disabled' : ''} title="Halaman Terakhir"><i class="fas fa-angle-double-right text-xs"></i></button>`;
+
+      html += `</div><div class="text-xs text-gray-500 mt-1 text-center">Halaman ${currentPage} dari ${totalPages} (Total ${totalData} data)</div>`;
+      pagDiv.innerHTML = html;
     }
 
-    async function searchStudents() {
+    // Backward compatibility
+    async function loadSaldo(page = 1) {
+      loadPaymentsActive(page);
+    }
+    function renderPagination(currentPage, totalPages, tenantId, statusFilter, totalData) {
+      renderPaginationActive(currentPage, totalPages, tenantId, statusFilter, '', '', totalData);
+    }
+    function showAllPayments() {
+      paymentsLimit = 10000;
+      loadPaymentsActive(1);
+    }
       // Reset to page 1 and search on the server side
       document.getElementById('paymentsPagination').setAttribute('data-search', document.getElementById('paymentsSearch').value);
       loadSaldo(1);
@@ -2794,7 +3050,7 @@
           finishProgress(data.message);
           showToast(data.message, 'success');
           closeBatalLunasMassalModal();
-          loadSaldo();
+          loadPaymentsActive();
         } else {
           errorProgress(data.message || 'Gagal');
           showToast(data.message || 'Gagal', 'error');
@@ -3075,7 +3331,7 @@
 
         if (d.success) {
           showToast(allTenants ? `${d.message} (${d.details?.length || d.tenants_processed} sekolah)` : d.message, 'success');
-          loadSaldo();
+          loadPaymentsActive();
         } else {
           showToast(d.message || 'Gagal hitung saldo', 'error');
         }
