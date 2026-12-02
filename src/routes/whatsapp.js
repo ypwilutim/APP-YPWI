@@ -79,7 +79,9 @@ router.get('/whatsapp/conversation/:phone', async (req, res) => {
   try {
     const phone = req.params.phone;
     
-     const messages = await db.query(`SELECT id, from_phone as phone_number, message as message_content, message_type, profile_name as contact_name, status as message_status, wa_message_id, parent_id, reply_to_message_id, media_url, media_filename, created_at, direction, phone_number_id FROM whatsapp_messages WHERE from_phone = ? ORDER BY created_at ASC LIMIT 100`, [phone]);
+     const messages = await db.query(`SELECT id, from_phone as phone_number, message as message_content, message_type, profile_name as contact_name, status as message_status, wa_message_id, parent_id, reply_to_message_id, media_url, media_filename, created_at, direction, phone_number_id,
+        location_lat, location_lng, location_name, location_address, contacts_data, interactive_data
+      FROM whatsapp_messages WHERE from_phone = ? ORDER BY created_at ASC LIMIT 100`, [phone]);
 
     const [contact] = await db.query(`SELECT from_phone as phone_number, profile_name as contact_name, parent_id, COUNT(*) as total_messages, MAX(created_at) as last_interaction FROM whatsapp_messages WHERE from_phone = ? GROUP BY from_phone, profile_name, parent_id`, [phone]);
 

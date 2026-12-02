@@ -118,7 +118,8 @@ router.get('/whatsapp/inbound/conversations/:phone/messages', authenticateAdmin,
     
     const messages = await db.query(
       `SELECT id, from_phone as phone_number, message, message_type, profile_name as contact_name, 
-              status, created_at, media_url, media_filename, phone_number_id
+              status, created_at, media_url, media_filename, phone_number_id,
+              location_lat, location_lng, location_name, location_address, contacts_data, interactive_data
        FROM whatsapp_messages 
        WHERE from_phone = ? 
        ORDER BY created_at ASC`,

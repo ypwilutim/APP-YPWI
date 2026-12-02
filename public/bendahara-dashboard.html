@@ -1109,13 +1109,22 @@
                     <input type="text" id="csNote" placeholder="Catatan (opsional)..." class="flex-1 px-2 py-1 text-sm border rounded mr-2">
                     <button onclick="closeCSConversation()" class="px-3 py-1 text-sm bg-gray-300 text-gray-700 rounded hover:bg-gray-400">Tutup</button>
                   </div>
-                 </div>
-               </div>
-             </div>
-           </div>
-         </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
 
-         <!-- Message History Tab -->
+          <!-- Image Zoom Modal -->
+          <div id="imageZoomModal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+            <button onclick="closeImageZoom()" class="absolute top-4 right-4 text-white text-3xl hover:text-gray-300 z-10">&times;</button>
+            <div class="relative max-w-4xl max-h-[90vh] w-full">
+              <img id="zoomedImage" src="" alt="Zoom" class="max-w-full max-h-[80vh] object-contain">
+              <div class="absolute bottom-4 left-4 right-4 text-center text-white text-sm" id="zoomImageInfo"></div>
+            </div>
+          </div>
+
+          <!-- Message History Tab -->
          <div id="messageHistoryTab" class="tab-content hidden w-full">
            <div class="bg-white rounded-xl shadow-sm border-2 border-blue-200 p-6 mb-4">
              <div class="flex justify-between items-center mb-4">
@@ -5915,35 +5924,64 @@ async function importBsiReport(input) {
                 replyRef = '<p class="text-xs text-blue-200 mt-1"><i class="fas fa-reply"></i> Membalas pesan #' + msg.reply_to_message_id + '</p>';
               }
 
-              // Show media content (image/document)
+              // Show media content (image/document/video/audio/location/contacts)
               let mediaContent = '';
               const mediaUrl = msg.media_url && msg.phone_number_id
                 ? `/api/cs/whatsapp/media-proxy?url=${encodeURIComponent(msg.media_url)}&phone_number_id=${encodeURIComponent(msg.phone_number_id)}`
                 : msg.media_url;
+              
               if (msg.message_type === 'image' && mediaUrl) {
-                mediaContent = `<img src="${mediaUrl}" alt="Gambar" class="max-w-full max-h-32 rounded-lg mb-1" onerror="this.style.display='none'; this.nextElementSibling?.style.display='block';"><p class="text-sm italic opacity-75 hidden">Gambar (tidak dapat dimuat)</p>`;
+                mediaContent = `<img src="${mediaUrl}" alt="Gambar" class="max-w-full max-h-32 rounded-lg mb-1 cursor-zoom-in hover:opacity-90" onclick="openImageZoom('${mediaUrl}', '${msg.message_filename || 'Gambar'}')" onerror="this.style.display='none'; this.nextElementSibling?.style.display='block';"><p class="text-sm italic opacity-75 hidden">Gambar (tidak dapat dimuat)</p>`;
               } else if (msg.message_type === 'document' && mediaUrl) {
                 const fileName = msg.media_filename || 'Dokumen';
                 const fileExt = fileName.split('.').pop().toLowerCase();
                 const iconMap = {
-                  pdf: 'far fa-file-pdf',
-                  doc: 'far fa-file-word',
-                  docx: 'far fa-file-word',
-                  xls: 'far fa-file-excel',
-                  xlsx: 'far fa-file-excel',
-                  jpg: 'far fa-file-image',
-                  jpeg: 'far fa-file-image',
-                  png: 'far fa-file-image'
+                  pdf: 'far fa-file-pdf', doc: 'far fa-file-word', docx: 'far fa-file-word',
+                  xls: 'far fa-file-excel', xlsx: 'far fa-file-excel',
+                  jpg: 'far fa-file-image', jpeg: 'far fa-file-image', png: 'far fa-file-image'
                 };
                 const icon = iconMap[fileExt] || 'far fa-file';
                 mediaContent = `<a href="${mediaUrl}" target="_blank" class="${isIncoming ? 'text-blue-600' : 'text-blue-200'} flex items-center gap-2 mb-1 hover:underline">
-                  <i class="${icon} text-xl"></i>
-                  <span>${fileName}</span>
+                  <i class="${icon} text-xl"></i> <span>${fileName}</span>
                 </a>`;
+              } else if (msg.message_type === 'video' && mediaUrl) {
+                mediaContent = `<video src="${mediaUrl}" controls class="max-w-full max-h-48 rounded-lg mb-1" onerror="this.style.display='none'; this.nextElementSibling?.style.display='block';"></video><p class="text-sm italic opacity-75 hidden">Video (tidak dapat diputar)</p>`;
+              } else if (msg.message_type === 'audio' && mediaUrl) {
+                mediaContent = `<audio src="${mediaUrl}" controls class="w-full mb-1" onerror="this.style.display='none'; this.nextElementSibling?.style.display='block';"></audio><p class="text-sm italic opacity-75 hidden">Audio (tidak dapat diputar)</p>`;
+              } else if (msg.message_type === 'location') {
+                const lat = msg.location?.latitude || msg.message_content?.match(/lat:([-\d.]+)/)?.[1] || '?';
+                const lng = msg.location?.longitude || msg.message_content?.match(/lng:([-\d.]+)/)?.[1] || '?';
+                const addr = msg.location?.address || msg.location?.name || 'Lokasi';
+                mediaContent = `<div class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg">
+                  <i class="fas fa-map-marker-alt text-red-500 text-xl"></i>
+                  <div>
+                    <p class="font-medium text-sm">${addr}</p>
+                    <p class="text-xs text-gray-500">${lat}, ${lng}</p>
+                    <a href="https://maps.google.com/?q=${lat},${lng}" target="_blank" class="text-xs text-blue-600 hover:underline">Buka di Maps</a>
+                  </div>
+                </div>`;
+              } else if (msg.message_type === 'contacts') {
+                const contacts = Array.isArray(msg.contacts) ? msg.contacts : (msg.message_content ? [msg.message_content] : []);
+                mediaContent = `<div class="space-y-2">
+                  ${contacts.map(c => `<div class="p-2 bg-gray-50 rounded-lg border">
+                    <p class="font-medium">${c.name?.formatted_name || c.name || 'Kontak'}</p>
+                    ${c.phones?.map(p => `<p class="text-xs text-gray-600"><i class="fas fa-phone mr-1"></i>${p.phone}</p>`).join('') || ''}
+                    ${c.emails?.map(e => `<p class="text-xs text-gray-600"><i class="fas fa-envelope mr-1"></i>${e.email}</p>`).join('') || ''}
+                  </div>`).join('')}
+                </div>`;
+              } else if (msg.message_type === 'interactive') {
+                mediaContent = `<div class="p-2 bg-purple-50 rounded-lg border border-purple-200">
+                  <p class="text-sm font-medium text-purple-800"><i class="fas fa-mouse-pointer mr-1"></i>Pesan Interaktif</p>
+                  <p class="text-xs text-purple-600">${msg.interactive?.type || 'button/list'}</p>
+                </div>`;
               } else if (msg.message_type === 'image' && !msg.media_url) {
                 mediaContent = '<p class="text-sm italic opacity-75">Gambar</p>';
               } else if (msg.message_type === 'document' && !msg.media_url) {
                 mediaContent = '<p class="text-sm italic opacity-75">Dokumen</p>';
+              } else if (msg.message_type === 'video' && !msg.media_url) {
+                mediaContent = '<p class="text-sm italic opacity-75">Video</p>';
+              } else if (msg.message_type === 'audio' && !msg.media_url) {
+                mediaContent = '<p class="text-sm italic opacity-75">Audio</p>';
               }
 
               const content = mediaContent || msg.message_content;
@@ -6194,6 +6232,25 @@ async function importBsiReport(input) {
           showToast('Gagal: ' + e.message, 'error');
         }
       }
+
+      // Image Zoom Modal Functions
+      function openImageZoom(url, filename) {
+        document.getElementById('zoomedImage').src = url;
+        document.getElementById('zoomImageInfo').textContent = filename;
+        document.getElementById('imageZoomModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeImageZoom() {
+        document.getElementById('imageZoomModal').classList.add('hidden');
+        document.getElementById('zoomedImage').src = '';
+        document.body.style.overflow = '';
+      }
+      document.getElementById('imageZoomModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'imageZoomModal') closeImageZoom();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeImageZoom();
+      });
     </script>
 
   <!-- Update Billing Modal -->
