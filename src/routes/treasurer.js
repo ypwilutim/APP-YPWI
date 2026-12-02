@@ -2992,6 +2992,216 @@ router.post('/treasurer/bendahara/billing/lunasi', authenticateBendahara, async 
   }
 });
 
+// GET /api/treasurer/bendahara/billing/invoice/:billing_id - Generate invoice/kwitansi as IMAGE (SVG)
+router.get('/treasurer/bendahara/billing/invoice/:billing_id', authenticateBendahara, async (req, res) => {
+  try {
+    const { billing_id } = req.params;
+    const { download } = req.query;
+
+    // Get billing detail with student & school info
+    const [billing] = await db.query(
+      `SELECT bp.*, s.nama_siswa, s.nis, s.nisn, s.va_number, tn.nama_sekolah, tn.nomor_rekening, tn.nama_bank, tn.atas_nama_rekening
+       FROM billing_payment bp
+       JOIN students s ON bp.student_id = s.id
+       JOIN tenants tn ON bp.tenant_id = tn.tenant_id
+       WHERE bp.id = ?`,
+      [billing_id]
+    );
+
+    if (!billing) {
+      return res.status(404).json({ success: false, message: 'Billing tidak ditemukan' });
+    }
+
+    const spp = parseFloat(billing.spp_bulanan) || 0;
+    const transport = parseFloat(billing.ransportasi) || 0;
+    const subsidi = parseFloat(billing.subsidi) || 0;
+    const adminVa = parseFloat(billing.biaya_admin_va) || 0;
+    const total = spp + transport - subsidi + adminVa;
+    const fmt = n => n.toLocaleString('id-ID');
+    const metode = billing.metode_pembayaran === 'tunai' ? 'Tunai' : 'Transfer Bank';
+    const tanggal = new Date(billing.tanggal_bayar).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    const nomorKwitansi = `KWT-${String(billing_id).padStart(6, '0')}`;
+
+    // SVG content (crisp, works in browser, easy to share)
+    const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
+  <defs>
+    <style>
+      .title { font: bold 28px Arial; fill: #066e3a; text-anchor: middle; }
+      .subtitle { font: 14px Arial; fill: #374151; text-anchor: middle; }
+      .label { font: bold 13px Arial; fill: #1f2937; }
+      .value { font: 13px Arial; fill: #374151; }
+      .section { font: bold 14px Arial; fill: #066e3a; }
+      .total { font: bold 18px Arial; fill: #066e3a; }
+      .footer { font: 11px Arial; fill: #9ca3af; text-anchor: middle; }
+      .line { stroke: #d1d5db; stroke-width: 1; }
+      .thick { stroke: #066e3a; stroke-width: 2; }
+      .watermark { font: bold 40px Arial; fill: #066e3a; opacity: 0.05; text-anchor: middle; }
+    </style>
+  </defs>
+  
+  <!-- Watermark -->
+  <text x="400" y="520" class="watermark">LUNAS</text>
+  
+  <!-- Header -->
+  <text x="400" y="60" class="title">KWITANSI PEMBAYARAN SPP</text>
+  <text x="400" y="90" class="subtitle">Yayasan Pendidikan Islam Lutim (YPWI Lutim)</text>
+  <text x="400" y="110" class="subtitle">${billing.nama_sekolah}</text>
+  
+  <!-- Divider -->
+  <line x1="50" y1="125" x2="750" y2="125" class="thick"/>
+  
+  <!-- Kwitansi Info -->
+  <text x="50" y="150" class="label">Nomor Kwitansi:</text>
+  <text x="300" y="150" class="value">${nomorKwitansi}</text>
+  <text x="50" y="175" class="label">Tanggal:</text>
+  <text x="300" y="175" class="value">${tanggal}</text>
+  
+  <!-- Divider -->
+  <line x1="50" y1="200" x2="750" y2="200" class="line"/>
+  
+  <!-- Siswa Info -->
+  <text x="50" y="230" class="section">Data Siswa</text>
+  <text x="50" y="260" class="label">Nama Siswa:</text>
+  <text x="300" y="260" class="value">${billing.nama_siswa}</text>
+  <text x="50" y="285" class="label">NIS / NISN:</text>
+  <text x="300" y="285" class="value">${billing.nis} / ${billing.nisn}</text>
+  <text x="50" y="310" class="label">Sekolah:</text>
+  <text x="300" y="310" class="value">${billing.nama_sekolah}</text>
+  
+  <!-- Divider -->
+  <line x1="50" y1="330" x2="750" y2="330" class="line"/>
+  
+  <!-- Rincian -->
+  <text x="50" y="360" class="section">Rincian Pembayaran</text>
+  
+  <!-- Table Header -->
+  <text x="60" y="390" class="label">Uraian</text>
+  <text x="450" y="390" class="label">Jumlah</text>
+  <text x="600" y="390" class="label">Harga (Rp)</text>
+  <text x="720" y="390" class="label">Subtotal (Rp)</text>
+  <line x1="50" y1="400" x2="750" y2="400" class="thick"/>
+  
+  <!-- Rows -->
+  <text x="60" y="430" class="value">SPP Bulanan</text>
+  <text x="450" y="430" class="value">1</text>
+  <text x="600" y="430" class="value" text-anchor="end">${fmt(spp)}</text>
+  <text x="720" y="430" class="value" text-anchor="end">${fmt(spp)}</text>
+  
+  ${transport > 0 ? `
+  <text x="60" y="460" class="value">Transportasi</text>
+  <text x="450" y="460" class="value">1</text>
+  <text x="600" y="460" class="value" text-anchor="end">${fmt(transport)}</text>
+  <text x="720" y="460" class="value" text-anchor="end">${fmt(transport)}</text>
+  ` : ''}
+  
+  ${subsidi > 0 ? `
+  <text x="60" y="490" class="value" fill="#dc2626">Subsidi</text>
+  <text x="450" y="490" class="value" fill="#dc2626">1</text>
+  <text x="600" y="490" class="value" text-anchor="end" fill="#dc2626">-${fmt(subsidi)}</text>
+  <text x="720" y="490" class="value" text-anchor="end" fill="#dc2626">-${fmt(subsidi)}</text>
+  ` : ''}
+  
+  ${adminVa > 0 ? `
+  <text x="60" y="520" class="value">Biaya Admin VA BSI</text>
+  <text x="450" y="520" class="value">1</text>
+  <text x="600" y="520" class="value" text-anchor="end">${fmt(adminVa)}</text>
+  <text x="720" y="520" class="value" text-anchor="end">${fmt(adminVa)}</text>
+  ` : ''}
+  
+  <line x1="50" y1="540" x2="750" y2="540" class="thick"/>
+  
+  <!-- Total -->
+  <text x="60" y="570" class="total">TOTAL</text>
+  <text x="720" y="570" class="total" text-anchor="end">Rp ${fmt(total)}</text>
+  
+  <!-- Divider -->
+  <line x1="50" y1="590" x2="750" y2="590" class="thick"/>
+  
+  <!-- Info Pembayaran -->
+  <text x="50" y="620" class="section">Informasi Pembayaran</text>
+  <text x="50" y="650" class="label">Metode:</text>
+  <text x="300" y="650" class="value">${metode}</text>
+  <text x="50" y="675" class="label">Dibayar oleh:</text>
+  <text x="300" y="675" class="value">${billing.dibayar_oleh || '-'}</text>
+  <text x="50" y="700" class="label">Catatan:</text>
+  <text x="300" y="700" class="value">${billing.catatan_pelunasan || '-'}</text>
+  <text x="50" y="725" class="label">No. VA / Rekening:</text>
+  <text x="300" y="725" class="value">${billing.va_number || billing.nomor_rekening || '-'}</text>
+  <text x="50" y="750" class="label">Bank:</text>
+  <text x="300" y="750" class="value">${billing.nama_bank || 'BSI'}</text>
+  
+  <!-- Divider -->
+  <line x1="50" y1="775" x2="750" y2="775" class="thick"/>
+  
+  <!-- Footer -->
+  <text x="400" y="810" class="footer">Terima kasih atas pembayarannya.</text>
+  <text x="400" y="830" class="footer">Kwitansi ini sah tanpa tanda tangan (dicetak secara otomatis).</text>
+  <text x="400" y="860" class="footer">Dicetak pada: ${new Date().toLocaleString('id-ID')}</text>
+</svg>
+    `.trim();
+
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.setHeader('Content-Disposition', `${download ? 'attachment' : 'inline'}; filename="kwitansi_${billing.nama_siswa.replace(/\s+/g, '_')}_${billing.bulan}.svg"`);
+    res.send(svg);
+  } catch (error) {
+    console.error('Generate invoice image error:', error);
+    res.status(500).json({ success: false, message: 'Gagal generate kwitansi image' });
+  }
+});
+// GET /api/treasurer/bendahara/billing/invoice-data/:billing_id - Get invoice data for WhatsApp sharing
+router.get('/treasurer/bendahara/billing/invoice-data/:billing_id', authenticateBendahara, async (req, res) => {
+  try {
+    const { billing_id } = req.params;
+
+    const [billing] = await db.query(
+      `SELECT bp.*, s.nama_siswa, s.nis, s.nisn, tn.nama_sekolah
+       FROM billing_payment bp
+       JOIN students s ON bp.student_id = s.id
+       JOIN tenants tn ON bp.tenant_id = tn.tenant_id
+       WHERE bp.id = ?`,
+      [billing_id]
+    );
+
+    if (!billing) {
+      return res.status(404).json({ success: false, message: 'Billing tidak ditemukan' });
+    }
+
+    const spp = parseFloat(billing.spp_bulanan) || 0;
+    const transport = parseFloat(billing.ransportasi) || 0;
+    const subsidi = parseFloat(billing.subsidi) || 0;
+    const adminVa = parseFloat(billing.biaya_admin_va) || 0;
+    const total = spp + transport - subsidi + adminVa;
+
+    res.json({
+      success: true,
+      data: {
+        billing_id: billing.id,
+        nomor_kwitansi: `KWT-${String(billing_id).padStart(6, '0')}`,
+        nama_siswa: billing.nama_siswa,
+        nis: billing.nis,
+        nisn: billing.nisn,
+        nama_sekolah: billing.nama_sekolah,
+        bulan: billing.bulan,
+        tanggal_bayar: billing.tanggal_bayar,
+        metode_pembayaran: billing.metode_pembayaran === 'tunai' ? 'Tunai' : 'Transfer Bank',
+        dibayar_oleh: billing.dibayar_oleh || '-',
+        catatan: billing.catatan_pelunasan || '-',
+        spp,
+        transport,
+        subsidi,
+        admin_va: adminVa,
+        total,
+        va_number: billing.va_number,
+        nama_bank: billing.nama_bank || 'BSI',
+      }
+    });
+  } catch (error) {
+    console.error('Get invoice data error:', error);
+    res.status(500).json({ success: false, message: 'Gagal ambil data kwitansi' });
+  }
+});
+
 // POST /api/treasurer/bendahara/billing/lunasi-bulk
 // Lunaskan banyak siswa untuk banyak bulan sekaligus (by tenant_id + bulan range + filter)
 // Body: { tenant_id?, bulan_from, bulan_to, student_ids?, all_students?, metode_pembayaran, tanggal_bayar, dibayar_oleh?, catatan_pelunasan? }

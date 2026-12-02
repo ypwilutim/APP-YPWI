@@ -2556,11 +2556,19 @@ function formatKelas(tingkatan, nama_kelas) {
                     <td class="px-3 py-2 text-right font-semibold">${fmtRp(b.total_tagihan)}</td>
                     <td class="px-3 py-2 text-right text-emerald-600">${fmtRp(b.transaksi)}</td>
                     <td class="px-3 py-2 text-right ${b.keterangan_spp > 0 ? 'text-orange-600 font-semibold' : 'text-gray-400'}">${b.keterangan_spp > 0 ? fmtRp(b.keterangan_spp) : '-'}</td>
-                    <td class="px-3 py-2 text-center">
-                      <button onclick="openPembayaranManualForBilling(${b.id}, '${b.bulan}')" class="text-xs px-2 py-1 bg-emerald-100 text-emerald-700 rounded hover:bg-emerald-200" title="Bayar manual untuk bulan ini">
-                        <i class="fas fa-plus"></i>
-                      </button>
-                    </td>
+                  <td class="px-3 py-2 text-center">
+                    <button onclick="openPembayaranManualForBilling(${b.id}, '${b.bulan}')" class="text-xs px-2 py-1 bg-emerald-100 text-emerald-700 rounded hover:bg-emerald-200" title="Bayar manual untuk bulan ini">
+                      <i class="fas fa-plus"></i>
+                    </button>
+                    ${b.status === 'lunas' ? `
+                    <button onclick="viewInvoice(${b.id})" class="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 ml-1" title="Lihat Kwitansi">
+                      <i class="fas fa-file-invoice-dollar"></i>
+                    </button>
+                    <button onclick="shareInvoiceWhatsApp(${b.id})" class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 ml-1" title="Bagikan via WhatsApp">
+                      <i class="fab fa-whatsapp"></i>
+                    </button>
+                    ` : ''}
+                  </td>
                     <td class="px-3 py-2 text-center">
                       <span class="text-xs px-2 py-1 rounded ${statusClass}" title="${b.metode_pembayaran ? b.metode_pembayaran + (b.tanggal_bayar ? ' - ' + b.tanggal_bayar : '') : ''}">${statusText}</span>
                     </td>
@@ -3190,6 +3198,104 @@ function formatKelas(tingkatan, nama_kelas) {
     function closePembayaranManualModal() {
       document.getElementById('pembayaranManualModal').classList.add('hidden');
       pmCurrentBilling = null;
+    }
+
+    // ==================== INVOICE / KWITANSI ====================
+    async function viewInvoice(billingId) {
+      try {
+        const res = await fetch(`/api/treasurer/bendahara/billing/invoice/${billingId}`, { headers: getAuthHeader() });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.message || 'Gagal load kwitansi');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      } catch (e) {
+        showToast('Gagal buka kwitansi: ' + e.message, 'error');
+      }
+    }
+
+    async function downloadInvoice(billingId) {
+      try {
+        const res = await fetch(`/api/treasurer/bendahara/billing/invoice/${billingId}?download=1`, { headers: getAuthHeader() });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.message || 'Gagal download');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kwitansi_${billingId}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        showToast('Gagal download: ' + e.message, 'error');
+      }
+    }
+
+    async function shareInvoiceWhatsApp(billingId) {
+      try {
+        const res = await fetch(`/api/treasurer/bendahara/billing/invoice-data/${billingId}`, { headers: getAuthHeader() });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message);
+
+        const d = data.data;
+        const fmt = n => n.toLocaleString('id-ID');
+        const lines = [
+          '*KWITANSI PEMBAYARAN SPP*',
+          '',
+          `*Nomor:* ${d.nomor_kwitansi}`,
+          `*Tanggal:* ${new Date(d.tanggal_bayar).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`,
+          '',
+          `*Nama Siswa:* ${d.nama_siswa}`,
+          `*NIS / NISN:* ${d.nis} / ${d.nisn}`,
+          `*Sekolah:* ${d.nama_sekolah}`,
+          `*Bulan:* ${d.bulan}`,
+          '',
+          `*Rincian:*`,
+          `• SPP Bulanan: Rp ${fmt(d.spp)}`,
+          d.transport > 0 ? `• Transportasi: Rp ${fmt(d.transport)}` : '',
+          d.subsidi > 0 ? `• Subsidi: -Rp ${fmt(d.subsidi)}` : '',
+          d.admin_va > 0 ? `• Biaya Admin VA: Rp ${fmt(d.admin_va)}` : '',
+          '',
+          `*TOTAL: Rp ${fmt(d.total)}*`,
+          '',
+          `*Metode:* ${d.metode_pembayaran}`,
+          `*Dibayar oleh:* ${d.dibayar_oleh}`,
+          `*Catatan:* ${d.catatan}`,
+          `*Bank:* ${d.nama_bank} (VA: ${d.va_number || '-'})`,
+          '',
+          '_Kwitansi ini sah tanpa tanda tangan (dicetak otomatis)_',
+          `Dicetak: ${new Date().toLocaleString('id-ID')}`,
+        ];
+
+        const message = lines.filter(l => l !== '').join('\n');
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+        window.open(waUrl, '_blank');
+      } catch (e) {
+        showToast('Gagal bagikan kwitansi: ' + e.message, 'error');
+      }
+    }
+
+    async function downloadInvoice(billingId) {
+      try {
+        const res = await fetch(`/api/treasurer/bendahara/billing/invoice/${billingId}?download=1`, { headers: getAuthHeader() });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.message || 'Gagal download');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kwitansi_${billingId}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        showToast('Gagal download: ' + e.message, 'error');
+      }
     }
 
     async function submitPembayaranManual() {
