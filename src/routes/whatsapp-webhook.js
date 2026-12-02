@@ -127,9 +127,9 @@ router.post('/whatsapp/webhook', async (req, res) => {
               try {
                 await db.query(
                   `INSERT INTO whatsapp_messages 
-                   (from_phone, message, message_type, wa_message_id, profile_name, parent_id, media_url, status, direction) 
-                   VALUES (?, ?, ?, ?, ?, ?, ?, 'received', 'incoming')`,
-                  [from, messageBody, messageType, messageId, contactName, parentId, mediaUrl]
+                   (from_phone, message, message_type, wa_message_id, profile_name, parent_id, media_url, status, direction, phone_number_id) 
+                   VALUES (?, ?, ?, ?, ?, ?, ?, 'received', 'incoming', ?)`,
+                  [from, messageBody, messageType, messageId, contactName, parentId, mediaUrl, phoneNumberId]
                 );
               } catch (e) { /* table columns might differ */ }
 

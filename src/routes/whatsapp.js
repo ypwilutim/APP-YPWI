@@ -79,7 +79,7 @@ router.get('/whatsapp/conversation/:phone', async (req, res) => {
   try {
     const phone = req.params.phone;
     
-     const messages = await db.query(`SELECT id, from_phone as phone_number, message as message_content, message_type, profile_name as contact_name, status as message_status, wa_message_id, parent_id, reply_to_message_id, media_url, media_filename, created_at, direction FROM whatsapp_messages WHERE from_phone = ? ORDER BY created_at ASC LIMIT 100`, [phone]);
+     const messages = await db.query(`SELECT id, from_phone as phone_number, message as message_content, message_type, profile_name as contact_name, status as message_status, wa_message_id, parent_id, reply_to_message_id, media_url, media_filename, created_at, direction, phone_number_id FROM whatsapp_messages WHERE from_phone = ? ORDER BY created_at ASC LIMIT 100`, [phone]);
 
     const [contact] = await db.query(`SELECT from_phone as phone_number, profile_name as contact_name, parent_id, COUNT(*) as total_messages, MAX(created_at) as last_interaction FROM whatsapp_messages WHERE from_phone = ? GROUP BY from_phone, profile_name, parent_id`, [phone]);
 
@@ -312,6 +312,54 @@ router.get('/whatsapp/stats', async (req, res) => {
   } catch (error) {
     console.error('[WA API] Get stats error:', error);
     res.status(500).json({ success: false, message: 'Gagal mengambil statistik' });
+  }
+});
+
+// GET /api/cs/whatsapp/media-proxy - Proxy WhatsApp media (images, documents) with auth token
+router.get('/cs/whatsapp/media-proxy', async (req, res) => {
+  try {
+    const { url, phone_number_id } = req.query;
+    if (!url || !phone_number_id) {
+      return res.status(400).json({ success: false, message: 'url and phone_number_id required' });
+    }
+
+    // Get access_token from whatsapp_config
+    const [config] = await db.query(
+      `SELECT access_token FROM whatsapp_config WHERE phone_number_id = ? AND is_active = 1 LIMIT 1`,
+      [phone_number_id]
+    );
+
+    if (!config?.length || !config[0].access_token) {
+      return res.status(404).json({ success: false, message: 'WhatsApp config not found' });
+    }
+
+    const accessToken = config[0].access_token;
+
+    // Fetch media from WhatsApp CDN with auth
+    const response = await fetch(url, {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'User-Agent': 'Mozilla/5.0'
+      }
+    });
+
+    if (!response.ok) {
+      console.error('[WA MEDIA PROXY] Fetch failed:', response.status, await response.text());
+      return res.status(response.status).json({ success: false, message: 'Failed to fetch media' });
+    }
+
+    const contentType = response.headers.get('content-type') || 'application/octet-stream';
+    const buffer = await response.arrayBuffer();
+
+    res.set({
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=86400',
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.send(Buffer.from(buffer));
+  } catch (error) {
+    console.error('[WA MEDIA PROXY] Error:', error);
+    res.status(500).json({ success: false, message: 'Error proxying media' });
   }
 });
 

@@ -1001,7 +1001,7 @@
              <div class="flex flex-wrap items-end gap-2">
                <div>
                  <label class="block text-xs font-medium text-gray-600 mb-1">Pilih Sekolah</label>
-<select id="bsiTenantSelect"
+                  <select id="bsiTenantSelect"
                     class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                     onchange="loadBsiStudents()">
                     <option value="all">Semua Sekolah</option>
@@ -1013,7 +1013,7 @@
                <button onclick="generateBsiCsv()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
                  <i class="fas fa-file-alt mr-1"></i>Buat VA Semua (TXT)
                </button>
-<button onclick="openBsiTransactionsModal()" class="bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                  <button onclick="openBsiTransactionsModal()" class="bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
                   <i class="fas fa-list mr-1"></i>Lihat Transaksi BSI
                 </button>
                 <button onclick="openBsiExportHistoryModal()" class="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
@@ -1049,7 +1049,9 @@
                  </td></tr>
                </tbody>
              </table>
-</div>
+            </div>
+          </div>
+        </div>
         
         <!-- Customer Service Tab -->
         <div id="customerServiceTab" class="tab-content hidden w-full">
@@ -1253,30 +1255,28 @@
                       </button>
                     </div>
                   </div>
-                </div>
-              </div>
               <div class="mt-6 pt-4 border-t">
                 <p class="text-xs text-gray-500 mb-2">
                   Gaji Pokok Awal untuk 2 tahun pertama, kemudian naik per interval tahun.
                   Pendidik & Jenjang bisa ditambah/diedit.
                 </p>
-                <div class="flex flex-wrap items-center gap-2 mb-3">
-                  <label class="text-xs text-gray-600">Status:</label>
-                  <select id="kenaikanStatusFilter" onchange="loadKafalahKenaikan()" class="text-xs border rounded px-2 py-1">
-                    <option value="">Semua</option>
-                    <option value="PT" selected>PT (Tetap)</option>
-                    <option value="PK">PK (Kontrak)</option>
-                  </select>
-                  <label class="text-xs text-gray-600 ml-2">Jenjang:</label>
-                  <select id="kenaikanJenjangFilter" onchange="loadKafalahKenaikan()" class="text-xs border rounded px-2 py-1">
-                    <option value="">Semua</option>
-                    <option value="TK">TK</option>
-                    <option value="SD" selected>SD</option>
-                    <option value="SMP">SMP</option>
-                    <option value="SMA">SMA</option>
-                    <option value="PONPES">PONPES</option>
-                  </select>
-                </div>
+                  <div class="flex flex-wrap items-center gap-2 mb-3">
+                    <label class="text-xs text-gray-600">Status:</label>
+                    <select id="kenaikanStatusFilter" onchange="loadKafalahKenaikan()" class="text-xs border rounded px-2 py-1">
+                      <option value="">Semua</option>
+                      <option value="PT" selected>PT (Tetap)</option>
+                      <option value="PK">PK (Kontrak)</option>
+                    </select>
+                    <label class="text-xs text-gray-600 ml-2">Jenjang:</label>
+                    <select id="kenaikanJenjangFilter" onchange="loadKafalahKenaikan()" class="text-xs border rounded px-2 py-1">
+                      <option value="">Semua</option>
+                      <option value="TK">TK</option>
+                      <option value="SD" selected>SD</option>
+                      <option value="SMP">SMP</option>
+                      <option value="SMA">SMA</option>
+                      <option value="PONPES">PONPES</option>
+                    </select>
+                  </div>
                 <div class="overflow-x-auto max-h-96">
                   <table class="w-full text-xs">
                     <thead class="bg-gray-50 sticky top-0">
@@ -1327,9 +1327,9 @@
                     </tbody>
                   </table>
                 </div>
-          </div>
-        </div>
-      </div>
+              </div>
+            </div>
+         </div>
 
       <!-- Billing per TA Tab -->
       <div id="billingTATab" class="tab-content hidden">
@@ -5917,9 +5917,12 @@ async function importBsiReport(input) {
 
               // Show media content (image/document)
               let mediaContent = '';
-              if (msg.message_type === 'image' && msg.media_url) {
-                mediaContent = `<img src="${msg.media_url}" alt="Gambar" class="max-w-full max-h-32 rounded-lg mb-1">`;
-              } else if (msg.message_type === 'document' && msg.media_url) {
+              const mediaUrl = msg.media_url && msg.phone_number_id
+                ? `/api/cs/whatsapp/media-proxy?url=${encodeURIComponent(msg.media_url)}&phone_number_id=${encodeURIComponent(msg.phone_number_id)}`
+                : msg.media_url;
+              if (msg.message_type === 'image' && mediaUrl) {
+                mediaContent = `<img src="${mediaUrl}" alt="Gambar" class="max-w-full max-h-32 rounded-lg mb-1" onerror="this.style.display='none'; this.nextElementSibling?.style.display='block';"><p class="text-sm italic opacity-75 hidden">Gambar (tidak dapat dimuat)</p>`;
+              } else if (msg.message_type === 'document' && mediaUrl) {
                 const fileName = msg.media_filename || 'Dokumen';
                 const fileExt = fileName.split('.').pop().toLowerCase();
                 const iconMap = {
@@ -5933,7 +5936,7 @@ async function importBsiReport(input) {
                   png: 'far fa-file-image'
                 };
                 const icon = iconMap[fileExt] || 'far fa-file';
-                mediaContent = `<a href="${msg.media_url}" target="_blank" class="${isIncoming ? 'text-blue-600' : 'text-blue-200'} flex items-center gap-2 mb-1 hover:underline">
+                mediaContent = `<a href="${mediaUrl}" target="_blank" class="${isIncoming ? 'text-blue-600' : 'text-blue-200'} flex items-center gap-2 mb-1 hover:underline">
                   <i class="${icon} text-xl"></i>
                   <span>${fileName}</span>
                 </a>`;

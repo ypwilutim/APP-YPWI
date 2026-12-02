@@ -1,7 +1,7 @@
-◇ injected env (55) from .env // tip: ⌘ enable debugging { debug: true }
+◇ injected env (55) from .env // tip: ⌘ override existing { override: true }
 Loading environment variables...
 EMAIL_HOST: LOADED
-◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
 🔧 Environment Configuration:
    JWT_SECRET: ✅ LOADED
    DB_HOST: ✅ LOADED
@@ -14,15 +14,15 @@ Font found: bold /run/media/akbar-irwansya/Home/APP-YPWI/APP-YPWI/src/fonts/Noto
 Font found: italics /run/media/akbar-irwansya/Home/APP-YPWI/APP-YPWI/src/fonts/NotoSerif-Italic.ttf
 Font found: bolditalics /run/media/akbar-irwansya/Home/APP-YPWI/APP-YPWI/src/fonts/NotoSerif-BoldItalic.ttf
 [WAHA] WhatsApp initialization skipped (disabled for stability)
-[PAYMENTS_MODULE] payments.js module loaded at 2026-11-30T23:29:11.598Z
+[PAYMENTS_MODULE] payments.js module loaded at 2026-12-02T07:09:04.330Z
 Starting server...
 Initializing database connection...
 Pool created, getting connection...
 Database terhubung: ypwh2917_ypwi_absensi
 Connection released, database initialized
-Database initialized, starting server
 Database terhubung: ypwh2917_ypwi_absensi
 Connection released, database initialized
+Database initialized, starting server
 [MIGRATION] Skipping already executed: 000_full_structure.sql
 [MIGRATION] Skipping already executed: 20240615_add_nomor_rekening_to_tenants.sql
 [MIGRATION] Skipping already executed: 20240615_add_virtual_account_to_students.sql
@@ -94,11 +94,11 @@ Profile access requests table migration note: You have an error in your SQL synt
 🔍 QR Generator: GET /api/scanner/qr/generate?scan_id=XXX
 === [ROBUST LOGGER] INCOMING REQUEST ===
 {
-  "timestamp": "2026-11-30T23:29:30.080Z",
+  "timestamp": "2026-12-02T07:09:06.741Z",
   "method": "GET",
-  "url": "/api/treasurer/public/students",
+  "url": "/api/cs/whatsapp/conversation/6281241628711",
   "headers": {
-    "authorization": "NONE",
+    "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTEwLCJ1c2VybmFtZSI6ImFkbWluQHlwd2lsdXRpbS5jb20iLCJyb2xlIjoiYWRtaW4iLCJndXJ1X2lkIjpudWxsLCJ0ZW5hbnRfaWQiOm51bGwsImFic2Vuc2lfbWV0aG9kIjoic2Nhbm5lciIsInRpbWVzdGFtcCI6IjIwMjYtMTEtMjZUMDg6MTk6MjAuODM4WiIsImFzc2lnbm1lbnRzIjpbXSwiaWF0IjoxNzk1NjgxMTYwLCJleHAiOjE3OTgyNzMxNjB9.E9V_iYaWfljJnf8rTidsAG8kc1lCw5GZpda7IipQB6Q",
     "content-type": "NONE"
   },
   "body": {},
@@ -107,16 +107,18 @@ Profile access requests table migration note: You have an error in your SQL synt
 =======================================
 === [ROBUST LOGGER] INCOMING REQUEST ===
 {
-  "timestamp": "2026-11-30T23:29:30.180Z",
+  "timestamp": "2026-12-02T07:09:07.845Z",
   "method": "GET",
-  "url": "/api/treasurer/bsi/transactions?limit=10",
+  "url": "/api/cs/whatsapp/media-proxy?url=https://example.com/test.jpg&phone_number_id=test",
   "headers": {
     "authorization": "NONE",
     "content-type": "NONE"
   },
   "body": {},
   "query": {
-    "limit": "10"
+    "url": "https://example.com/test.jpg",
+    "phone_number_id": "test"
   }
 }
 =======================================
+Daftar Header Lengkap: { host: 'localhost:2000', 'user-agent': 'curl/8.18.0', accept: '*/*' }
