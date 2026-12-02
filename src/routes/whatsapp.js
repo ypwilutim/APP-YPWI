@@ -316,7 +316,7 @@ router.get('/whatsapp/stats', async (req, res) => {
 });
 
 // GET /api/cs/whatsapp/media-proxy - Proxy WhatsApp media (images, documents) with auth token
-router.get('/cs/whatsapp/media-proxy', async (req, res) => {
+router.get('/whatsapp/media-proxy', async (req, res) => {
   try {
     const { url, phone_number_id } = req.query;
     if (!url || !phone_number_id) {
