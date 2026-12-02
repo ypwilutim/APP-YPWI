@@ -4450,28 +4450,14 @@ router.get('/treasurer/bsi/transactions', authenticateToken, authenticateOperato
       params.push(tenantId);
     }
 
-    console.log('[DEBUG] BSI transactions query:', { tenantId, limit, offset, where, params });
-    
-    // Test simple count query first
-    const [countRows] = await db.query('SELECT COUNT(*) as cnt FROM payment_bsi_transactions');
-    console.log('[DEBUG] Count query result:', countRows);
-    
-    // Test simple select without JOIN
-    const [simpleRows] = await db.query('SELECT * FROM payment_bsi_transactions LIMIT 5');
-    console.log('[DEBUG] Simple select result:', simpleRows.length, 'rows');
-    
     const sql = `SELECT t.*, s.nama_siswa, s.id as student_id, s.tenant_id as student_tenant_id
        FROM payment_bsi_transactions t
        LEFT JOIN students s
          ON REPLACE(REPLACE(REPLACE(s.va_number, 'BSI ', ''), ' ', ''), '-', '') = t.beneficiary_va
        ${where}
        ORDER BY t.created_at DESC LIMIT ? OFFSET ?`;
-    console.log('[DEBUG] SQL:', sql);
-    console.log('[DEBUG] Params:', [...params, limit, offset]);
-    
-    const [rows] = await db.query(sql, [...params, limit, offset]);
 
-    console.log('[DEBUG] BSI transactions result:', rows?.length || 0, 'rows');
+    const [rows] = await db.query(sql, [...params, limit, offset]);
 
     const transactions = Array.isArray(rows) ? rows : [];
 
