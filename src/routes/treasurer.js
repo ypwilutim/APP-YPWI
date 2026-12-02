@@ -287,6 +287,28 @@ router.post('/treasurer/public/send-spp-reminder', async (req, res) => {
       }
     }
 
+    // Check if reminder already sent this month (prevent duplicate)
+    if (student_id && bulan) {
+      const [existing] = await db.query(
+        `SELECT id FROM whatsapp_messages 
+         WHERE direction = 'outgoing' 
+         AND student_id = ? 
+         AND DATE_FORMAT(created_at, '%Y-%m') = ?
+         AND message_type IN ('template', 'text') 
+         AND (message LIKE '%tagihan%' OR message LIKE '%pengingat%' OR message LIKE '%SPP%')
+         LIMIT 1`,
+        [student_id, bulan]
+      );
+      if (existing?.length) {
+        return res.json({ 
+          success: false, 
+          message: `Pengingat SPP bulan ${bulan} sudah dikirim ke siswa ini. Reset history jika ingin kirim ulang.`, 
+          skipped: true,
+          already_sent: true
+        });
+      }
+    }
+
     if (!no_wa) {
       return res.status(400).json({ success: false, message: 'Nomor WA tidak tersedia' });
     }
