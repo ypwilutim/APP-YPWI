@@ -1,7 +1,7 @@
-◇ injected env (55) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+◇ injected env (55) from .env // tip: ⌁ auth for agents [www.vestauth.com]
 Loading environment variables...
 EMAIL_HOST: LOADED
-◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
 🔧 Environment Configuration:
    JWT_SECRET: ✅ LOADED
    DB_HOST: ✅ LOADED
@@ -14,15 +14,15 @@ Font found: bold /run/media/akbar-irwansya/Home/APP-YPWI/APP-YPWI/src/fonts/Noto
 Font found: italics /run/media/akbar-irwansya/Home/APP-YPWI/APP-YPWI/src/fonts/NotoSerif-Italic.ttf
 Font found: bolditalics /run/media/akbar-irwansya/Home/APP-YPWI/APP-YPWI/src/fonts/NotoSerif-BoldItalic.ttf
 [WAHA] WhatsApp initialization skipped (disabled for stability)
-[PAYMENTS_MODULE] payments.js module loaded at 2026-12-02T09:00:49.033Z
+[PAYMENTS_MODULE] payments.js module loaded at 2026-12-02T09:26:12.573Z
 Starting server...
 Initializing database connection...
 Pool created, getting connection...
 Database terhubung: ypwh2917_ypwi_absensi
 Connection released, database initialized
+Database initialized, starting server
 Database terhubung: ypwh2917_ypwi_absensi
 Connection released, database initialized
-Database initialized, starting server
 [MIGRATION] Skipping already executed: 000_full_structure.sql
 [MIGRATION] Skipping already executed: 20240615_add_nomor_rekening_to_tenants.sql
 [MIGRATION] Skipping already executed: 20240615_add_virtual_account_to_students.sql
@@ -37,7 +37,6 @@ ALTER TABLE `sk_gu' at line 4
 [MIGRATION] Skipping already executed: 2026_add_missing_columns.sql
 [MIGRATION] Skipping already executed: 2026_alter_whatsapp_messages.sql
 [MIGRATION] Executing: 2026_kafalah_level_and_override_note.sql
-[MIDTRANS] schema ensured
 [MIGRATION] Failed: 2026_kafalah_level_and_override_note.sql You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'DELIMITER $$
 CREATE PROCEDURE _add_col_if_missing(
   IN p_table VARCHAR(64),
@@ -60,6 +59,7 @@ CREATE PROCEDURE _add_col_if_missing(
 [MIGRATION] Executing: fix_incoming_payments_columns.sql
 [MIGRATION] Failed: fix_incoming_payments_columns.sql Unknown column 'beneficiary_account' in 'incoming_payments'
 [MIGRATION] Skipping already executed: migration_sk_guru_drive.sql
+[MIDTRANS] schema ensured
 Profile access requests table migration note: You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS ktp_golongan_darah VARCHAR(5) AFTER ktp_jenis_kelamin' at line 1
 [MIGRATION] Ensured table: payment_admin_settings
 [MIGRATION] Seeded payment_admin_settings global

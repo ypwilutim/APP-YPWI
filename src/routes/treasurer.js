@@ -271,6 +271,22 @@ router.post('/treasurer/public/send-spp-reminder', async (req, res) => {
     }
     const templateName = resolvedTemplate === 'tagihan_spp_bsi' ? 'tagihan_spp_bsi' : (resolvedTemplate === 'tagihan_spp' ? 'tagihan_spp' : 'invoice_spp');
 
+    // Auto-resolve student info if student_id provided but no_wa/nama_siswa missing
+    if (student_id && (!no_wa || !nama_siswa)) {
+      const [stu] = await db.query(
+        `SELECT s.no_wa, s.nama_siswa, s.va_number, s.class_id, c.nama_kelas, c.tingkatan, tn.nama_sekolah
+         FROM students s
+         LEFT JOIN classes c ON s.class_id = c.id
+         LEFT JOIN tenants tn ON s.tenant_id = tn.tenant_id
+         WHERE s.id = ? LIMIT 1`,
+        [student_id]
+      );
+      if (stu) {
+        no_wa = no_wa || stu.no_wa;
+        nama_siswa = nama_siswa || stu.nama_siswa;
+      }
+    }
+
     if (!no_wa) {
       return res.status(400).json({ success: false, message: 'Nomor WA tidak tersedia' });
     }
