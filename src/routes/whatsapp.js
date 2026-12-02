@@ -231,7 +231,7 @@ router.get('/whatsapp/contacts', async (req, res) => {
   try {
     const { search } = req.query;
     
-    let query = `SELECT wm.from_phone as phone_number, wm.profile_name as contact_name, wm.parent_id, MAX(wm.created_at) as last_interaction, COUNT(*) as total_messages, (SELECT wm2.message FROM whatsapp_messages wm2 WHERE wm2.from_phone = wm.from_phone ORDER BY wm2.created_at DESC LIMIT 1) as last_message, (SELECT wm3.created_at FROM whatsapp_messages wm3 WHERE wm3.from_phone = wm.from_phone ORDER BY wm3.created_at DESC LIMIT 1) as last_message_time FROM whatsapp_messages wm`;
+    let query = `SELECT wm.from_phone as phone_number, wm.profile_name as contact_name, wm.parent_id, MAX(wm.created_at) as last_interaction, MAX(CASE WHEN wm.direction = 'incoming' THEN wm.created_at END) as last_incoming, COUNT(*) as total_messages, (SELECT wm2.message FROM whatsapp_messages wm2 WHERE wm2.from_phone = wm.from_phone ORDER BY wm2.created_at DESC LIMIT 1) as last_message, (SELECT wm3.created_at FROM whatsapp_messages wm3 WHERE wm3.from_phone = wm.from_phone ORDER BY wm3.created_at DESC LIMIT 1) as last_message_time FROM whatsapp_messages wm`;
     const params = [];
 
     if (search) {
@@ -239,7 +239,7 @@ router.get('/whatsapp/contacts', async (req, res) => {
       params.push(`%${search}%`, `%${search}%`);
     }
 
-    query += ' GROUP BY wm.from_phone, wm.profile_name, wm.parent_id ORDER BY last_interaction DESC';
+    query += ' GROUP BY wm.from_phone, wm.profile_name, wm.parent_id ORDER BY last_incoming DESC';
 
     const contacts = await db.query(query, params);
 
