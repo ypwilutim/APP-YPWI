@@ -253,7 +253,7 @@ const data = defaulters.map(s => ({
 // POST /api/treasurer/public/send-spp-reminder - Kirim pengingat SPP via Meta WhatsApp template
 router.post('/treasurer/public/send-spp-reminder', async (req, res) => {
   try {
-    const { no_wa, nama_siswa, jumlah_tagihan, bulan, tanggal_jatuh_tempo, tenant_id, student_id, template_type } = req.body;
+    let { no_wa, nama_siswa, jumlah_tagihan, bulan, tanggal_jatuh_tempo, tenant_id, student_id, template_type } = req.body;
 
     let resolvedTemplate = template_type;
     if (template_type === 'bsi_auto' && student_id) {
@@ -274,8 +274,9 @@ router.post('/treasurer/public/send-spp-reminder', async (req, res) => {
     // Auto-resolve student info if student_id provided but no_wa/nama_siswa missing
     if (student_id && (!no_wa || !nama_siswa)) {
       const [stu] = await db.query(
-        `SELECT s.no_wa, s.nama_siswa, s.va_number, s.class_id, c.nama_kelas, c.tingkatan, tn.nama_sekolah
+        `SELECT p.no_wa, s.nama_siswa, s.va_number, s.class_id, s.parent_id, c.nama_kelas, c.tingkatan, tn.nama_sekolah
          FROM students s
+         LEFT JOIN parents p ON s.parent_id = p.id
          LEFT JOIN classes c ON s.class_id = c.id
          LEFT JOIN tenants tn ON s.tenant_id = tn.tenant_id
          WHERE s.id = ? LIMIT 1`,
@@ -350,8 +351,9 @@ router.post('/treasurer/public/send-spp-reminder', async (req, res) => {
       let namaSekolah = '-';
       if (student_id) {
         const stuResult = await db.query(
-          `SELECT s.va_number, s.nama_siswa, s.class_id, s.tenant_id, c.nama_kelas, c.tingkatan, tn.nama_sekolah
+          `SELECT s.va_number, s.nama_siswa, s.class_id, s.tenant_id, p.no_wa, c.nama_kelas, c.tingkatan, tn.nama_sekolah
            FROM students s
+           LEFT JOIN parents p ON s.parent_id = p.id
            LEFT JOIN classes c ON s.class_id = c.id
            LEFT JOIN tenants tn ON s.tenant_id = tn.tenant_id
            WHERE s.id = ? LIMIT 1`,
