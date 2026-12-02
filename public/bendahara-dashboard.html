@@ -6036,7 +6036,7 @@ async function importBsiReport(input) {
                 ? `/api/cs/whatsapp/media-proxy?url=${encodeURIComponent(msg.media_url)}&phone_number_id=${encodeURIComponent(msg.phone_number_id)}`
                 : msg.media_url;
               
-              } else if (msg.message_type === 'sticker' && mediaUrl) {
+              if (msg.message_type === 'sticker' && mediaUrl) {
                 mediaContent = `<img src="${mediaUrl}" alt="Stiker" class="max-w-full max-h-32 rounded-lg mb-1 cursor-zoom-in hover:opacity-90" onclick="openImageZoom('${mediaUrl}', 'Stiker')" onerror="this.style.display='none'; this.nextElementSibling?.style.display='block';"><p class="text-sm italic opacity-75 hidden">Stiker (tidak dapat dimuat)</p>`;
               } else if (msg.message_type === 'image' && mediaUrl) {
                 mediaContent = `<img src="${mediaUrl}" alt="Gambar" class="max-w-full max-h-32 rounded-lg mb-1 cursor-zoom-in hover:opacity-90" onclick="openImageZoom('${mediaUrl}', '${msg.message_filename || 'Gambar'}')" onerror="this.style.display='none'; this.nextElementSibling?.style.display='block';"><p class="text-sm italic opacity-75 hidden">Gambar (tidak dapat dimuat)</p>`;
@@ -6105,16 +6105,16 @@ async function importBsiReport(input) {
                   </div>
                 </div>
               `;
-            }).join('');
-            
-            // Scroll to bottom
-            messagesList.scrollTop = messagesList.scrollHeight;
-          }
-        }
+             }).join('');
+             
+             // Scroll to bottom
+             messagesList.scrollTop = messagesList.scrollHeight;
+           }
+         }
        } catch (e) {
-        console.error('Failed to load conversation:', e);
-      }
-    }
+         console.error('Failed to load conversation:', e);
+       }
+     }
 
     async function sendCSReply() {
       if (!csSelectedPhone) return;
