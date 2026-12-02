@@ -107,6 +107,9 @@ router.post('/whatsapp/webhook', async (req, res) => {
             let mediaUrl = null;
             if (messageType === 'text') {
               messageBody = message.text?.body || '';
+            } else if (message[messageType]?.url) {
+              mediaUrl = message[messageType].url;
+              messageBody = `[${messageType}]`;
             } else if (message[messageType]?.link) {
               mediaUrl = message[messageType].link;
               messageBody = `[${messageType}]`;
