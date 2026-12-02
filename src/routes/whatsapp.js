@@ -323,17 +323,22 @@ router.get('/cs/whatsapp/media-proxy', async (req, res) => {
       return res.status(400).json({ success: false, message: 'url and phone_number_id required' });
     }
 
-    // Get access_token from whatsapp_config
-    const [config] = await db.query(
-      `SELECT access_token FROM whatsapp_config WHERE phone_number_id = ? AND is_active = 1 LIMIT 1`,
-      [phone_number_id]
-    );
-
-    if (!config?.length || !config[0].access_token) {
-      return res.status(404).json({ success: false, message: 'WhatsApp config not found' });
+    // Get access_token from whatsapp_config (fallback to .env)
+    let accessToken = process.env.WHATSAPP_GRAPH_API_TOKEN;
+    
+    if (!accessToken) {
+      const [config] = await db.query(
+        `SELECT access_token FROM whatsapp_config WHERE phone_number_id = ? AND is_active = 1 LIMIT 1`,
+        [phone_number_id]
+      );
+      if (config?.length && config[0].access_token) {
+        accessToken = config[0].access_token;
+      }
     }
 
-    const accessToken = config[0].access_token;
+    if (!accessToken) {
+      return res.status(404).json({ success: false, message: 'WhatsApp access token not configured' });
+    }
 
     // Fetch media from WhatsApp CDN with auth
     const response = await fetch(url, {
