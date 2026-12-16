@@ -61,10 +61,20 @@
         <h2 id="tableTitle" class="section-title">Daftar Pendaftar SPMB</h2>
       </header>
       <div class="section-body compact">
+        <div id="bulkAttendanceBar" class="spmb-card" hidden style="margin: 16px 16px 0 16px; padding: 14px 18px; border-color: var(--spmb-primary); background: var(--spmb-primary-light);">
+          <div class="flex spmb-items-center gap-2" style="flex-wrap: wrap;">
+            <strong id="bulkSelectedCount">0 terpilih</strong>
+            <select id="bulkScheduleActivity" class="spmb-select" style="width: auto; min-width: 220px; max-width: 100%;" aria-label="Pilih kegiatan jadwal"></select>
+            <button type="button" class="spmb-btn spmb-btn-primary spmb-btn-sm" onclick="bulkMarkAttendance()"><i class="fa-solid fa-check-double"></i> Tandai Hadir Terpilih</button>
+            <button type="button" class="spmb-btn spmb-btn-ghost spmb-btn-sm" onclick="clearApplicantSelection()">Bersihkan</button>
+          </div>
+          <p class="form-hint" style="margin-top: 6px;">Kegiatan diambil dari jadwal gelombang para pendaftar terpilih.</p>
+        </div>
         <div class="spmb-table-container" role="region" aria-label="Daftar pendaftar SPMB" tabindex="0">
           <table class="spmb-table" role="grid" aria-label="Daftar Pendaftar SPMB">
             <thead>
               <tr role="row">
+                <th style="width:44px;" role="columnheader" scope="col"><input type="checkbox" id="selectAllApplicants" onchange="toggleSelectAllApplicants(this)" aria-label="Pilih semua pendaftar"></th>
                 <th class="min-w-[60px]" role="columnheader" scope="col">ID</th>
                 <th role="columnheader" scope="col">Nama</th>
                 <th class="min-w-[100px]" role="columnheader" scope="col">NISN</th>
@@ -76,7 +86,7 @@
             </thead>
             <tbody id="tbody" role="rowgroup">
               <tr role="row">
-                <td colspan="7" class="text-center py-8 text-muted" role="cell">Memeriksa akses...</td>
+                <td colspan="8" class="text-center py-8 text-muted" role="cell">Memeriksa akses...</td>
               </tr>
             </tbody>
           </table>
@@ -244,6 +254,78 @@
       await loadData();
     }
     
+    let selectedApplicantIds = new Set();
+
+    function onApplicantCheckChange() {
+      selectedApplicantIds = new Set([...document.querySelectorAll('.applicant-check:checked')].map(el => Number(el.value)));
+      updateBulkBar();
+    }
+
+    function toggleSelectAllApplicants(cb) {
+      document.querySelectorAll('.applicant-check').forEach(el => { el.checked = cb.checked; });
+      onApplicantCheckChange();
+    }
+
+    function clearApplicantSelection() {
+      selectedApplicantIds.clear();
+      document.querySelectorAll('.applicant-check').forEach(el => { el.checked = false; });
+      const sa = document.getElementById('selectAllApplicants');
+      if (sa) sa.checked = false;
+      updateBulkBar();
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById('bulkAttendanceBar');
+      if (!bar) return;
+      const has = selectedApplicantIds.size > 0 && canWrite;
+      bar.hidden = !has;
+      const countEl = document.getElementById('bulkSelectedCount');
+      if (countEl) countEl.textContent = selectedApplicantIds.size + ' pendaftar terpilih';
+      if (has) populateBulkActivities();
+    }
+
+    function populateBulkActivities() {
+      const sel = document.getElementById('bulkScheduleActivity');
+      if (!sel) return;
+      const itemsMap = new Map();
+      applicantsRows.filter(r => selectedApplicantIds.has(r.id)).forEach(r => {
+        parseScheduleItems(r.jadwal_kegiatan).forEach(it => {
+          const key = it.date + '|' + it.kegiatan;
+          if (!itemsMap.has(key)) itemsMap.set(key, it);
+        });
+      });
+      const prev = sel.value;
+      sel.innerHTML = [...itemsMap.values()].map(it => `<option value="${it.date}|||${it.kegiatan}">${it.date ? it.date + ' — ' : ''}${it.kegiatan}</option>`).join('') || '<option value="">Tidak ada jadwal pada gelombang terpilih</option>';
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    async function bulkMarkAttendance() {
+      const sel = document.getElementById('bulkScheduleActivity');
+      const val = sel ? sel.value : '';
+      if (!val) { showToast('Pilih kegiatan jadwal terlebih dahulu', 'warning'); return; }
+      const [date, kegiatan] = val.split('|||');
+      const ids = [...selectedApplicantIds];
+      if (!ids.length) return;
+      if (!window.confirm(`Tandai ${ids.length} pendaftar hadir pada kegiatan "${kegiatan}"${date ? ' (' + date + ')' : ''}?`)) return;
+      let ok = 0, fail = 0;
+      for (const id of ids) {
+        try {
+          const data = await api('/api/admin/spmb/students/' + id + '/schedule-attendance?tenant_id=' + encodeURIComponent(currentTenantId || user.tenant_id || ''), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date, kegiatan, attended: true })
+          });
+          if (data.success) {
+            ok++;
+            const row = applicantsRows.find(r => r.id === id);
+            if (row) row.jadwal_kehadiran = JSON.stringify(data.data?.jadwal_kehadiran || {});
+          } else fail++;
+        } catch (e) { fail++; }
+      }
+      showToast(`Selesai: ${ok} ditandai hadir` + (fail ? `, ${fail} gagal` : ''), fail ? 'warning' : 'success');
+      clearApplicantSelection();
+    }
+
     async function loadData() {
       // Use currentTenantId (set from URL param or user.tenant_id)
       let tenant = currentTenantId;
@@ -253,6 +335,8 @@
       }
       const status = document.getElementById('statusFilter').value;
       if (!tenant) { showToast('Tenant ID tidak ditemukan', 'warning'); return; }
+      selectedApplicantIds.clear();
+      updateBulkBar();
       document.getElementById('currentTenantName').textContent = tenant;
       
       let url = '/api/admin/spmb/students?tenant_id=' + encodeURIComponent(tenant);
@@ -260,13 +344,13 @@
 
       const tbody = document.getElementById('tbody');
       const emptyState = document.getElementById('emptyState');
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8"><div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-indigo-600 border-t-transparent mx-auto mb-2"></div><div class="text-sm text-muted">Memuat data...</div></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8"><div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-indigo-600 border-t-transparent mx-auto mb-2"></div><div class="text-sm text-muted">Memuat data...</div></td></tr>';
 
       const data = await api(url);
       if (!data.success) {
         // Show backend error message
         showToast(data.message || 'Gagal memuat data', 'error');
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-red-500">' + (data.message||'error') + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-red-500">' + (data.message||'error') + '</td></tr>';
         return;
       }
 
@@ -294,6 +378,7 @@
 
           return `
             <tr role="row" style="cursor:pointer;" title="Klik untuk melihat detail" onclick="openApplicantDetail(${a.id})">
+              <td class="px-3 py-2" onclick="event.stopPropagation()"><input type="checkbox" class="applicant-check" value="${a.id}" ${canWrite ? '' : 'disabled'} onchange="onApplicantCheckChange()" aria-label="Pilih ${a.nama || 'pendaftar'}"></td>
               <td class="px-3 py-2">${a.id}</td>
               <td class="px-3 py-2 font-medium"><div class="flex spmb-items-center gap-2">${a.foto_path ? `<img src="${fileUrl(a.foto_path)}" alt="Foto ${a.nama || ''}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);flex-shrink:0;">` : `<span class="spmb-user-avatar" style="width:36px;height:36px;font-size:13px;flex-shrink:0;">${(a.nama || '?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?'}</span>`}<span>${a.nama}</span></div></td>
               <td class="px-3 py-2 text-sm">${a.nisn || '-'}</td>
@@ -340,6 +425,45 @@
       return `<div class="spmb-card spmb-p-6" style="text-align:center;">${preview}<p class="text-sm font-medium mb-2">${label}</p><a href="${url}" target="_blank" class="spmb-btn spmb-btn-secondary spmb-btn-sm"><i class="fa-solid fa-eye"></i> Lihat</a></div>`;
     }
 
+    function parseScheduleItems(text) {
+      return (text || '').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+        const parts = line.split('|').map(x => x.trim());
+        if (parts.length >= 3 && (parts[1] === 'kegiatan' || parts[1] === 'pengumuman')) {
+          return { date: parts[0], kategori: parts[1], kegiatan: parts.slice(2).join(' | ') };
+        }
+        const idx = line.indexOf('|');
+        return idx > 0 ? { date: line.slice(0, idx).trim(), kategori: 'kegiatan', kegiatan: line.slice(idx + 1).trim() } : { date: '', kategori: 'kegiatan', kegiatan: line };
+      });
+    }
+
+    function parseAttendanceMap(raw) {
+      try { const j = JSON.parse(raw || ''); return (j && typeof j === 'object') ? j : {}; } catch (e) { return {}; }
+    }
+
+    async function toggleScheduleAttendance(appId, el) {
+      const date = el.dataset.date || '';
+      const kegiatan = el.dataset.kegiatan || '';
+      const attended = !!el.checked;
+      try {
+        const data = await api('/api/admin/spmb/students/' + appId + '/schedule-attendance?tenant_id=' + encodeURIComponent(currentTenantId || user.tenant_id || ''), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date, kegiatan, attended })
+        });
+        if (data.success) {
+          const row = applicantsRows.find(r => r.id === appId);
+          if (row) row.jadwal_kehadiran = JSON.stringify(data.data?.jadwal_kehadiran || {});
+          showToast(data.message || 'Kehadiran tersimpan', 'success');
+        } else {
+          showToast(data.message || 'Gagal menyimpan kehadiran', 'error');
+          el.checked = !attended;
+        }
+      } catch (e) {
+        showToast('Gagal menyimpan kehadiran', 'error');
+        el.checked = !attended;
+      }
+    }
+
     function openApplicantDetail(id) {
       const a = applicantsRows.find(r => r.id === id);
       if (!a) return;
@@ -349,6 +473,44 @@
       const fmtDate = (d) => { if (!d) return '-'; const dt = new Date(d); return isNaN(dt) ? d : dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
       const fmtRp = (n) => Number(n) > 0 ? 'Rp ' + Number(n).toLocaleString('id-ID') : '-';
       const jk = a.jenis_kelamin === 'L' ? 'Laki-laki' : a.jenis_kelamin === 'P' ? 'Perempuan' : (a.jenis_kelamin || '-');
+      const schedItems = parseScheduleItems(a.jadwal_kegiatan);
+      const attendanceMap = parseAttendanceMap(a.jadwal_kehadiran);
+      const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+      const scheduleHtml = schedItems.length ? schedItems.map(it => {
+        const key = it.date + '|' + it.kegiatan;
+        const attended = !!attendanceMap[key];
+        let stateLabel = 'Terjadwal', stateBg = '#dbeafe', stateColor = '#1d4ed8';
+        let dateLabel = '-';
+        if (it.date) {
+          const d = new Date(it.date + 'T00:00:00');
+          if (!isNaN(d)) {
+            dateLabel = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+            if (d.getTime() < today0.getTime()) { stateLabel = 'Sudah Lewat'; stateBg = '#f3f4f6'; stateColor = '#6b7280'; }
+            else if (d.getTime() === today0.getTime()) { stateLabel = 'Hari Ini'; stateBg = '#fef3c7'; stateColor = '#92400e'; }
+          }
+        }
+        if (it.kategori === 'pengumuman') {
+          if (a.status === 'enrolled' || a.status === 'accepted') { stateLabel = 'Lulus ✓'; stateBg = '#d1fae5'; stateColor = '#065f46'; }
+          else if (a.status === 'rejected') { stateLabel = 'Tidak Lulus'; stateBg = '#fee2e2'; stateColor = '#b91c1c'; }
+          else { stateLabel = 'Pengumuman'; stateBg = '#fef3c7'; stateColor = '#92400e'; }
+        }
+        let attendedMeta = '';
+        if (attended) {
+          stateLabel = 'Hadir ✓'; stateBg = '#d1fae5'; stateColor = '#065f46';
+          const attVal = attendanceMap[key];
+          const attAt = attVal && typeof attVal === 'object' ? attVal.at : attVal;
+          const attBy = attVal && typeof attVal === 'object' ? (attVal.by_name || '') : '';
+          if (attAt) attendedMeta = `<span class="text-xs text-muted">✓ ${new Date(attAt).toLocaleString('id-ID')}${attBy ? ' · ' + attBy : ''}</span>`;
+        }
+        const escKegiatan = it.kegiatan.replace(/"/g, '&quot;');
+        return `<div class="flex spmb-items-center gap-2" style="padding:8px 0;border-top:1px dashed var(--spmb-border);">
+          <span class="badge" style="background:${stateBg};color:${stateColor};">${stateLabel}</span>
+          <span class="text-sm" style="flex:1;"><strong>${dateLabel}</strong> — ${it.kegiatan} ${attendedMeta}</span>
+          <label class="text-xs" style="display:flex;align-items:center;gap:6px;cursor:${canWrite ? 'pointer' : 'not-allowed'};">
+            <input type="checkbox" ${attended ? 'checked' : ''} ${canWrite ? '' : 'disabled'} data-date="${it.date}" data-kegiatan="${escKegiatan}" onchange="toggleScheduleAttendance(${a.id}, this)"> Hadir
+          </label>
+        </div>`;
+      }).join('') : '<p class="text-sm text-muted">Gelombang ini belum memiliki jadwal kegiatan.</p>';
 
       document.getElementById('applicantDetailTitle').textContent = 'Detail Pendaftar #' + a.id;
       document.getElementById('applicantDetailBody').innerHTML = `
@@ -392,6 +554,9 @@
           ${detailField('Tanggal Daftar', fmtDate(a.created_at))}
           ${detailField('Status', statusLabel[a.status] || a.status)}
         </div>
+
+        <h4 class="section-title" style="font-size:.9375rem;margin-bottom:12px;">Jadwal Kegiatan (dari gelombang pendaftar)</h4>
+        <div class="spmb-mb-6">${scheduleHtml}</div>
 
         <h4 class="section-title" style="font-size:.9375rem;margin-bottom:12px;">Dokumen</h4>
         <div class="grid grid-cols-2 md:grid-cols-3 gap-4">

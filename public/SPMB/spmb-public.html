@@ -845,8 +845,12 @@
         const jadwalList = document.getElementById('jadwalKegiatanList');
         if (jadwalList) {
           const parseJadwal = (text) => (text || '').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+            const parts = line.split('|').map(x => x.trim());
+            if (parts.length >= 3 && (parts[1] === 'kegiatan' || parts[1] === 'pengumuman')) {
+              return { date: parts[0], kategori: parts[1], kegiatan: parts.slice(2).join(' | ') };
+            }
             const idx = line.indexOf('|');
-            return idx > 0 ? { date: line.slice(0, idx).trim(), kegiatan: line.slice(idx + 1).trim() } : { date: '', kegiatan: line };
+            return idx > 0 ? { date: line.slice(0, idx).trim(), kategori: 'kegiatan', kegiatan: line.slice(idx + 1).trim() } : { date: '', kategori: 'kegiatan', kegiatan: line };
           });
           const jadwalItems = [];
           waves.forEach(w => parseJadwal(w.jadwal_kegiatan).forEach(it => jadwalItems.push({ ...it, wave: w })));
@@ -865,7 +869,8 @@
                 if (!isNaN(d)) { day = String(d.getDate()).padStart(2, '0'); mon = d.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }); }
               }
               const waveLabel = (it.wave.tahun_ajaran ? 'TA ' + it.wave.tahun_ajaran + ' · ' : '') + (it.wave.name || it.wave.wave_name || 'Gelombang');
-              return `<div class="jadwal-item"><div class="jadwal-date"><span class="jadwal-day">${day}</span><span class="jadwal-month">${mon}</span></div><div><p class="jadwal-title">${it.kegiatan}</p><p class="jadwal-wave">${waveLabel}</p></div></div>`;
+              const catBadge = it.kategori === 'pengumuman' ? ' <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;">Pengumuman</span>' : '';
+              return `<div class="jadwal-item"><div class="jadwal-date"><span class="jadwal-day">${day}</span><span class="jadwal-month">${mon}</span></div><div><p class="jadwal-title">${it.kegiatan}</p><p class="jadwal-wave">${waveLabel}${catBadge}</p></div></div>`;
             }).join('');
 
             // Hitung mundur utama: ke AKHIR PENDAFTARAN gelombang yang sedang dibuka.

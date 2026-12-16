@@ -7,6 +7,37 @@
   <link rel="stylesheet" href="/SPMB/css/spmb-design-system.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    /* Modal Konfirmasi Pembayaran */
+    .pay-modal-hero {
+      display: flex; align-items: center; gap: 14px;
+      background: linear-gradient(135deg, var(--spmb-primary) 0%, var(--spmb-primary-dark) 100%);
+      color: #ffffff; padding: 18px 22px;
+    }
+    .pay-modal-hero h3 { font-size: 1.0625rem; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+    .pay-modal-hero p { font-size: .8125rem; opacity: .88; margin-top: 2px; }
+    .pay-modal-icon {
+      width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px;
+      background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .pay-summary {
+      display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
+      background: var(--spmb-bg); border: 1px solid var(--spmb-border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .pay-sum-label {
+      display: block; font-size: .6875rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .05em; color: var(--spmb-text-muted); margin-bottom: 4px;
+    }
+    .pay-sum-name { font-weight: 700; color: var(--spmb-text); overflow-wrap: anywhere; }
+    .pay-tagihan {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--spmb-primary-light); border-radius: 12px; padding: 12px 16px;
+      color: var(--spmb-primary-dark); font-weight: 600; font-size: .875rem;
+    }
+    .pay-tagihan strong { font-size: 1.125rem; font-weight: 800; }
+  </style>
 </head>
 <body class="spmb-page min-h-screen">
   <header class="spmb-header" role="banner">
@@ -67,7 +98,7 @@
       </article>
       <article class="stat-card">
         <div class="stat-content min-w-0">
-          <p class="stat-label">Verified</p>
+          <p class="stat-label">Terverifikasi (bukti OK)</p>
           <p id="summaryVerified" class="stat-value break-words">Rp 0</p>
         </div>
         <div class="stat-icon info" aria-hidden="true"><i class="fa-solid fa-shield-check"></i></div>
@@ -92,7 +123,7 @@
           <select id="statusFilter" class="spmb-select spmb-min-w-[180px]" aria-label="Filter status pendaftar">
             <option value="">Semua Status</option>
             <option value="pending">Pending</option>
-            <option value="verified">Verified</option>
+            <option value="verified">Terverifikasi (bukti OK)</option>
             <option value="accepted">Accepted</option>
             <option value="enrolled">Enrolled</option>
             <option value="rejected">Rejected</option>
@@ -101,7 +132,7 @@
             <option value="">Semua Status Bayar</option>
             <option value="unpaid">Unpaid</option>
             <option value="partial">Partial</option>
-            <option value="verified">Verified</option>
+            <option value="verified">Terverifikasi (bukti OK)</option>
             <option value="paid">Paid</option>
           </select>
           <select id="waveFilter" class="spmb-select spmb-min-w-[180px]" aria-label="Filter gelombang">
@@ -168,38 +199,45 @@
   <!-- Payment Modal -->
   <div id="paymentModal" class="spmb-modal" hidden role="dialog" aria-labelledby="modalTitle" aria-modal="true">
     <div class="spmb-modal-overlay" onclick="closeModal()" aria-hidden="true"></div>
-    <div class="spmb-modal-content section-card" role="document">
-      <header class="section-header">
-        <h3 id="modalTitle" class="section-title">Konfirmasi Pembayaran</h3>
-        <button onclick="closeModal()" class="spmb-btn spmb-btn-ghost spmb-btn-sm" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
-      </header>
-      <form id="paymentForm" class="spmb-flex spmb-flex-col spmb-gap-4" novalidate>
+    <div class="spmb-modal-content section-card" role="document" style="max-width: 560px; overflow: hidden; padding: 0;">
+      <div class="pay-modal-hero">
+        <span class="pay-modal-icon" aria-hidden="true"><i class="fa-solid fa-money-bill-wave"></i></span>
+        <div style="flex: 1; min-width: 0;">
+          <h3 id="modalTitle">Konfirmasi Pembayaran</h3>
+          <p>Verifikasi bukti pembayaran biaya pendaftaran pendaftar</p>
+        </div>
+        <button onclick="closeModal()" class="spmb-btn spmb-btn-ghost spmb-btn-sm spmb-btn-icon" style="color: #ffffff;" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="paymentForm" class="spmb-flex spmb-flex-col spmb-gap-4" style="padding: 20px 24px;" novalidate>
         <input type="hidden" id="paymentAppId" name="app_id">
         <input type="hidden" id="paymentCurrentAmount" name="current_amount">
         <input type="hidden" id="paymentCurrentStatus" name="current_status">
         
-        <div>
-          <label class="spmb-label">Nama Pendaftar</label>
-          <p id="paymentNama" class="spmb-text-sm text-slate-900"></p>
+        <div class="pay-summary">
+          <div style="min-width: 0;">
+            <span class="pay-sum-label">Nama Pendaftar</span>
+            <p id="paymentNama" class="pay-sum-name"></p>
+          </div>
+          <div style="text-align: right; flex-shrink: 0;">
+            <span class="pay-sum-label">Status Saat Ini</span>
+            <span id="paymentStatusBadge" class="badge"></span>
+          </div>
         </div>
-        <div>
-          <label class="spmb-label">Status Saat Ini</label>
-          <span id="paymentStatusBadge" class="badge"></span>
-        </div>
-        <div>
-          <label class="spmb-label">Tagihan</label>
-          <p id="paymentTagihan" class="spmb-text-sm text-slate-900"></p>
+        <div class="pay-tagihan">
+          <span>Total Tagihan (Biaya Pendaftaran)</span>
+          <strong id="paymentTagihan"></strong>
         </div>
         <div>
           <label for="paymentAmount" class="spmb-label">Jumlah Bayar <span class="text-red-500">*</span></label>
           <input type="number" id="paymentAmount" name="payment_amount" required class="spmb-input" placeholder="0" min="0" step="1000">
+          <span class="form-hint">Nominal yang diterima dari pendaftar. Pilih status Lunas bila sudah penuh sesuai tagihan.</span>
         </div>
         <div>
           <label for="paymentStatus" class="spmb-label">Status Pembayaran <span class="text-red-500">*</span></label>
           <select id="paymentStatus" name="payment_status" required class="spmb-select">
             <option value="partial">Partial (Cicilan)</option>
             <option value="verified">Verified (Bukti diverifikasi)</option>
-            <option value="paid">Paid (Lunas)</option>
+            <option value="paid">Lunas (Paid) penuh</option>
           </select>
         </div>
         <div>
@@ -481,7 +519,7 @@
           <article class="stat-card"><div class="stat-content"><p class="stat-label">Sisa Tagihan</p><p class="stat-value">${formatRupiah(s.sisa)}</p></div><div class="stat-icon danger"><i class="fa-solid fa-exclamation-triangle"></i></div></article>
           <article class="stat-card"><div class="stat-content"><p class="stat-label">Dibayar (Paid)</p><p class="stat-value">${formatRupiah(s.total_dibayar)}</p></div><div class="stat-icon success"><i class="fa-solid fa-check-circle"></i></div></article>
           <article class="stat-card"><div class="stat-content"><p class="stat-label">Partial</p><p class="stat-value">${formatRupiah(s.total_partial)}</p></div><div class="stat-icon warning"><i class="fa-solid fa-clock"></i></div></article>
-          <article class="stat-card"><div class="stat-content"><p class="stat-label">Verified</p><p class="stat-value">${formatRupiah(s.total_verified)}</p></div><div class="stat-icon info"><i class="fa-solid fa-shield-check"></i></div></article>
+          <article class="stat-card"><div class="stat-content"><p class="stat-label">Terverifikasi (bukti OK)</p><p class="stat-value">${formatRupiah(s.total_verified)}</p></div><div class="stat-icon info"><i class="fa-solid fa-shield-check"></i></div></article>
         </div>
         
         ${s.per_wave && s.per_wave.length > 0 ? `
@@ -490,7 +528,7 @@
             <div class="section-body compact">
               <div class="spmb-table-container">
                 <table class="spmb-table">
-                  <thead><tr><th>Gelombang</th><th>Biaya</th><th>Pendaftar</th><th>Dibayar</th><th>Partial</th><th>Verified</th><th>Unpaid</th></tr></thead>
+                  <thead><tr><th>Gelombang</th><th>Biaya</th><th>Pendaftar</th><th>Dibayar</th><th>Partial</th><th>Terverifikasi (bukti OK)</th><th>Unpaid</th></tr></thead>
                   <tbody>
                     ${s.per_wave.map(w => `
                       <tr><td>${w.wave_name}</td><td>${formatRupiah(w.registration_fee)}</td><td>${w.total_pendaftar}</td><td>${formatRupiah(w.total_dibayar)}</td><td>${formatRupiah(w.total_partial)}</td><td>${formatRupiah(w.total_verified)}</td><td>${formatRupiah(w.total_unpaid)}</td></tr>
@@ -544,13 +582,13 @@
       const statusSelect = document.getElementById('paymentStatus');
       statusSelect.innerHTML = '';
       if (currentStatus === 'unpaid') {
-        statusSelect.innerHTML = '<option value="partial">Partial (Cicilan)</option><option value="verified">Verified</option><option value="paid">Paid (Lunas)</option>';
+        statusSelect.innerHTML = '<option value="partial">Partial (Cicilan)</option><option value="verified">Terverifikasi (bukti OK)</option><option value="paid">Lunas (Paid) penuh</option>';
       } else if (currentStatus === 'partial') {
-        statusSelect.innerHTML = '<option value="partial">Partial (Tambah Cicilan)</option><option value="verified">Verified</option><option value="paid">Paid (Lunas)</option>';
+        statusSelect.innerHTML = '<option value="partial">Partial (Tambah Cicilan)</option><option value="verified">Terverifikasi (bukti OK)</option><option value="paid">Lunas (Paid) penuh</option>';
       } else if (currentStatus === 'verified') {
-        statusSelect.innerHTML = '<option value="verified">Verified</option><option value="paid">Paid (Lunas)</option>';
+        statusSelect.innerHTML = '<option value="verified">Terverifikasi (bukti OK)</option><option value="paid">Lunas (Paid) penuh</option>';
       } else {
-        statusSelect.innerHTML = '<option value="paid">Paid (Lunas)</option>';
+        statusSelect.innerHTML = '<option value="paid">Lunas (Paid) penuh</option>';
       }
       
       document.getElementById('paymentModal').hidden = false;

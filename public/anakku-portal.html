@@ -1087,11 +1087,17 @@
     function spmbScheduleHtml(a) {
       const raw = a.jadwal_kegiatan || '';
       const items = String(raw).split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+        const parts = line.split('|').map(x => x.trim());
+        if (parts.length >= 3 && (parts[1] === 'kegiatan' || parts[1] === 'pengumuman')) {
+          return { date: parts[0], kategori: parts[1], kegiatan: parts.slice(2).join(' | ') };
+        }
         const idx = line.indexOf('|');
-        return idx > 0 ? { date: line.slice(0, idx).trim(), kegiatan: line.slice(idx + 1).trim() } : { date: '', kegiatan: line };
+        return idx > 0 ? { date: line.slice(0, idx).trim(), kategori: 'kegiatan', kegiatan: line.slice(idx + 1).trim() } : { date: '', kategori: 'kegiatan', kegiatan: line };
       });
       if (!items.length) return '';
       const today = new Date(); today.setHours(0, 0, 0, 0);
+      let attendanceMap = {};
+      try { const parsedAtt = JSON.parse(a.jadwal_kehadiran || ''); if (parsedAtt && typeof parsedAtt === 'object') attendanceMap = parsedAtt; } catch (e) {}
       const rows = items.map(it => {
         let stateLabel = 'Terjadwal', stateColor = '#2563eb', stateBg = '#dbeafe';
         let dateLabel = '-';
@@ -1103,6 +1109,12 @@
             else if (d.getTime() < today.getTime()) { stateLabel = 'Sudah Lewat'; stateColor = '#6b7280'; stateBg = '#f3f4f6'; }
           }
         }
+        if (it.kategori === 'pengumuman') {
+          if (a.status === 'enrolled' || a.status === 'accepted') { stateLabel = 'Lulus ✓'; stateColor = '#065f46'; stateBg = '#d1fae5'; }
+          else if (a.status === 'rejected') { stateLabel = 'Tidak Lulus'; stateColor = '#b91c1c'; stateBg = '#fee2e2'; }
+          else { stateLabel = 'Pengumuman'; stateColor = '#92400e'; stateBg = '#fef3c7'; }
+        }
+        if (attendanceMap[it.date + '|' + it.kegiatan]) { stateLabel = 'Hadir ✓'; stateColor = '#065f46'; stateBg = '#d1fae5'; }
         return `<div style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed #e5e7eb;">
           <span style="flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: ${stateColor}; background: ${stateBg};">${stateLabel}</span>
           <span style="font-size: 13px; color: #374151; line-height: 1.5;"><strong>${dateLabel}</strong> — ${it.kegiatan}</span>

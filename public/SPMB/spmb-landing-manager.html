@@ -232,6 +232,11 @@
                 <label for="schoolTagline" class="spmb-label">Tagline / Slogan</label>
                 <input type="text" id="schoolTagline" class="spmb-input" placeholder="Contoh: Mendidik Generasi Rabbani Berakhlaq Mulia">
               </div>
+              <div class="space-y-1.5 md:col-span-2">
+                <span class="spmb-label">Dokumen Persyaratan Pendaftaran</span>
+                <div id="dokumenConfigList" class="space-y-2"></div>
+                <p class="form-hint">Label dan status wajib tiap dokumen saat orang tua mendaftar. Default: Foto Siswa, KK, Ijazah &amp; Akta wajib; Rapor opsional.</p>
+              </div>
               <div class="space-y-1.5">
                 <label class="spmb-label">Logo Sekolah (Upload)</label>
                 <div class="flex gap-2 items-center">
@@ -670,8 +675,12 @@
     // Jadwal kegiatan tersimpan sebagai baris "YYYY-MM-DD | Nama Kegiatan" per baris di kolom jadwal_kegiatan.
     function parseJadwalRows(text) {
       return (text || '').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+        const parts = line.split('|').map(x => x.trim());
+        if (parts.length >= 3 && (parts[1] === 'kegiatan' || parts[1] === 'pengumuman')) {
+          return { date: parts[0], kategori: parts[1], kegiatan: parts.slice(2).join(' | ') };
+        }
         const idx = line.indexOf('|');
-        return idx > 0 ? { date: line.slice(0, idx).trim(), kegiatan: line.slice(idx + 1).trim() } : { date: '', kegiatan: line };
+        return idx > 0 ? { date: line.slice(0, idx).trim(), kategori: 'kegiatan', kegiatan: line.slice(idx + 1).trim() } : { date: '', kategori: 'kegiatan', kegiatan: line };
       });
     }
 
@@ -684,6 +693,10 @@
       const dis = w ? '' : 'disabled';
       c.innerHTML = list.map(r => `
         <div class="flex gap-2 spmb-items-center">
+          <select class="spmb-select rin-kat-jadwal" style="max-width:190px;" onchange="syncJadwalFromRows()" ${dis} aria-label="Kategori jadwal">
+            <option value="kegiatan" ${r.kategori === 'pengumuman' ? '' : 'selected'}>Informasi Kegiatan</option>
+            <option value="pengumuman" ${r.kategori === 'pengumuman' ? 'selected' : ''}>Pengumuman Kelulusan</option>
+          </select>
           <input type="date" class="spmb-input" style="max-width:180px;" value="${r.date}" onchange="syncJadwalFromRows()" ${dis} aria-label="Tanggal kegiatan">
           <input type="text" class="spmb-input flex-1" placeholder="Nama kegiatan, cth: Tes seleksi" value="${r.kegiatan.replace(/"/g, '&quot;')}" oninput="syncJadwalFromRows()" ${dis} aria-label="Nama kegiatan">
           <button type="button" class="spmb-btn spmb-btn-icon spmb-btn-delete" onclick="removeJadwalRow(this)" aria-label="Hapus jadwal"><i class="fa-solid fa-trash-can"></i></button>
@@ -698,7 +711,9 @@
       const lines = [...c.children].map(row => {
         const d = row.querySelector('input[type="date"]').value;
         const k = row.querySelector('input[type="text"]').value.trim();
+        const kat = row.querySelector('.rin-kat-jadwal')?.value || 'kegiatan';
         if (!k) return '';
+        if (kat === 'pengumuman') return `${d} | pengumuman | ${k}`;
         return d ? `${d} | ${k}` : k;
       }).filter(Boolean);
       w.jadwal_kegiatan = lines.join('\n');
@@ -712,6 +727,10 @@
       const div = document.createElement('div');
       div.className = 'flex gap-2 spmb-items-center';
       div.innerHTML = `
+        <select class="spmb-select rin-kat-jadwal" style="max-width:190px;" onchange="syncJadwalFromRows()" aria-label="Kategori jadwal">
+          <option value="kegiatan" selected>Informasi Kegiatan</option>
+          <option value="pengumuman">Pengumuman Kelulusan</option>
+        </select>
         <input type="date" class="spmb-input" style="max-width:180px;" onchange="syncJadwalFromRows()" aria-label="Tanggal kegiatan">
         <input type="text" class="spmb-input flex-1" placeholder="Nama kegiatan, cth: Tes seleksi" oninput="syncJadwalFromRows()" aria-label="Nama kegiatan">
         <button type="button" class="spmb-btn spmb-btn-icon spmb-btn-delete" onclick="removeJadwalRow(this)" aria-label="Hapus jadwal"><i class="fa-solid fa-trash-can"></i></button>`;
@@ -931,10 +950,46 @@
       } catch (e) { console.error('[LANDING MANAGER]', e); showToast('Error: ' + e.message, 'error'); }
     }
 
+    const DOC_SLOTS = [
+      { key: 'foto', label: 'Foto Siswa', required: true },
+      { key: 'kk', label: 'Kartu Keluarga', required: true },
+      { key: 'akta', label: 'Akta Kelahiran', required: true },
+      { key: 'ijazah', label: 'Ijazah', required: true },
+      { key: 'rapor', label: 'Rapor', required: false }
+    ];
+
+    function renderDokumenConfig(savedRaw) {
+      let saved = [];
+      try {
+        const parsed = typeof savedRaw === 'string' ? JSON.parse(savedRaw || '') : savedRaw;
+        if (Array.isArray(parsed)) saved = parsed;
+      } catch (e) { saved = []; }
+      const box = $('dokumenConfigList');
+      if (!box) return;
+      box.innerHTML = DOC_SLOTS.map(def => {
+        const cur = saved.find(x => x.key === def.key);
+        const label = cur && cur.label ? cur.label : def.label;
+        const req = cur ? !!cur.required : def.required;
+        return `<div class="flex spmb-items-center gap-2">
+          <input type="text" id="docLabel_${def.key}" class="spmb-input flex-1" value="${label.replace(/"/g, '&quot;')}" aria-label="Label dokumen ${def.key}">
+          <label class="text-sm" style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><input type="checkbox" id="docReq_${def.key}" ${req ? 'checked' : ''}> Wajib</label>
+        </div>`;
+      }).join('');
+    }
+
+    function readDokumenConfig() {
+      return DOC_SLOTS.map(def => ({
+        key: def.key,
+        label: (document.getElementById('docLabel_' + def.key)?.value || def.label).trim() || def.label,
+        required: !!document.getElementById('docReq_' + def.key)?.checked
+      }));
+    }
+
     function populateForm() {
       const s = landingData.school;
       $('schoolName').value = s.name || '';
       $('schoolTagline').value = s.tagline || '';
+      renderDokumenConfig(s.dokumen_persyaratan);
       $('primaryColor').value = s.primary_color || '#4f46e5';
       $('accentColor').value = s.accent_color || '#0ea5e9';
       if (s.logo_url) $('logoPreview').innerHTML = `<img src="${s.logo_url}" class="h-16 object-contain" alt="Logo">`;
@@ -1624,7 +1679,7 @@
       if (!$('primaryColor').value) { showToast('Warna utama wajib diisi', 'error'); return; }
       if (!$('accentColor').value) { showToast('Warna aksen wajib diisi', 'error'); return; }
 
-      landingData.school = { name: $('schoolName').value.trim(), tagline: $('schoolTagline').value.trim(), logo_url: landingData.school.logo_url || null, flyer_url: landingData.school.flyer_url || null, primary_color: $('primaryColor').value, accent_color: $('accentColor').value };
+      landingData.school = { name: $('schoolName').value.trim(), tagline: $('schoolTagline').value.trim(), dokumen_persyaratan: JSON.stringify(readDokumenConfig()), logo_url: landingData.school.logo_url || null, flyer_url: landingData.school.flyer_url || null, primary_color: $('primaryColor').value, accent_color: $('accentColor').value };
       landingData.programs = landingData.programs.filter(p => p.name || p.description);
       landingData.waves = landingData.waves.filter(w => w.name || w.registration_start);
       landingData.faqs = landingData.faqs.filter(f => f.question || f.answer);

@@ -100,14 +100,14 @@ async function upsertSettings(tenantId, data) {
   const existing = await getSettings(tenantId);
   if (!existing) {
     await db.query(
-      `INSERT INTO spmb_settings (tenant_id, is_open, judul_flyer, keterangan_flyer, no_wa, primary_color, accent_color, school_name, school_tagline, logo_url, flyer_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [tenantId, data.is_open ?? 0, data.judul_flyer || null, data.keterangan_flyer || null, data.no_wa || null, data.primary_color || '#066e3a', data.accent_color || '#f59e0b', data.school_name || null, data.school_tagline || null, data.logo_url || null, data.flyer_url || null]
+      `INSERT INTO spmb_settings (tenant_id, is_open, judul_flyer, keterangan_flyer, no_wa, dokumen_persyaratan, primary_color, accent_color, school_name, school_tagline, logo_url, flyer_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [tenantId, data.is_open ?? 0, data.judul_flyer || null, data.keterangan_flyer || null, data.no_wa || null, data.dokumen_persyaratan || null, data.primary_color || '#066e3a', data.accent_color || '#f59e0b', data.school_name || null, data.school_tagline || null, data.logo_url || null, data.flyer_url || null]
     );
   } else {
     await db.query(
-      `UPDATE spmb_settings SET is_open = ?, judul_flyer = ?, keterangan_flyer = ?, no_wa = ?, primary_color = ?, accent_color = ?, school_name = ?, school_tagline = ?, logo_url = ?, flyer_url = ?, updated_at = NOW() WHERE tenant_id = ?`,
-      [data.is_open ?? existing.is_open, data.judul_flyer ?? existing.judul_flyer, data.keterangan_flyer ?? existing.keterangan_flyer, data.no_wa ?? existing.no_wa, data.primary_color || existing.primary_color, data.accent_color || existing.accent_color, data.school_name || existing.school_name, data.school_tagline || existing.school_tagline, data.logo_url || existing.logo_url, data.flyer_url || existing.flyer_url, tenantId]
+      `UPDATE spmb_settings SET is_open = ?, judul_flyer = ?, keterangan_flyer = ?, no_wa = ?, dokumen_persyaratan = ?, primary_color = ?, accent_color = ?, school_name = ?, school_tagline = ?, logo_url = ?, flyer_url = ?, updated_at = NOW() WHERE tenant_id = ?`,
+      [data.is_open ?? existing.is_open, data.judul_flyer ?? existing.judul_flyer, data.keterangan_flyer ?? existing.keterangan_flyer, data.no_wa ?? existing.no_wa, data.dokumen_persyaratan ?? existing.dokumen_persyaratan, data.primary_color || existing.primary_color, data.accent_color || existing.accent_color, data.school_name || existing.school_name, data.school_tagline || existing.school_tagline, data.logo_url || existing.logo_url, data.flyer_url || existing.flyer_url, tenantId]
     );
   }
   return getSettings(tenantId);
@@ -193,6 +193,7 @@ router.get('/spmb/landing/:tenantId', async (req, res) => {
           tagline: settings?.school_tagline || 'Portal Resmi Pendaftaran',
           alamat: '',
           telepon: settings?.no_wa || '',
+          dokumen_persyaratan: settings?.dokumen_persyaratan || '',
           rekening_sekolah: buildRekeningSekolah(school && school.length > 0 ? school[0] : null),
           email: '',
           website: '',
@@ -1139,9 +1140,27 @@ router.post('/spmb/student/apply', spmbStudentUpload, async (req, res) => {
     const tenantId = body.tenant_id;
     if (!tenantId) return res.status(400).json({ success: false, message: 'tenant_id wajib diisi' });
     if (!body.nama) return res.status(400).json({ success: false, message: 'Nama wajib diisi' });
-    if (!files.foto || !files.foto[0]) return res.status(400).json({ success: false, message: 'File foto wajib diupload' });
-    if (!files.kk || !files.kk[0]) return res.status(400).json({ success: false, message: 'File KK wajib diupload' });
-    if (!files.ijazah || !files.ijazah[0]) return res.status(400).json({ success: false, message: 'File ijazah wajib diupload' });
+    // Dokumen wajib mengikuti konfigurasi admin (default: foto, KK, ijazah wajib).
+    const defaultDocConfig = [
+      { key: 'foto', label: 'Foto Siswa', required: true },
+      { key: 'kk', label: 'Kartu Keluarga', required: true },
+      { key: 'akta', label: 'Akta Kelahiran', required: true },
+      { key: 'ijazah', label: 'Ijazah', required: true },
+      { key: 'rapor', label: 'Rapor', required: false }
+    ];
+    let docConfig = defaultDocConfig;
+    try {
+      const settingsForDocs = await getSettings(tenantId);
+      if (settingsForDocs?.dokumen_persyaratan) {
+        const parsedDocs = JSON.parse(settingsForDocs.dokumen_persyaratan);
+        if (Array.isArray(parsedDocs) && parsedDocs.length) docConfig = parsedDocs;
+      }
+    } catch (e) { /* pakai default */ }
+    for (const doc of docConfig) {
+      if (doc.required && !(files[doc.key] && files[doc.key][0])) {
+        return res.status(400).json({ success: false, message: `File ${doc.label || doc.key} wajib diupload` });
+      }
+    }
     if (!files.bukti_pembayaran || !files.bukti_pembayaran[0]) return res.status(400).json({ success: false, message: 'Bukti pembayaran pendaftaran wajib diunggah' });
 
     // Check if registration is open (config.is_open OR active wave)
@@ -1402,9 +1421,9 @@ router.get('/spmb/student/by-parent', async (req, res) => {
     const normWa = (expr) => `REPLACE(REPLACE(REPLACE(${expr}, ' ', ''), '-', ''), '.', '')`;
 
     const tenantCondApps = tenantId ? 'AND sa.tenant_id = ?' : '';
-    const appParams = tenantId ? [tenantId, ...variantList] : [...variantList];
+    const appParams = tenantId ? [...variantList, tenantId] : [...variantList]; // urutan placeholder SQL: WA dulu, tenant terakhir
     const applications = await db.query(
-      `SELECT sa.id, sa.nama, sa.foto_path, sa.va_number, sa.jenis_kelamin, sa.student_id, sa.status, sa.payment_status, sa.payment_amount, sa.biaya_pendaftaran, sa.created_at, sa.tenant_id, p.program_name, w.wave_name, w.tahun_ajaran, w.jadwal_kegiatan, w.rincian_biaya, sa.va_distributed_at, t.nama_sekolah
+      `SELECT sa.id, sa.nama, sa.foto_path, sa.va_number, sa.jenis_kelamin, sa.student_id, sa.status, sa.payment_status, sa.payment_amount, sa.biaya_pendaftaran, sa.created_at, sa.tenant_id, p.program_name, w.wave_name, w.tahun_ajaran, w.jadwal_kegiatan, w.rincian_biaya, sa.va_distributed_at, sa.jadwal_kehadiran, t.nama_sekolah
        FROM spmb_student_applications sa
        LEFT JOIN spmb_programs p ON sa.program_id = p.id
        LEFT JOIN spmb_waves w ON sa.wave_id = w.id
@@ -1475,7 +1494,7 @@ router.get('/admin/spmb/students', authenticateSpmbAdmin, requireSpmbDivision(['
       return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
     }
     
-    let query = 'SELECT sa.*, p.program_name, w.wave_name, w.tahun_ajaran FROM spmb_student_applications sa LEFT JOIN spmb_programs p ON sa.program_id = p.id LEFT JOIN spmb_waves w ON sa.wave_id = w.id WHERE sa.tenant_id = ?';
+    let query = 'SELECT sa.*, p.program_name, w.wave_name, w.tahun_ajaran, w.jadwal_kegiatan FROM spmb_student_applications sa LEFT JOIN spmb_programs p ON sa.program_id = p.id LEFT JOIN spmb_waves w ON sa.wave_id = w.id WHERE sa.tenant_id = ?';
     const params = [tenantId];
     if (req.query.status) { query += ' AND sa.status = ?'; params.push(req.query.status); }
     if (req.query.wave_id) { query += ' AND sa.wave_id = ?'; params.push(req.query.wave_id); }
@@ -1490,7 +1509,7 @@ router.get('/admin/spmb/students', authenticateSpmbAdmin, requireSpmbDivision(['
 // Admin: detail
 router.get('/admin/spmb/students/:id', authenticateSpmbAdmin, requireSpmbDivision(['verifikator', 'ketua']), async (req, res) => {
   try {
-    const rows = await db.query('SELECT sa.*, p.program_name, w.wave_name, w.tahun_ajaran FROM spmb_student_applications sa LEFT JOIN spmb_programs p ON sa.program_id = p.id LEFT JOIN spmb_waves w ON sa.wave_id = w.id WHERE sa.id = ? LIMIT 1', [req.params.id]);
+    const rows = await db.query('SELECT sa.*, p.program_name, w.wave_name, w.tahun_ajaran, w.jadwal_kegiatan FROM spmb_student_applications sa LEFT JOIN spmb_programs p ON sa.program_id = p.id LEFT JOIN spmb_waves w ON sa.wave_id = w.id WHERE sa.id = ? LIMIT 1', [req.params.id]);
     const app = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
     if (!app) return res.status(404).json({ success: false, message: 'Pendaftaran tidak ditemukan' });
     
@@ -1581,6 +1600,50 @@ router.post('/admin/spmb/students/:id/reject', authenticateSpmbAdmin, requireSpm
   }
 });
 
+
+// POST /api/admin/spmb/students/:id/schedule-attendance - tandai kehadiran peserta pada satu kegiatan jadwal
+router.post('/admin/spmb/students/:id/schedule-attendance', authenticateSpmbAdmin, requireSpmbDivision(['verifikator', 'ketua']), async (req, res) => {
+  try {
+    const date = String(req.body?.date || '').trim();
+    const kegiatan = String(req.body?.kegiatan || '').trim();
+    if (!kegiatan) {
+      return res.status(400).json({ success: false, message: 'Kegiatan jadwal wajib diisi' });
+    }
+    const attended = req.body?.attended === true;
+
+    const rows = await db.query('SELECT tenant_id, jadwal_kehadiran FROM spmb_student_applications WHERE id = ? LIMIT 1', [req.params.id]);
+    const app = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    if (!app) return res.status(404).json({ success: false, message: 'Pendaftaran tidak ditemukan' });
+
+    const allowedTenants = getSpmbAdminTenants(req);
+    if (allowedTenants !== null && !allowedTenants.includes(app.tenant_id)) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+    }
+
+    let attendance = {};
+    try {
+      const parsed = JSON.parse(app.jadwal_kehadiran || '');
+      if (parsed && typeof parsed === 'object') attendance = parsed;
+    } catch (e) { attendance = {}; }
+
+    const key = `${date}|${kegiatan}`;
+    if (attended) {
+      attendance[key] = {
+        at: new Date().toISOString(),
+        by: req.user?.id || req.user?.guru_id || null,
+        by_name: req.user?.nama || req.user?.username || null
+      };
+    } else {
+      delete attendance[key];
+    }
+
+    await db.query('UPDATE spmb_student_applications SET jadwal_kehadiran = ? WHERE id = ?', [JSON.stringify(attendance), req.params.id]);
+    res.json({ success: true, message: attended ? 'Kehadiran tercatat' : 'Kehadiran dibatalkan', data: { key, attended, jadwal_kehadiran: attendance } });
+  } catch (error) {
+    console.error('SPMB schedule attendance error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
 
 // Upload logo (local + optional Drive)
 router.post('/admin/spmb/upload-logo/:tenantId', authenticateSpmbAdmin, requireSpmbDivision(['media']), spmbUpload.single('file'), async (req, res) => {

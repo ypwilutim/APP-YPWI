@@ -1466,6 +1466,8 @@ await ensureColumn('sk_guru', 'drive_uploaded_at', 'DATETIME DEFAULT NULL AFTER 
     await ensureColumn('spmb_student_applications', 'source_student_id', 'INT DEFAULT NULL');
     await ensureColumn('spmb_student_applications', 'va_number', 'VARCHAR(32) DEFAULT NULL');
     await ensureColumn('spmb_student_applications', 'va_distributed_at', 'DATETIME DEFAULT NULL');
+    await ensureColumn('spmb_student_applications', 'jadwal_kehadiran', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'dokumen_persyaratan', 'TEXT DEFAULT NULL');
     await ensureColumn('spmb_waves', 'tahun_ajaran', 'VARCHAR(20) DEFAULT NULL');
     await ensureColumn('spmb_transactions', 'application_id', 'INT DEFAULT NULL');
     await ensureColumn('spmb_committees', 'nama', 'VARCHAR(255) DEFAULT NULL');
