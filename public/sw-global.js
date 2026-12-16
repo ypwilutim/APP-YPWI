@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'sekolah-app-v5';
+const CACHE_VERSION = 'sekolah-app-v6';
 const CACHE_NAME = CACHE_VERSION;
 const OFFLINE_URL = '/offline.html';
 
