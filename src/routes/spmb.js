@@ -2169,6 +2169,144 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
   }
 });
 
+    res.json({ success: true, data: summary });
+  } catch (error) {
+    console.error('SPMB finance summary error:', {
+      message: error.message,
+      code: error.code,
+      errno: error.errno,
+      sqlMessage: error.sqlMessage,
+      sqlState: error.sqlState,
+      stack: error.stack
+    });
+    res.status(500).json({ success: false, message: 'Terjadi kesalahan internal: ' + error.message });
+  }
+});
+
+// GET /api/admin/spmb/finance/applications/:id/receipt - Get receipt data for printing
+router.get('/admin/spmb/finance/applications/:id/receipt', authenticateSpmbAdmin, requireSpmbDivision(['bendahara', 'ketua']), async (req, res) => {
+  try {
+    const tenantId = req.query.tenant_id || req.body?.tenant_id;
+    if (!tenantId) {
+      return res.status(400).json({ success: false, message: 'tenant_id wajib diisi (query param atau body)' });
+    }
+    
+    const appResult = await db.query(`
+      SELECT 
+        sa.id, sa.nama, sa.nik, sa.nisn, sa.tempat_lahir, sa.tanggal_lahir, sa.jenis_kelamin,
+        sa.alamat, sa.nama_orang_tua, sa.no_wa_ortu, sa.email_ortu,
+        sa.program_id, sa.wave_id, sa.payment_amount, sa.payment_status,
+        sa.biaya_pendaftaran, sa.foto_path, sa.bukti_pembayaran_path,
+        sa.created_at, sa.updated_at,
+        p.program_name, w.wave_name, w.registration_fee, w.wave_number,
+        t.nama_sekolah, t.nomor_rekening, t.bank_account_number, t.bank_account_name,
+        ts.amount as trans_amount, ts.transaction_date, ts.description as trans_description,
+        ts.created_at as trans_created_at
+      FROM spmb_student_applications sa
+      LEFT JOIN spmb_programs p ON sa.program_id = p.id
+      LEFT JOIN spmb_waves w ON sa.wave_id = w.id
+      LEFT JOIN tenants t ON sa.tenant_id = t.tenant_id
+      LEFT JOIN spmb_transactions ts ON ts.application_id = sa.id AND ts.transaction_type = 'income' AND ts.category = 'pendaftaran'
+      WHERE sa.id = ? AND sa.tenant_id = ?
+      ORDER BY ts.created_at DESC
+      LIMIT 1
+    `, [req.params.id, tenantId]);
+    
+    const app = Array.isArray(appResult) && appResult.length > 0 ? appResult[0] : null;
+    if (!app) return res.status(404).json({ success: false, message: 'Pendaftaran tidak ditemukan atau bukan milik tenant ini' });
+    
+    const allowedTenants = getSpmbAdminTenants(req);
+    if (allowedTenants !== null && !allowedTenants.includes(tenantId)) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+    }
+    
+    // Get school settings for receipt header
+    const settingsResult = await db.query('SELECT school_name, school_tagline, logo_url, no_wa, rekening_sekolah FROM spmb_settings WHERE tenant_id = ? LIMIT 1', [tenantId]);
+    const settings = Array.isArray(settingsResult) && settingsResult.length > 0 ? settingsResult[0] : null;
+    
+    // Get latest transaction for this application
+    const transResult = await db.query(`
+      SELECT * FROM spmb_transactions 
+      WHERE application_id = ? AND transaction_type = 'income' AND category = 'pendaftaran'
+      ORDER BY created_at DESC LIMIT 1
+    `, [req.params.id]);
+    const transaction = Array.isArray(transResult) && transResult.length > 0 ? transResult[0] : null;
+    
+    // Build receipt data
+    const receipt = {
+      // Receipt metadata
+      receipt_number: `KWT-${String(app.id).padStart(6, '0')}-${new Date().getFullYear()}`,
+      receipt_date: new Date().toISOString().split('T')[0],
+      receipt_time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+      
+      // School info
+      school: {
+        name: settings?.school_name || app.nama_sekolah || tenantId,
+        tagline: settings?.school_tagline || 'Sistem Penerimaan Murid Baru',
+        logo: settings?.logo_url || '',
+        phone: settings?.no_wa || '',
+        rekening: settings?.rekening_sekolah || ''
+      },
+      
+      // Student info
+      student: {
+        id: app.id,
+        nama: app.nama,
+        nik: app.nik || '-',
+        nisn: app.nisn || '-',
+        tempat_lahir: app.tempat_lahir || '-',
+        tanggal_lahir: app.tanggal_lahir ? new Date(app.tanggal_lahir).toLocaleDateString('id-ID') : '-',
+        jenis_kelamin: app.jenis_kelamin === 'L' ? 'Laki-laki' : (app.jenis_kelamin === 'P' ? 'Perempuan' : '-'),
+        alamat: app.alamat || '-',
+        nama_orang_tua: app.nama_orang_tua || '-',
+        no_wa_ortu: app.no_wa_ortu || '-',
+        email_ortu: app.email_ortu || '-',
+        program: app.program_name || '-',
+        wave: app.wave_name || (app.wave_number ? `Gelombang ${app.wave_number}` : '-'),
+        biaya_pendaftaran: app.biaya_pendaftaran || app.registration_fee || 0
+      },
+      
+      // Payment info
+      payment: {
+        status: app.payment_status,
+        status_label: {
+          unpaid: 'Belum Bayar',
+          partial: 'Cicilan (Partial)',
+          verified: 'Verified (Bukti OK)',
+          paid: 'Lunas (Paid)'
+        }[app.payment_status] || app.payment_status,
+        biaya_pendaftaran: app.biaya_pendaftaran || app.registration_fee || 0,
+        payment_amount: app.payment_amount || 0,
+        transaction: transaction ? {
+          amount: transaction.amount,
+          date: transaction.transaction_date,
+          description: transaction.description,
+          created_at: transaction.created_at
+        } : null
+      },
+      
+      // Receipt footer
+      footer: {
+        printed_by: 'Bendahara SPMB',
+        printed_at: new Date().toISOString(),
+        note: 'Kwitansi ini sah sebagai bukti pembayaran biaya pendaftaran SPMB. Simpan bukti ini untuk keperluan administrasi.'
+      }
+    };
+    
+    res.json({ success: true, data: receipt });
+  } catch (error) {
+    console.error('SPMB receipt error:', {
+      message: error.message,
+      code: error.code,
+      errno: error.errno,
+      sqlMessage: error.sqlMessage,
+      sqlState: error.sqlState,
+      stack: error.stack
+    });
+    res.status(500).json({ success: false, message: 'Terjadi kesalahan internal: ' + error.message });
+  }
+});
+
 // PUT /api/admin/spmb/finance/applications/:id/payment - Update payment status
 router.put('/admin/spmb/finance/applications/:id/payment', authenticateSpmbAdmin, requireSpmbDivision(['bendahara']), async (req, res) => {
   try {
