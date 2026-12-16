@@ -2169,20 +2169,6 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
   }
 });
 
-    res.json({ success: true, data: summary });
-  } catch (error) {
-    console.error('SPMB finance summary error:', {
-      message: error.message,
-      code: error.code,
-      errno: error.errno,
-      sqlMessage: error.sqlMessage,
-      sqlState: error.sqlState,
-      stack: error.stack
-    });
-    res.status(500).json({ success: false, message: 'Terjadi kesalahan internal: ' + error.message });
-  }
-});
-
 // GET /api/admin/spmb/finance/applications/:id/receipt - Get receipt data for printing
 router.get('/admin/spmb/finance/applications/:id/receipt', authenticateSpmbAdmin, requireSpmbDivision(['bendahara', 'ketua']), async (req, res) => {
   try {
