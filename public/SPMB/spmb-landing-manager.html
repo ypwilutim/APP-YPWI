@@ -232,6 +232,11 @@
                 <label for="schoolTagline" class="spmb-label">Tagline / Slogan</label>
                 <input type="text" id="schoolTagline" class="spmb-input" placeholder="Contoh: Mendidik Generasi Rabbani Berakhlaq Mulia">
               </div>
+              <div class="space-y-1.5">
+                <label for="whatsappGroupLink" class="spmb-label">Link Undang Grup WhatsApp SPMB</label>
+                <input type="url" id="whatsappGroupLink" class="spmb-input" placeholder="https://chat.whatsapp.com/xxxxxxxxxxxxxxx">
+                <p class="form-hint">Link undang grup WhatsApp resmi sekolah. Akan tampil di halaman sukses setelah registrasi peserta.</p>
+              </div>
               <div class="space-y-1.5 md:col-span-2">
                 <span class="spmb-label">Dokumen Persyaratan Pendaftaran</span>
                 <div id="dokumenConfigList" class="space-y-2"></div>
@@ -496,7 +501,7 @@
     function authToken() { return localStorage.getItem('token') || localStorage.getItem('spmb_token') || ''; }
 
     function normalizeLandingData(data) {
-      const school = { name: '', tagline: '', logo_url: '', flyer_url: '', primary_color: '#4f46e5', accent_color: '#0ea5e9', ...(data.school || {}) };
+      const school = { name: '', tagline: '', logo_url: '', flyer_url: '', primary_color: '#4f46e5', accent_color: '#0ea5e9', whatsapp_group_link: '', ...(data.school || {}) };
       const programs = (data.programs || []).map(p => ({
         ...p,
         name: p.name || p.program_name || '',
@@ -1015,6 +1020,7 @@
       const s = landingData.school;
       $('schoolName').value = s.name || '';
       $('schoolTagline').value = s.tagline || '';
+      $('whatsappGroupLink').value = s.whatsapp_group_link || '';
       renderDokumenConfig(s.dokumen_persyaratan);
       $('primaryColor').value = s.primary_color || '#4f46e5';
       $('accentColor').value = s.accent_color || '#0ea5e9';
@@ -1705,7 +1711,7 @@
       if (!$('primaryColor').value) { showToast('Warna utama wajib diisi', 'error'); return; }
       if (!$('accentColor').value) { showToast('Warna aksen wajib diisi', 'error'); return; }
 
-      landingData.school = { name: $('schoolName').value.trim(), tagline: $('schoolTagline').value.trim(), dokumen_persyaratan: JSON.stringify(readDokumenConfig()), logo_url: landingData.school.logo_url || null, flyer_url: landingData.school.flyer_url || null, primary_color: $('primaryColor').value, accent_color: $('accentColor').value };
+      landingData.school = { name: $('schoolName').value.trim(), tagline: $('schoolTagline').value.trim(), whatsapp_group_link: $('whatsappGroupLink').value.trim(), dokumen_persyaratan: JSON.stringify(readDokumenConfig()), logo_url: landingData.school.logo_url || null, flyer_url: landingData.school.flyer_url || null, primary_color: $('primaryColor').value, accent_color: $('accentColor').value };
       landingData.programs = landingData.programs.filter(p => p.name || p.description);
       landingData.waves = landingData.waves.filter(w => w.name || w.registration_start);
       landingData.faqs = landingData.faqs.filter(f => f.question || f.answer);

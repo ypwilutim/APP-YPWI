@@ -100,14 +100,14 @@ async function upsertSettings(tenantId, data) {
   const existing = await getSettings(tenantId);
   if (!existing) {
     await db.query(
-      `INSERT INTO spmb_settings (tenant_id, is_open, judul_flyer, keterangan_flyer, no_wa, rekening_sekolah, dokumen_persyaratan, primary_color, accent_color, school_name, school_tagline, logo_url, flyer_url, logo_file_id, flyer_file_id)
+      `INSERT INTO spmb_settings (tenant_id, is_open, judul_flyer, keterangan_flyer, no_wa, rekening_sekolah, dokumen_persyaratan, primary_color, accent_color, school_name, school_tagline, logo_url, flyer_url, logo_file_id, flyer_file_id, whatsapp_group_link)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [tenantId, data.is_open ?? 0, data.judul_flyer || null, data.keterangan_flyer || null, data.no_wa || null, data.dokumen_persyaratan || null, data.primary_color || '#066e3a', data.accent_color || '#f59e0b', data.school_name || null, data.school_tagline || null, data.logo_url || null, data.flyer_url || null, null, null]
+      [tenantId, data.is_open ?? 0, data.judul_flyer || null, data.keterangan_flyer || null, data.no_wa || null, data.dokumen_persyaratan || null, data.primary_color || '#066e3a', data.accent_color || '#f59e0b', data.school_name || null, data.school_tagline || null, data.logo_url || null, data.flyer_url || null, null, null, data.whatsapp_group_link || null]
     );
   } else {
     await db.query(
-      `UPDATE spmb_settings SET is_open = ?, judul_flyer = ?, keterangan_flyer = ?, no_wa = ?, dokumen_persyaratan = ?, primary_color = ?, accent_color = ?, school_name = ?, school_tagline = ?, logo_url = ?, flyer_url = ?, updated_at = NOW() WHERE tenant_id = ?`,
-      [data.is_open ?? existing.is_open, data.judul_flyer ?? existing.judul_flyer, data.keterangan_flyer ?? existing.keterangan_flyer, data.no_wa ?? existing.no_wa, data.dokumen_persyaratan ?? existing.dokumen_persyaratan, data.primary_color || existing.primary_color, data.accent_color || existing.accent_color, data.school_name || existing.school_name, data.school_tagline || existing.school_tagline, data.logo_url || existing.logo_url, data.flyer_url || existing.flyer_url, tenantId]
+      `UPDATE spmb_settings SET is_open = ?, judul_flyer = ?, keterangan_flyer = ?, no_wa = ?, dokumen_persyaratan = ?, primary_color = ?, accent_color = ?, school_name = ?, school_tagline = ?, logo_url = ?, flyer_url = ?, whatsapp_group_link = ?, updated_at = NOW() WHERE tenant_id = ?`,
+      [data.is_open ?? existing.is_open, data.judul_flyer ?? existing.judul_flyer, data.keterangan_flyer ?? existing.keterangan_flyer, data.no_wa ?? existing.no_wa, data.dokumen_persyaratan ?? existing.dokumen_persyaratan, data.primary_color || existing.primary_color, data.accent_color || existing.accent_color, data.school_name || existing.school_name, data.school_tagline || existing.school_tagline, data.logo_url || existing.logo_url, data.flyer_url || existing.flyer_url, data.whatsapp_group_link ?? existing.whatsapp_group_link, tenantId]
     );
   }
   return getSettings(tenantId);
@@ -396,7 +396,8 @@ router.put('/admin/spmb/landing/:tenantId', authenticateSpmbAdmin, requireSpmbDi
       primary_color: school.primary_color || data.primary_color,
       accent_color: school.accent_color || data.accent_color,
       logo_url: school.logo_url || null,
-      flyer_url: school.flyer_url || null
+      flyer_url: school.flyer_url || null,
+      whatsapp_group_link: school.whatsapp_group_link || null
     });
 
     const toActiveFlag = (v, dflt) => (v === undefined || v === null) ? dflt : (v ? 1 : 0);

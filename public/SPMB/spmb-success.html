@@ -42,6 +42,15 @@
             <p class="spmb-mb-2">Nomor WA Orang Tua: <strong id="successLoginPhone">-</strong></p>
             <p class="form-hint spmb-mb-0">Akun portal Anda telah dibuat otomatis. Masuk di Portal Orang Tua cukup dengan nomor WA di atas (format 08…, 62…, dst. sama-sama dikenali) — tanpa kata sandi. Di sana Anda dapat memantau status pendaftaran dan pembayaran anak Anda, termasuk saat masih dalam tahap SPMB.</p>
           </div>
+
+          <div id="successWaGroupRow" hidden class="spmb-card spmb-p-6 spmb-mb-6" style="text-align:left;background:var(--spmb-success-light);border-color:var(--spmb-success);">
+            <p class="spmb-mb-2"><i class="fa-brands fa-whatsapp"></i> <strong>Grup WhatsApp Resmi Sekolah</strong></p>
+            <p class="form-hint spmb-mb-2">Bergabunglah ke grup WhatsApp resmi sekolah untuk informasi terkini, jadwal, dan komunikasi panitia:</p>
+            <div class="flex flex-wrap gap-2 spmb-items-center">
+              <a id="successWaGroupLink" href="#" target="_blank" class="spmb-btn spmb-btn-success spmb-btn-lg" hidden><i class="fa-brands fa-whatsapp"></i> Gabung Grup WhatsApp</a>
+              <button type="button" id="successCopyWaLinkBtn" class="spmb-btn spmb-btn-secondary spmb-btn-sm" hidden><i class="fa-regular fa-copy"></i> Salin Link</button>
+            </div>
+          </div>
         </div>
 
         <div class="flex spmb-flex-wrap spmb-justify-center spmb-gap-2">
@@ -139,6 +148,23 @@
             const ld = await lr.json();
             if (ld.success && ld.data && ld.data.school && ld.data.school.name) {
               document.getElementById('successSchoolLine').textContent = 'Terima kasih. Pendaftaran di ' + ld.data.school.name + ' telah kami terima:';
+            }
+            // Display WhatsApp group link if configured
+            if (ld.success && ld.data && ld.data.school && ld.data.school.whatsapp_group_link) {
+              const waRow = document.getElementById('successWaGroupRow');
+              const waLink = document.getElementById('successWaGroupLink');
+              const copyBtn = document.getElementById('successCopyWaLinkBtn');
+              if (waRow) waRow.hidden = false;
+              if (waLink) {
+                waLink.href = ld.data.school.whatsapp_group_link;
+                waLink.hidden = false;
+              }
+              if (copyBtn) {
+                copyBtn.hidden = false;
+                copyBtn.addEventListener('click', async () => {
+                  try { await navigator.clipboard.writeText(ld.data.school.whatsapp_group_link); copyBtn.textContent = 'Tersalin'; setTimeout(() => copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i> Salin Link', 2000); } catch (e) {}
+                });
+              }
             }
           } catch (e) { /* baris default tetap dipakai */ }
         }
