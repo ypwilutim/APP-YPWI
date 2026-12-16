@@ -1280,8 +1280,8 @@ router.post('/spmb/student/apply', spmbStudentUpload, async (req, res) => {
 
     res.json({ success: true, message: 'Pendaftaran siswa berhasil dikirim', data: { id: result.insertId, va_number: vaNumber } });
   } catch (error) {
-    console.error('SPMB student apply error:', error);
-    res.status(500).json({ success: false, message: error.message });
+    console.error('SPMB student apply error:', error.message, error.stack);
+    res.status(500).json({ success: false, message: 'Terjadi kesalahan internal: ' + error.message });
   }
 });
 
