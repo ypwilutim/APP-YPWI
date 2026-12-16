@@ -475,7 +475,7 @@ router.put('/admin/spmb/landing/:tenantId', authenticateSpmbAdmin, requireSpmbDi
           waveIdMap[String(wave.id)] = numId;
           submittedWaveIds.add(numId);
         } else {
-          const r = await db.query('INSERT INTO spmb_waves (tenant_id, wave_number, wave_name, tahun_ajaran, tahun_ajaran_id, registration_start, registration_end, max_participants, biaya_pendaftaran, rincian_biaya, persyaratan, jadwal_kegiatan, contact_person, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [tenantId, ...fields]);
+          const r = await db.query('INSERT INTO spmb_waves (tenant_id, wave_number, wave_name, tahun_ajaran, tahun_ajaran_id, registration_start, registration_end, max_participants, biaya_pendaftaran, rincian_biaya, persyaratan, jadwal_kegiatan, contact_person, is_active, registration_fee) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [tenantId, ...fields, 0]);
           if (wave.id !== undefined && wave.id !== null) waveIdMap[String(wave.id)] = r.insertId;
         }
       }
