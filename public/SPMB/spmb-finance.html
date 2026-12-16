@@ -37,6 +37,157 @@
       color: var(--spmb-primary-dark); font-weight: 600; font-size: .875rem;
     }
     .pay-tagihan strong { font-size: 1.125rem; font-weight: 800; }
+
+    /* ===== Enhanced Finance Summary Styles ===== */
+    .finance-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .finance-stat-card {
+      background: var(--spmb-card-bg);
+      border: 1px solid var(--spmb-border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .finance-stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .finance-stat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .finance-stat-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.125rem;
+      flex-shrink: 0;
+    }
+    .finance-stat-icon.primary { background: var(--spmb-primary-light); color: var(--spmb-primary); }
+    .finance-stat-icon.success { background: var(--spmb-success-light); color: var(--spmb-success); }
+    .finance-stat-icon.warning { background: var(--spmb-warning-light); color: var(--spmb-warning); }
+    .finance-stat-icon.info { background: var(--spmb-info-light); color: var(--spmb-info); }
+    .finance-stat-icon.danger { background: var(--spmb-danger-light); color: var(--spmb-danger); }
+    .finance-stat-label {
+      font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--spmb-text-muted);
+    }
+    .finance-stat-value {
+      font-size: 1.5rem; font-weight: 800; color: var(--spmb-text);
+      line-height: 1.2;
+    }
+    .finance-stat-sub {
+      font-size: 0.75rem; color: var(--spmb-text-muted);
+      display: flex; align-items: center; gap: 0.25rem;
+      margin-top: 0.25rem;
+    }
+    .finance-stat-trend {
+      font-size: 0.6875rem; font-weight: 600; padding: 0.125rem 0.375rem;
+      border-radius: 9999px;
+    }
+    .finance-stat-trend.positive { background: var(--spmb-success-light); color: var(--spmb-success); }
+    .finance-stat-trend.negative { background: var(--spmb-danger-light); color: var(--spmb-danger); }
+    .finance-stat-trend.neutral { background: var(--spmb-muted-light); color: var(--spmb-text-muted); }
+
+    .finance-section {
+      margin-bottom: 1.5rem;
+    }
+    .finance-section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .finance-section-title {
+      font-size: 1rem; font-weight: 700; color: var(--spmb-text);
+    }
+    .finance-table-container {
+      border: 1px solid var(--spmb-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--spmb-card-bg);
+    }
+    .finance-table {
+      width: 100%; border-collapse: collapse;
+    }
+    .finance-table th,
+    .finance-table td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--spmb-border);
+    }
+    .finance-table th {
+      background: var(--spmb-bg);
+      font-size: 0.6875rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--spmb-text-muted);
+    }
+    .finance-table tbody tr:last-child td { border-bottom: none; }
+    .finance-table tbody tr:hover td { background: var(--spmb-bg); }
+    .finance-table .text-right { text-align: right; }
+    .finance-table .text-center { text-align: center; }
+    .finance-table .font-semibold { font-weight: 600; }
+    .finance-table .text-success { color: var(--spmb-success); }
+    .finance-table .text-warning { color: var(--spmb-warning); }
+    .finance-table .text-info { color: var(--spmb-info); }
+    .finance-table .text-danger { color: var(--spmb-danger); }
+    .finance-table .text-muted { color: var(--spmb-text-muted); }
+
+    .finance-badge {
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      padding: 0.25rem 0.625rem; border-radius: 9999px;
+      font-size: 0.6875rem; font-weight: 700;
+    }
+    .finance-badge.lunas { background: var(--spmb-success-light); color: var(--spmb-success); }
+    .finance-badge.cicilan { background: var(--spmb-warning-light); color: var(--spmb-warning); }
+    .finance-badge.verifikasi { background: var(--spmb-info-light); color: var(--spmb-info); }
+    .finance-badge.belum { background: var(--spmb-danger-light); color: var(--spmb-danger); }
+
+    .finance-total-row {
+      background: var(--spmb-primary-light) !important;
+      font-weight: 700;
+    }
+    .finance-total-row td { border-top: 2px solid var(--spmb-primary); }
+
+    /* Transaction history styles */
+    .transaction-row:hover td { background: var(--spmb-primary-light); }
+    .transaction-type.income { color: var(--spmb-success); }
+    .transaction-type.expense { color: var(--spmb-danger); }
+
+    /* Modal enhancements */
+    .summary-modal-content {
+      max-width: 900px !important;
+      max-height: 85vh;
+    }
+    .summary-tabs {
+      display: flex; gap: 0.25rem;
+      background: var(--spmb-bg); border: 1px solid var(--spmb-border);
+      border-radius: var(--radius-lg); padding: 0.25rem;
+      margin-bottom: 1rem;
+    }
+    .summary-tab {
+      padding: 0.5rem 1rem; border: none; background: transparent;
+      font-size: 0.8125rem; font-weight: 600; color: var(--spmb-text-muted);
+      border-radius: var(--radius); cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .summary-tab:hover { color: var(--spmb-primary); background: var(--spmb-card-bg); }
+    .summary-tab.active { color: #fff; background: var(--spmb-primary); }
+    .summary-tab-panel { display: none; }
+    .summary-tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Export button */
+    .export-group {
+      display: flex; gap: 0.5rem; flex-wrap: wrap;
+    }
   </style>
 </head>
 <body class="spmb-page min-h-screen">
@@ -73,42 +224,89 @@
       </div>
     </header>
 
-    <!-- Summary Cards -->
-    <section id="summaryCards" class="stats-grid" hidden aria-labelledby="summaryTitle" role="region" aria-label="Ringkasan keuangan">
-      <article class="stat-card">
-        <div class="stat-content min-w-0">
-          <p class="stat-label">Total Tagihan</p>
-          <p id="summaryTagihan" class="stat-value break-words">Rp 0</p>
+    <!-- Summary Cards - Enhanced Design -->
+    <section id="summaryCards" class="finance-summary-grid" aria-labelledby="summaryTitle" role="region" aria-label="Ringkasan keuangan">
+      <article class="finance-stat-card">
+        <div class="finance-stat-header">
+          <div>
+            <p class="finance-stat-label">Total Tagihan</p>
+            <p id="summaryTagihan" class="finance-stat-value">Rp 0</p>
+          </div>
+          <div class="finance-stat-icon primary" aria-hidden="true"><i class="fa-solid fa-money-bill-wave"></i></div>
         </div>
-        <div class="stat-icon primary" aria-hidden="true"><i class="fa-solid fa-money-bill-wave"></i></div>
+        <p class="finance-stat-sub">Total yang seharusnya dibayar pendaftar</p>
       </article>
-      <article class="stat-card">
-        <div class="stat-content min-w-0">
-          <p class="stat-label">Dibayar (Paid)</p>
-          <p id="summaryDibayar" class="stat-value break-words">Rp 0</p>
+      <article class="finance-stat-card">
+        <div class="finance-stat-header">
+          <div>
+            <p class="finance-stat-label">Total Masuk</p>
+            <p id="summaryMasuk" class="finance-stat-value">Rp 0</p>
+          </div>
+          <div class="finance-stat-icon success" aria-hidden="true"><i class="fa-solid fa-hand-holding-dollar"></i></div>
         </div>
-        <div class="stat-icon success" aria-hidden="true"><i class="fa-solid fa-check-circle"></i></div>
+        <p class="finance-stat-sub">
+          <span class="finance-stat-trend positive"><i class="fa-solid fa-arrow-up"></i> Lunas + Cicilan + Verifikasi</span>
+        </p>
       </article>
-      <article class="stat-card">
-        <div class="stat-content min-w-0">
-          <p class="stat-label">Partial</p>
-          <p id="summaryPartial" class="stat-value break-words">Rp 0</p>
+      <article class="finance-stat-card">
+        <div class="finance-stat-header">
+          <div>
+            <p class="finance-stat-label">Lunas (Paid)</p>
+            <p id="summaryLunas" class="finance-stat-value">Rp 0</p>
+          </div>
+          <div class="finance-stat-icon success" aria-hidden="true"><i class="fa-solid fa-check-circle"></i></div>
         </div>
-        <div class="stat-icon warning" aria-hidden="true"><i class="fa-solid fa-clock"></i></div>
+        <p class="finance-stat-sub">Pembayaran penuh terkonfirmasi</p>
       </article>
-      <article class="stat-card">
-        <div class="stat-content min-w-0">
-          <p class="stat-label">Terverifikasi (bukti OK)</p>
-          <p id="summaryVerified" class="stat-value break-words">Rp 0</p>
+      <article class="finance-stat-card">
+        <div class="finance-stat-header">
+          <div>
+            <p class="finance-stat-label">Cicilan (Partial)</p>
+            <p id="summaryCicilan" class="finance-stat-value">Rp 0</p>
+          </div>
+          <div class="finance-stat-icon warning" aria-hidden="true"><i class="fa-solid fa-clock"></i></div>
         </div>
-        <div class="stat-icon info" aria-hidden="true"><i class="fa-solid fa-shield-check"></i></div>
+        <p class="finance-stat-sub">Pembayaran bertahap / menunggu pelunasan</p>
       </article>
-      <article class="stat-card">
-        <div class="stat-content min-w-0">
-          <p class="stat-label">Sisa Tagihan</p>
-          <p id="summarySisa" class="stat-value break-words">Rp 0</p>
+      <article class="finance-stat-card">
+        <div class="finance-stat-header">
+          <div>
+            <p class="finance-stat-label">Verifikasi (Bukti OK)</p>
+            <p id="summaryVerifikasi" class="finance-stat-value">Rp 0</p>
+          </div>
+          <div class="finance-stat-icon info" aria-hidden="true"><i class="fa-solid fa-shield-check"></i></div>
         </div>
-        <div class="stat-icon danger" aria-hidden="true"><i class="fa-solid fa-exclamation-triangle"></i></div>
+        <p class="finance-stat-sub">Bukti diverifikasi, menunggu finalisasi</p>
+      </article>
+      <article class="finance-stat-card">
+        <div class="finance-stat-header">
+          <div>
+            <p class="finance-stat-label">Belum Bayar</p>
+            <p id="summaryBelumBayar" class="finance-stat-value">Rp 0</p>
+          </div>
+          <div class="finance-stat-icon danger" aria-hidden="true"><i class="fa-solid fa-exclamation-triangle"></i></div>
+        </div>
+        <p class="finance-stat-sub">Pendaftar yang belum membayar</p>
+      </article>
+      <article class="finance-stat-card">
+        <div class="finance-stat-header">
+          <div>
+            <p class="finance-stat-label">Sisa Tagihan</p>
+            <p id="summarySisa" class="finance-stat-value">Rp 0</p>
+          </div>
+          <div class="finance-stat-icon danger" aria-hidden="true"><i class="fa-solid fa-exclamation-triangle"></i></div>
+        </div>
+        <p class="finance-stat-sub">Tagihan - Total Masuk</p>
+      </article>
+      <article class="finance-stat-card">
+        <div class="finance-stat-header">
+          <div>
+            <p class="finance-stat-label">Total Pendaftar</p>
+            <p id="summaryTotalPendaftar" class="finance-stat-value">0</p>
+          </div>
+          <div class="finance-stat-icon primary" aria-hidden="true"><i class="fa-solid fa-users"></i></div>
+        </div>
+        <p class="finance-stat-sub">Semua pendaftar (kecuali rejected)</p>
       </article>
     </section>
 
@@ -501,63 +699,293 @@
       }
       
       const s = data.data;
+      // Update summary cards
       document.getElementById('summaryTagihan').textContent = formatRupiah(s.total_tagihan);
-      document.getElementById('summaryDibayar').textContent = formatRupiah(s.total_dibayar);
-      document.getElementById('summaryPartial').textContent = formatRupiah(s.total_partial);
-      document.getElementById('summaryVerified').textContent = formatRupiah(s.total_verified);
-      document.getElementById('summarySisa').textContent = formatRupiah(s.sisa);
+      document.getElementById('summaryMasuk').textContent = formatRupiah(s.total_masuk);
+      document.getElementById('summaryLunas').textContent = formatRupiah(s.total_lunas);
+      document.getElementById('summaryCicilan').textContent = formatRupiah(s.total_cicilan);
+      document.getElementById('summaryVerifikasi').textContent = formatRupiah(s.total_verifikasi);
+      document.getElementById('summaryBelumBayar').textContent = formatRupiah(s.total_belum_bayar);
+      document.getElementById('summarySisa').textContent = formatRupiah(s.sisa_tagihan);
+      document.getElementById('summaryTotalPendaftar').textContent = s.total_pendaftar || 0;
       
-      document.getElementById('summaryCards').hidden = false;
       showSummaryModal(s);
     }
 
     function showSummaryModal(s) {
       const content = document.getElementById('summaryContent');
+      const totalMasuk = s.total_masuk || 0;
+      const persenMasuk = s.total_tagihan > 0 ? ((totalMasuk / s.total_tagihan) * 100).toFixed(1) : 0;
+      
       content.innerHTML = `
-        <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
-          <article class="stat-card"><div class="stat-content"><p class="stat-label">Total Tagihan</p><p class="stat-value">${formatRupiah(s.total_tagihan)}</p></div><div class="stat-icon primary"><i class="fa-solid fa-money-bill-wave"></i></div></article>
-          <article class="stat-card"><div class="stat-content"><p class="stat-label">Sisa Tagihan</p><p class="stat-value">${formatRupiah(s.sisa)}</p></div><div class="stat-icon danger"><i class="fa-solid fa-exclamation-triangle"></i></div></article>
-          <article class="stat-card"><div class="stat-content"><p class="stat-label">Dibayar (Paid)</p><p class="stat-value">${formatRupiah(s.total_dibayar)}</p></div><div class="stat-icon success"><i class="fa-solid fa-check-circle"></i></div></article>
-          <article class="stat-card"><div class="stat-content"><p class="stat-label">Partial</p><p class="stat-value">${formatRupiah(s.total_partial)}</p></div><div class="stat-icon warning"><i class="fa-solid fa-clock"></i></div></article>
-          <article class="stat-card"><div class="stat-content"><p class="stat-label">Terverifikasi (bukti OK)</p><p class="stat-value">${formatRupiah(s.total_verified)}</p></div><div class="stat-icon info"><i class="fa-solid fa-shield-check"></i></div></article>
+        <!-- Progress Bar -->
+        <div class="section-card" style="margin-bottom: 1rem;">
+          <div class="finance-section-header">
+            <h3 class="finance-section-title">Progress Penerimaan</h3>
+            <span class="badge badge-primary">${persenMasuk}%</span>
+          </div>
+          <div style="height: 12px; background: var(--spmb-border); border-radius: 9999px; overflow: hidden;">
+            <div style="width: ${persenMasuk}%; height: 100%; background: linear-gradient(90deg, var(--spmb-primary), var(--spmb-success)); border-radius: 9999px; transition: width 0.5s ease;"></div>
+          </div>
+          <p class="form-hint" style="margin-top: 0.5rem; text-align: right;">
+            <strong>${formatRupiah(totalMasuk)}</strong> dari <strong>${formatRupiah(s.total_tagihan || 0)}</strong> masuk kas
+          </p>
         </div>
-        
-        ${s.per_wave && s.per_wave.length > 0 ? `
-          <div class="section-card" style="margin-top: 1rem;">
-            <header class="section-header"><h3 class="section-title">Per Gelombang</h3></header>
-            <div class="section-body compact">
-              <div class="spmb-table-container">
-                <table class="spmb-table">
-                  <thead><tr><th>Gelombang</th><th>Biaya</th><th>Pendaftar</th><th>Dibayar</th><th>Partial</th><th>Terverifikasi (bukti OK)</th><th>Unpaid</th></tr></thead>
+
+        <!-- Summary Tabs -->
+        <div class="summary-tabs" role="tablist">
+          <button class="summary-tab active" data-tab="overview" role="tab" aria-selected="true"><i class="fa-solid fa-chart-pie"></i> Overview</button>
+          <button class="summary-tab" data-tab="perwave" role="tab" aria-selected="false"><i class="fa-solid fa-layer-group"></i> Per Gelombang</button>
+          <button class="summary-tab" data-tab="perprogram" role="tab" aria-selected="false"><i class="fa-solid fa-graduation-cap"></i> Per Program</button>
+          <button class="summary-tab" data-tab="transactions" role="tab" aria-selected="false"><i class="fa-solid fa-receipt"></i> Riwayat Transaksi</button>
+        </div>
+
+        <!-- Overview Tab -->
+        <div class="summary-tab-panel active" id="tabOverview" role="tabpanel">
+          <div class="finance-summary-grid">
+            <article class="finance-stat-card">
+              <div class="finance-stat-header">
+                <div>
+                  <p class="finance-stat-label">Total Tagihan</p>
+                  <p class="finance-stat-value">${formatRupiah(s.total_tagihan)}</p>
+                </div>
+                <div class="finance-stat-icon primary"><i class="fa-solid fa-money-bill-wave"></i></div>
+              </div>
+              <p class="finance-stat-sub">Total yang seharusnya dibayar pendaftar</p>
+            </article>
+            <article class="finance-stat-card">
+              <div class="finance-stat-header">
+                <div>
+                  <p class="finance-stat-label">Total Masuk Kas</p>
+                  <p class="finance-stat-value">${formatRupiah(s.total_masuk)}</p>
+                </div>
+                <div class="finance-stat-icon success"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+              </div>
+              <p class="finance-stat-sub"><span class="finance-stat-trend positive">${persenMasuk}% dari tagihan</span></p>
+            </article>
+            <article class="finance-stat-card">
+              <div class="finance-stat-header">
+                <div>
+                  <p class="finance-stat-label">Lunas (Paid)</p>
+                  <p class="finance-stat-value">${formatRupiah(s.total_lunas)}</p>
+                </div>
+                <div class="finance-stat-icon success"><i class="fa-solid fa-check-circle"></i></div>
+              </div>
+              <p class="finance-stat-sub">Pembayaran penuh terkonfirmasi</p>
+            </article>
+            <article class="finance-stat-card">
+              <div class="finance-stat-header">
+                <div>
+                  <p class="finance-stat-label">Cicilan (Partial)</p>
+                  <p class="finance-stat-value">${formatRupiah(s.total_cicilan)}</p>
+                </div>
+                <div class="finance-stat-icon warning"><i class="fa-solid fa-clock"></i></div>
+              </div>
+              <p class="finance-stat-sub">Pembayaran bertahap</p>
+            </article>
+            <article class="finance-stat-card">
+              <div class="finance-stat-header">
+                <div>
+                  <p class="finance-stat-label">Verifikasi (Bukti OK)</p>
+                  <p class="finance-stat-value">${formatRupiah(s.total_verifikasi)}</p>
+                </div>
+                <div class="finance-stat-icon info"><i class="fa-solid fa-shield-check"></i></div>
+              </div>
+              <p class="finance-stat-sub">Bukti diverifikasi, menunggu finalisasi</p>
+            </article>
+            <article class="finance-stat-card">
+              <div class="finance-stat-header">
+                <div>
+                  <p class="finance-stat-label">Belum Bayar</p>
+                  <p class="finance-stat-value">${formatRupiah(s.total_belum_bayar)}</p>
+                </div>
+                <div class="finance-stat-icon danger"><i class="fa-solid fa-exclamation-triangle"></i></div>
+              </div>
+              <p class="finance-stat-sub">Pendaftar yang belum membayar</p>
+            </article>
+            <article class="finance-stat-card">
+              <div class="finance-stat-header">
+                <div>
+                  <p class="finance-stat-label">Sisa Tagihan</p>
+                  <p class="finance-stat-value">${formatRupiah(s.sisa_tagihan)}</p>
+                </div>
+                <div class="finance-stat-icon danger"><i class="fa-solid fa-exclamation-triangle"></i></div>
+              </div>
+              <p class="finance-stat-sub">Tagihan - Total Masuk</p>
+            </article>
+            <article class="finance-stat-card">
+              <div class="finance-stat-header">
+                <div>
+                  <p class="finance-stat-label">Total Pendaftar</p>
+                  <p class="finance-stat-value">${s.total_pendaftar || 0}</p>
+                </div>
+                <div class="finance-stat-icon primary"><i class="fa-solid fa-users"></i></div>
+              </div>
+              <p class="finance-stat-sub">Semua pendaftar (kecuali rejected)</p>
+            </article>
+          </div>
+        </div>
+
+        <!-- Per Gelombang Tab -->
+        <div class="summary-tab-panel" id="tabPerwave" role="tabpanel">
+          ${s.per_wave && s.per_wave.length > 0 ? `
+            <div class="finance-section">
+              <div class="finance-section-header">
+                <h3 class="finance-section-title">Detail Per Gelombang</h3>
+              </div>
+              <div class="finance-table-container">
+                <table class="finance-table">
+                  <thead>
+                    <tr>
+                      <th>Gelombang</th>
+                      <th class="text-center">Biaya</th>
+                      <th class="text-center">Pendaftar</th>
+                      <th class="text-center">Lunas</th>
+                      <th class="text-center">Cicilan</th>
+                      <th class="text-center">Verifikasi</th>
+                      <th class="text-center">Belum Bayar</th>
+                      <th class="text-center">Total Masuk</th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    ${s.per_wave.map(w => `
-                      <tr><td>${w.wave_name}</td><td>${formatRupiah(w.registration_fee)}</td><td>${w.total_pendaftar}</td><td>${formatRupiah(w.total_dibayar)}</td><td>${formatRupiah(w.total_partial)}</td><td>${formatRupiah(w.total_verified)}</td><td>${formatRupiah(w.total_unpaid)}</td></tr>
-                    `).join('')}
+                    ${s.per_wave.map(w => {
+                      const totalMasukWave = (w.total_lunas || 0) + (w.total_cicilan || 0) + (w.total_verifikasi || 0);
+                      return `
+                        <tr>
+                          <td><strong>${w.wave_name}</strong></td>
+                          <td class="text-center">${formatRupiah(w.registration_fee)}</td>
+                          <td class="text-center">${w.total_pendaftar}</td>
+                          <td class="text-center text-success">${formatRupiah(w.total_lunas)}</td>
+                          <td class="text-center text-warning">${formatRupiah(w.total_cicilan)}</td>
+                          <td class="text-center text-info">${formatRupiah(w.total_verifikasi)}</td>
+                          <td class="text-center text-danger">${formatRupiah(w.total_belum_bayar)}</td>
+                          <td class="text-center font-semibold text-primary">${formatRupiah(totalMasukWave)}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                    <tr class="finance-total-row">
+                      <td><strong>TOTAL</strong></td>
+                      <td class="text-center">-</td>
+                      <td class="text-center"><strong>${s.per_wave.reduce((sum, w) => sum + (w.total_pendaftar || 0), 0)}</strong></td>
+                      <td class="text-center text-success"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_lunas || 0), 0))}</strong></td>
+                      <td class="text-center text-warning"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_cicilan || 0), 0))}</strong></td>
+                      <td class="text-center text-info"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_verifikasi || 0), 0))}</strong></td>
+                      <td class="text-center text-danger"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_belum_bayar || 0), 0))}</strong></td>
+                      <td class="text-center font-semibold text-primary"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_lunas || 0) + (w.total_cicilan || 0) + (w.total_verifikasi || 0), 0))}</strong></td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
             </div>
-          </div>
-        ` : ''}
-        
-        ${s.per_program && s.per_program.length > 0 ? `
-          <div class="section-card" style="margin-top: 1rem;">
-            <header class="section-header"><h3 class="section-title">Per Program</h3></header>
-            <div class="section-body compact">
-              <div class="spmb-table-container">
-                <table class="spmb-table">
-                  <thead><tr><th>Program</th><th>Pendaftar</th><th>Total Dibayar</th></tr></thead>
+          ` : '<div class="empty-state" style="padding: 3rem;"><div class="empty-icon"><i class="fa-solid fa-layer-group"></i></div><p class="empty-title">Belum Ada Data Gelombang</p></div>'}
+        </div>
+
+        <!-- Per Program Tab -->
+        <div class="summary-tab-panel" id="tabPerprogram" role="tabpanel">
+          ${s.per_program && s.per_program.length > 0 ? `
+            <div class="finance-section">
+              <div class="finance-section-header">
+                <h3 class="finance-section-title">Detail Per Program</h3>
+              </div>
+              <div class="finance-table-container">
+                <table class="finance-table">
+                  <thead>
+                    <tr>
+                      <th>Program</th>
+                      <th class="text-center">Pendaftar</th>
+                      <th class="text-center">Lunas</th>
+                      <th class="text-center">Cicilan</th>
+                      <th class="text-center">Verifikasi</th>
+                      <th class="text-center">Total Masuk</th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    ${s.per_program.map(p => `
-                      <tr><td>${p.program_name}</td><td>${p.total_pendaftar}</td><td>${formatRupiah(p.total_dibayar)}</td></tr>
-                    `).join('')}
+                    ${s.per_program.map(p => {
+                      const totalMasukProg = (p.total_lunas || 0) + (p.total_cicilan || 0) + (p.total_verifikasi || 0);
+                      return `
+                        <tr>
+                          <td><strong>${p.program_name}</strong></td>
+                          <td class="text-center">${p.total_pendaftar}</td>
+                          <td class="text-center text-success">${formatRupiah(p.total_lunas)}</td>
+                          <td class="text-center text-warning">${formatRupiah(p.total_cicilan)}</td>
+                          <td class="text-center text-info">${formatRupiah(p.total_verifikasi)}</td>
+                          <td class="text-center font-semibold text-primary">${formatRupiah(totalMasukProg)}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                    <tr class="finance-total-row">
+                      <td><strong>TOTAL</strong></td>
+                      <td class="text-center"><strong>${s.per_program.reduce((sum, p) => sum + (p.total_pendaftar || 0), 0)}</strong></td>
+                      <td class="text-center text-success"><strong>${formatRupiah(s.per_program.reduce((sum, p) => sum + (p.total_lunas || 0), 0))}</strong></td>
+                      <td class="text-center text-warning"><strong>${formatRupiah(s.per_program.reduce((sum, p) => sum + (p.total_cicilan || 0), 0))}</strong></td>
+                      <td class="text-center text-info"><strong>${formatRupiah(s.per_program.reduce((sum, p) => sum + (p.total_verifikasi || 0), 0))}</strong></td>
+                      <td class="text-center font-semibold text-primary"><strong>${formatRupiah(s.per_program.reduce((sum, p) => sum + (p.total_lunas || 0) + (p.total_cicilan || 0) + (p.total_verifikasi || 0), 0))}</strong></td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
             </div>
-          </div>
-        ` : ''}
+          ` : '<div class="empty-state" style="padding: 3rem;"><div class="empty-icon"><i class="fa-solid fa-graduation-cap"></i></div><p class="empty-title">Belum Ada Data Program</p></div>'}
+        </div>
+
+        <!-- Riwayat Transaksi Tab -->
+        <div class="summary-tab-panel" id="tabTransactions" role="tabpanel">
+          ${s.transactions && s.transactions.length > 0 ? `
+            <div class="finance-section">
+              <div class="finance-section-header">
+                <h3 class="finance-section-title">Riwayat Transaksi Penerimaan (50 Terakhir)</h3>
+                <div class="export-group">
+                  <button onclick="exportTransactionsCSV()" class="spmb-btn spmb-btn-secondary spmb-btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+                </div>
+              </div>
+              <div class="finance-table-container">
+                <table class="finance-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Pendaftar</th>
+                      <th>Gelombang</th>
+                      <th class="text-center">Jumlah</th>
+                      <th>Kategori</th>
+                      <th>Deskripsi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${s.transactions.map(t => `
+                      <tr class="transaction-row">
+                        <td>${new Date(t.transaction_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                        <td>${t.pendaftar_nama || '-'}</td>
+                        <td>${t.wave_name || '-'}</td>
+                        <td class="text-center text-success font-semibold">${formatRupiah(t.amount)}</td>
+                        <td><span class="finance-badge ${t.category === 'pendaftaran' ? 'lunas' : ''}">${t.category || 'pendaftaran'}</span></td>
+                        <td>${t.description || '-'}</td>
+                      </tr>
+                    `).join('')}
+                    <tr class="finance-total-row">
+                      <td colspan="3"><strong>TOTAL PENERIMAAN</strong></td>
+                      <td class="text-center text-success"><strong>${formatRupiah(s.transactions.reduce((sum, t) => sum + (t.amount || 0), 0))}</strong></td>
+                      <td colspan="2"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : '<div class="empty-state" style="padding: 3rem;"><div class="empty-icon"><i class="fa-solid fa-receipt"></i></div><p class="empty-title">Belum Ada Transaksi</p></div>'}
+        </div>
       `;
+      
+      // Setup tab switching
+      setTimeout(() => {
+        document.querySelectorAll('.summary-tab').forEach(btn => {
+          btn.onclick = () => {
+            document.querySelectorAll('.summary-tab').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+            document.querySelectorAll('.summary-tab-panel').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
+            document.getElementById('tab' + btn.dataset.tab.charAt(0).toUpperCase() + btn.dataset.tab.slice(1)).classList.add('active');
+          };
+        });
+      }, 0);
       
       document.getElementById('summaryModal').hidden = false;
     }
@@ -632,6 +1060,14 @@
     function exportCSV() {
       if (!currentTenantId) { showToast('Masukkan Tenant ID', 'warning'); return; }
       window.open('/api/admin/spmb/monitoring/export?tenant_id=' + encodeURIComponent(currentTenantId) + '&format=csv', '_blank');
+    }
+
+    function exportTransactionsCSV() {
+      if (!currentTenantId) { showToast('Masukkan Tenant ID', 'warning'); return; }
+      // Get current summary data to export transactions
+      const modalContent = document.getElementById('summaryContent');
+      // We'll export from the current view - for now just use the API
+      window.open('/api/admin/spmb/finance/transactions/export?tenant_id=' + encodeURIComponent(currentTenantId) + '&format=csv', '_blank');
     }
 
     function logout() {

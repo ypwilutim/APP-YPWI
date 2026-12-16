@@ -2035,7 +2035,8 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
       return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
     }
     
-    // Total tagihan (based on wave registration_fee or payment_amount)
+    // Total tagihan & masuk (based on wave registration_fee or payment_amount)
+    // Include all statuses except rejected for tagihan calculation
     const tagihanResult = await db.query(`
       SELECT 
         COALESCE(SUM(CASE 
@@ -2047,22 +2048,29 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
             WHEN sa.payment_amount > 0 THEN sa.payment_amount
             ELSE COALESCE(w.registration_fee, 0)
           END
-        ELSE 0 END), 0) as total_dibayar,
+        ELSE 0 END), 0) as total_lunas,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'partial' THEN 
           CASE 
             WHEN sa.payment_amount > 0 THEN sa.payment_amount
             ELSE COALESCE(w.registration_fee, 0)
           END
-        ELSE 0 END), 0) as total_partial,
+        ELSE 0 END), 0) as total_cicilan,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'verified' THEN 
           CASE 
             WHEN sa.payment_amount > 0 THEN sa.payment_amount
             ELSE COALESCE(w.registration_fee, 0)
           END
-        ELSE 0 END), 0) as total_verified
+        ELSE 0 END), 0) as total_verifikasi,
+        COALESCE(SUM(CASE WHEN sa.payment_status = 'unpaid' THEN 
+          CASE 
+            WHEN sa.payment_amount > 0 THEN sa.payment_amount
+            ELSE COALESCE(w.registration_fee, 0)
+          END
+        ELSE 0 END), 0) as total_belum_bayar,
+        COUNT(sa.id) as total_pendaftar
       FROM spmb_student_applications sa
       LEFT JOIN spmb_waves w ON sa.wave_id = w.id
-      WHERE sa.tenant_id = ? AND sa.status IN ('verified', 'accepted', 'enrolled')
+      WHERE sa.tenant_id = ? AND sa.status IN ('pending', 'verified', 'accepted', 'enrolled')
     `, [tenantId]);
     
     // Per wave breakdown
@@ -2074,18 +2082,18 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
         COUNT(sa.id) as total_pendaftar,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'paid' THEN 
           CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE w.registration_fee END
-        ELSE 0 END), 0) as total_dibayar,
+        ELSE 0 END), 0) as total_lunas,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'partial' THEN 
           CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE w.registration_fee END
-        ELSE 0 END), 0) as total_partial,
+        ELSE 0 END), 0) as total_cicilan,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'verified' THEN 
           CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE w.registration_fee END
-        ELSE 0 END), 0) as total_verified,
+        ELSE 0 END), 0) as total_verifikasi,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'unpaid' THEN 
           CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE w.registration_fee END
-        ELSE 0 END), 0) as total_unpaid
+        ELSE 0 END), 0) as total_belum_bayar
       FROM spmb_waves w
-      LEFT JOIN spmb_student_applications sa ON sa.wave_id = w.id AND sa.tenant_id = ? AND sa.status IN ('verified', 'accepted', 'enrolled')
+      LEFT JOIN spmb_student_applications sa ON sa.wave_id = w.id AND sa.tenant_id = ? AND sa.status IN ('pending', 'verified', 'accepted', 'enrolled')
       WHERE w.tenant_id = ? AND w.is_active = 1
       GROUP BY w.id, w.wave_name, w.registration_fee
       ORDER BY w.wave_number
@@ -2099,23 +2107,65 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
         COUNT(sa.id) as total_pendaftar,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'paid' THEN 
           CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(w.registration_fee, 0) END
-        ELSE 0 END), 0) as total_dibayar
+        ELSE 0 END), 0) as total_lunas,
+        COALESCE(SUM(CASE WHEN sa.payment_status = 'partial' THEN 
+          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(w.registration_fee, 0) END
+        ELSE 0 END), 0) as total_cicilan,
+        COALESCE(SUM(CASE WHEN sa.payment_status = 'verified' THEN 
+          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(w.registration_fee, 0) END
+        ELSE 0 END), 0) as total_verifikasi
       FROM spmb_programs p
-      LEFT JOIN spmb_student_applications sa ON sa.program_id = p.id AND sa.tenant_id = ? AND sa.status IN ('verified', 'accepted', 'enrolled')
+      LEFT JOIN spmb_student_applications sa ON sa.program_id = p.id AND sa.tenant_id = ? AND sa.status IN ('pending', 'verified', 'accepted', 'enrolled')
       LEFT JOIN spmb_waves w ON sa.wave_id = w.id
       WHERE p.tenant_id = ? AND p.is_active = 1
       GROUP BY p.id, p.program_name
       ORDER BY p.id
     `, [tenantId, tenantId]);
     
-    const summary = tagihanResult[0] || { total_tagihan: 0, total_dibayar: 0, total_partial: 0, total_verified: 0 };
-    summary.sisa = (summary.total_tagihan || 0) - (summary.total_dibayar || 0) - (summary.total_partial || 0) - (summary.total_verified || 0);
-    summary.per_wave = perWaveResult || [];
-    summary.per_program = perProgramResult || [];
+    // Transaction history (recent payments)
+    const transactionResult = await db.query(`
+      SELECT 
+        t.id, t.transaction_type, t.category, t.amount, t.description, 
+        t.transaction_date, t.created_at, t.application_id,
+        sa.nama as pendaftar_nama, w.wave_name
+      FROM spmb_transactions t
+      LEFT JOIN spmb_student_applications sa ON t.application_id = sa.id
+      LEFT JOIN spmb_waves w ON sa.wave_id = w.id
+      WHERE t.tenant_id = ? AND t.transaction_type = 'income' AND t.category = 'pendaftaran'
+      ORDER BY t.created_at DESC
+      LIMIT 50
+    `, [tenantId]);
+    
+    const tagihan = tagihanResult[0] || { total_tagihan: 0, total_lunas: 0, total_cicilan: 0, total_verifikasi: 0, total_belum_bayar: 0, total_pendaftar: 0 };
+    
+    // Total masuk = lunas + cicilan + verifikasi (semua yang sudah masuk kas)
+    const total_masuk = (tagihan.total_lunas || 0) + (tagihan.total_cicilan || 0) + (tagihan.total_verifikasi || 0);
+    
+    const summary = {
+      total_tagihan: tagihan.total_tagihan,
+      total_masuk: total_masuk,
+      total_lunas: tagihan.total_lunas,
+      total_cicilan: tagihan.total_cicilan,
+      total_verifikasi: tagihan.total_verifikasi,
+      total_belum_bayar: tagihan.total_belum_bayar,
+      total_pendaftar: tagihan.total_pendaftar,
+      sisa_tagihan: (tagihan.total_tagihan || 0) - total_masuk,
+      per_wave: perWaveResult || [],
+      per_program: perProgramResult || [],
+      transactions: transactionResult || []
+    };
     
     res.json({ success: true, data: summary });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('SPMB finance summary error:', {
+      message: error.message,
+      code: error.code,
+      errno: error.errno,
+      sqlMessage: error.sqlMessage,
+      sqlState: error.sqlState,
+      stack: error.stack
+    });
+    res.status(500).json({ success: false, message: 'Terjadi kesalahan internal: ' + error.message });
   }
 });
 
@@ -2322,6 +2372,63 @@ router.get('/admin/spmb/monitoring/export', authenticateSpmbAdmin, requireSpmbDi
     res.json({ success: true, data: rows });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// GET /api/admin/spmb/finance/transactions/export - Export finance transactions
+router.get('/admin/spmb/finance/transactions/export', authenticateSpmbAdmin, requireSpmbDivision(['bendahara', 'ketua']), async (req, res) => {
+  try {
+    const tenantId = getTenant(req);
+    if (!tenantId) return res.status(400).json({ success: false, message: 'tenant_id wajib diisi' });
+    
+    const allowedTenants = getSpmbAdminTenants(req);
+    if (allowedTenants !== null && !allowedTenants.includes(tenantId)) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+    }
+    
+    const format = req.query.format || 'json';
+    
+    const rows = await db.query(`
+      SELECT 
+        t.id, t.transaction_type, t.category, t.amount, t.description, 
+        t.transaction_date, t.created_at, t.application_id,
+        sa.nama as pendaftar_nama, w.wave_name
+      FROM spmb_transactions t
+      LEFT JOIN spmb_student_applications sa ON t.application_id = sa.id
+      LEFT JOIN spmb_waves w ON sa.wave_id = w.id
+      WHERE t.tenant_id = ? AND t.transaction_type = 'income' AND t.category = 'pendaftaran'
+      ORDER BY t.created_at DESC
+    `, [tenantId]);
+    
+    if (format === 'csv') {
+      const headers = ['ID', 'Tanggal Transaksi', 'Pendaftar', 'Gelombang', 'Jumlah', 'Kategori', 'Deskripsi', 'Dibuat Pada'];
+      const csvRows = rows.map(r => [
+        r.id,
+        r.transaction_date,
+        r.pendaftar_nama || '',
+        r.wave_name || '',
+        r.amount,
+        r.category || 'pendaftaran',
+        r.description || '',
+        r.created_at
+      ]);
+      const csv = [headers.join(','), ...csvRows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="spmb-transactions-${tenantId}-${new Date().toISOString().split('T')[0]}.csv"`);
+      return res.send('\uFEFF' + csv); // BOM for Excel UTF-8 support
+    }
+    
+    res.json({ success: true, data: rows });
+  } catch (error) {
+    console.error('SPMB finance transactions export error:', {
+      message: error.message,
+      code: error.code,
+      errno: error.errno,
+      sqlMessage: error.sqlMessage,
+      sqlState: error.sqlState,
+      stack: error.stack
+    });
+    res.status(500).json({ success: false, message: 'Terjadi kesalahan internal: ' + error.message });
   }
 });
 
