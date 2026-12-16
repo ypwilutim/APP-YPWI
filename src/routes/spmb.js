@@ -100,9 +100,9 @@ async function upsertSettings(tenantId, data) {
   const existing = await getSettings(tenantId);
   if (!existing) {
     await db.query(
-      `INSERT INTO spmb_settings (tenant_id, is_open, judul_flyer, keterangan_flyer, no_wa, dokumen_persyaratan, primary_color, accent_color, school_name, school_tagline, logo_url, flyer_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [tenantId, data.is_open ?? 0, data.judul_flyer || null, data.keterangan_flyer || null, data.no_wa || null, data.dokumen_persyaratan || null, data.primary_color || '#066e3a', data.accent_color || '#f59e0b', data.school_name || null, data.school_tagline || null, data.logo_url || null, data.flyer_url || null]
+      `INSERT INTO spmb_settings (tenant_id, is_open, judul_flyer, keterangan_flyer, no_wa, rekening_sekolah, dokumen_persyaratan, primary_color, accent_color, school_name, school_tagline, logo_url, flyer_url, logo_file_id, flyer_file_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [tenantId, data.is_open ?? 0, data.judul_flyer || null, data.keterangan_flyer || null, data.no_wa || null, data.dokumen_persyaratan || null, data.primary_color || '#066e3a', data.accent_color || '#f59e0b', data.school_name || null, data.school_tagline || null, data.logo_url || null, data.flyer_url || null, null, null]
     );
   } else {
     await db.query(
