@@ -463,6 +463,12 @@ router.put('/admin/spmb/landing/:tenantId', authenticateSpmbAdmin, requireSpmbDi
           wave.contact_person ? String(wave.contact_person) : null,
           waveActive
         ];
+        // Pastikan selalu 13 elemen
+        if (fields.length !== 13) {
+          console.error('[SPMB] fields length mismatch:', fields.length, fields);
+          while (fields.length < 13) fields.push(null);
+          if (fields.length > 13) fields.length = 13;
+        }
         const numId = parseInt(wave.id, 10);
         if (!Number.isNaN(numId) && existingWaveIds.has(numId)) {
           await db.query('UPDATE spmb_waves SET wave_number = ?, wave_name = ?, tahun_ajaran = ?, tahun_ajaran_id = ?, registration_start = ?, registration_end = ?, max_participants = ?, biaya_pendaftaran = ?, rincian_biaya = ?, persyaratan = ?, jadwal_kegiatan = ?, contact_person = ?, is_active = ? WHERE id = ? AND tenant_id = ?', [...fields, numId, tenantId]);
