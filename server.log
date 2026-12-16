@@ -1,7 +1,7 @@
-◇ injected env (55) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+◇ injected env (55) from .env // tip: ⌘ override existing { override: true }
 Loading environment variables...
 EMAIL_HOST: LOADED
-◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
 🔧 Environment Configuration:
    JWT_SECRET: ✅ LOADED
    DB_HOST: ✅ LOADED
@@ -14,7 +14,7 @@ Font found: bold /run/media/akbar-irwansya/Home/APP-YPWI/APP-YPWI/src/fonts/Noto
 Font found: italics /run/media/akbar-irwansya/Home/APP-YPWI/APP-YPWI/src/fonts/NotoSerif-Italic.ttf
 Font found: bolditalics /run/media/akbar-irwansya/Home/APP-YPWI/APP-YPWI/src/fonts/NotoSerif-BoldItalic.ttf
 [WAHA] WhatsApp initialization skipped (disabled for stability)
-[PAYMENTS_MODULE] payments.js module loaded at 2026-12-02T09:44:16.438Z
+[PAYMENTS_MODULE] payments.js module loaded at 2026-12-15T04:31:31.814Z
 Starting server...
 Initializing database connection...
 Pool created, getting connection...
@@ -31,13 +31,13 @@ Database initialized, starting server
 [MIGRATION] Skipping already executed: 20261112_teacher_penugasan.sql
 [MIGRATION] Skipping already executed: 20261113_sk_bulk_progress.sql
 [MIGRATION] Executing: 20261113_sk_guru_missing_columns.sql
+[MIDTRANS] schema ensured
 [MIGRATION] Failed: 20261113_sk_guru_missing_columns.sql You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'IF NOT EXISTS `jabatan` VARCHAR(100) DEFAULT NULL AFTER `bm`;
 ALTER TABLE `sk_gu' at line 4
 [MIGRATION] Skipping already executed: 2026_add_midtrans.sql
 [MIGRATION] Skipping already executed: 2026_add_missing_columns.sql
 [MIGRATION] Skipping already executed: 2026_alter_whatsapp_messages.sql
 [MIGRATION] Executing: 2026_kafalah_level_and_override_note.sql
-[MIDTRANS] schema ensured
 [MIGRATION] Failed: 2026_kafalah_level_and_override_note.sql You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'DELIMITER $$
 CREATE PROCEDURE _add_col_if_missing(
   IN p_table VARCHAR(64),
@@ -50,6 +50,8 @@ CREATE PROCEDURE _add_col_if_missing(
 [MIGRATION] Skipping already executed: 2026_payment_gateways.sql
 [MIGRATION] Skipping already executed: 2026_salary_settings_spmb.sql
 [MIGRATION] Skipping already executed: 2026_sdm_tables.sql
+[MIGRATION] Skipping already executed: 2026_spmb_divisions.sql
+[MIGRATION] Skipping already executed: 2026_spmb_student_applications.sql
 [MIGRATION] Skipping already executed: 2026_spmb_tables.sql
 [MIGRATION] Skipping already executed: 2026_whatsapp_inbound.sql
 [MIGRATION] Skipping already executed: add_tahun_ajaran.sql

@@ -101,7 +101,7 @@ async function upsertSettings(tenantId, data) {
   if (!existing) {
     await db.query(
       `INSERT INTO spmb_settings (tenant_id, is_open, judul_flyer, keterangan_flyer, no_wa, rekening_sekolah, dokumen_persyaratan, primary_color, accent_color, school_name, school_tagline, logo_url, flyer_url, logo_file_id, flyer_file_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [tenantId, data.is_open ?? 0, data.judul_flyer || null, data.keterangan_flyer || null, data.no_wa || null, data.dokumen_persyaratan || null, data.primary_color || '#066e3a', data.accent_color || '#f59e0b', data.school_name || null, data.school_tagline || null, data.logo_url || null, data.flyer_url || null, null, null]
     );
   } else {
@@ -475,7 +475,7 @@ router.put('/admin/spmb/landing/:tenantId', authenticateSpmbAdmin, requireSpmbDi
           waveIdMap[String(wave.id)] = numId;
           submittedWaveIds.add(numId);
         } else {
-          const r = await db.query('INSERT INTO spmb_waves (tenant_id, wave_number, wave_name, tahun_ajaran, tahun_ajaran_id, registration_start, registration_end, max_participants, biaya_pendaftaran, rincian_biaya, persyaratan, jadwal_kegiatan, contact_person, is_active, registration_fee) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [tenantId, ...fields, 0]);
+          const r = await db.query('INSERT INTO spmb_waves (tenant_id, wave_number, wave_name, tahun_ajaran, tahun_ajaran_id, registration_start, registration_end, max_participants, biaya_pendaftaran, rincian_biaya, persyaratan, jadwal_kegiatan, contact_person, is_active, registration_fee) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [tenantId, ...fields, 0]);
           if (wave.id !== undefined && wave.id !== null) waveIdMap[String(wave.id)] = r.insertId;
         }
       }
