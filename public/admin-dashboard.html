@@ -28,7 +28,7 @@
     .nav-active {
       background-color: #3b82f6;
       color: white;
-      cursor-pointer;
+      cursor: pointer;
     }
 
     .hidden {
@@ -1151,50 +1151,278 @@
         </div>
       </div>
 
-      <!-- SPMB Tab -->
+      <!-- SPMB Tab - Central Monitoring Dashboard (Yayasan Level) -->
       <div id="spmbTab" class="tab-content hidden">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-4">
-          <h3 class="text-lg font-semibold text-gray-900 mb-4">
-            <i class="fas fa-file-alt text-indigo-600 mr-2"></i>SPMB - Penerimaan Siswa Baru (Admin Pusat)
-          </h3>
-          <p class="text-sm text-gray-500 mb-4">Admin pusat dapat melihat dan mengatur SPMB untuk semua sekolah.</p>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-              <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Pemasukan SPMB</p>
-              <p class="text-2xl font-bold text-emerald-600 mt-1" id="spmbTotalIncome">Rp 0</p>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-              <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Pengeluaran SPMB</p>
-              <p class="text-2xl font-bold text-red-600 mt-1" id="spmbTotalExpense">Rp 0</p>
-            </div>
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-              <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Saldo SPMB</p>
-              <p class="text-2xl font-bold text-blue-600 mt-1" id="spmbBalance">Rp 0</p>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead class="bg-gray-50 border-b border-gray-100">
-                <tr>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">#</th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Tanggal</th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Sekolah</th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Jenis</th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Kategori</th>
-                  <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600">Nominal</th>
-                  <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Keterangan</th>
-                </tr>
-              </thead>
-              <tbody id="spmbTransactionsTable" class="divide-y divide-gray-100">
-                <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">Klik Refresh untuk memuat data</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="mt-4">
-            <button onclick="loadSpmbTransactions()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-300">
-              <i class="fas fa-sync-alt mr-1"></i>Refresh
+        <!-- Sub-tab Navigation -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-4">
+          <nav class="flex border-b border-gray-100 overflow-x-auto" role="tablist">
+            <button class="spmb-subtab-btn active px-6 py-4 text-sm font-medium text-indigo-600 border-b-2 border-indigo-600 whitespace-nowrap" data-subtab="overview" role="tab" aria-selected="true">
+              <i class="fas fa-chart-line mr-2"></i>Ringkasan (Semua Sekolah)
             </button>
+            <button class="spmb-subtab-btn px-6 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300 whitespace-nowrap" data-subtab="students" role="tab" aria-selected="false">
+              <i class="fas fa-user-graduate mr-2"></i>Semua Pendaftar Siswa
+            </button>
+            <button class="spmb-subtab-btn px-6 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300 whitespace-nowrap" data-subtab="committees" role="tab" aria-selected="false">
+              <i class="fas fa-users mr-2"></i>Semua Panitia
+            </button>
+            <button class="spmb-subtab-btn px-6 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300 whitespace-nowrap" data-subtab="finance" role="tab" aria-selected="false">
+              <i class="fas fa-coins mr-2"></i>Keuangan Konsolidasi
+            </button>
+            <button class="spmb-subtab-btn px-6 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300 whitespace-nowrap" data-subtab="landing-status" role="tab" aria-selected="false">
+              <i class="fas fa-eye mr-2"></i>Status Landing Page
+            </button>
+          </nav>
+        </div>
+
+        <!-- Sub-tab: Ringkasan Overview -->
+        <div id="spmbSubtabOverview" class="spmb-subtab-content">
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+              <i class="fas fa-chart-line text-indigo-600 mr-2"></i>Ringkasan SPMB Seluruh Yayasan
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Sekolah Aktif SPMB</p>
+                <p class="text-2xl font-bold text-indigo-600 mt-1" id="spmbTotalSchools">0</p>
+              </div>
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Pendaftar Siswa</p>
+                <p class="text-2xl font-bold text-blue-600 mt-1" id="spmbTotalStudents">0</p>
+              </div>
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Panitia Aktif</p>
+                <p class="text-2xl font-bold text-emerald-600 mt-1" id="spmbTotalCommittees">0</p>
+              </div>
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Sekolah Buka Pendaftaran</p>
+                <p class="text-2xl font-bold text-amber-600 mt-1" id="spmbOpenSchools">0</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Status Pendaftar per Sekolah -->
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <h4 class="font-medium text-gray-900 mb-4">Status Pendaftar per Sekolah</h4>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm" role="grid">
+                    <thead class="bg-gray-50 border-b border-gray-100">
+                      <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Sekolah</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 w-24">Pending</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 w-24">Verified</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 w-24">Accepted</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 w-24">Enrolled</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 w-24">Rejected</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 w-28">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody id="spmbSchoolStatsTable" class="divide-y divide-gray-100">
+                      <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">Memuat...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Status Landing Page per Sekolah -->
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <h4 class="font-medium text-gray-900 mb-4">Status Landing Page per Sekolah</h4>
+                <div class="space-y-3 max-h-96 overflow-y-auto" id="spmbLandingStatusList">
+                  <div class="text-center py-8 text-gray-500">Memuat...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab: Semua Pendaftar Siswa -->
+        <div id="spmbSubtabStudents" class="spmb-subtab-content hidden">
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+              <div>
+                <h3 class="text-lg font-semibold text-gray-900">Semua Pendaftar Siswa SPMB (Cross-School)</h3>
+                <p class="text-sm text-gray-500">Monitoring pendaftar dari semua sekolah</p>
+              </div>
+              <div class="flex flex-wrap gap-3">
+                <select id="spmbOverviewStudentTenant" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent min-w-[200px]">
+                  <option value="">-- Semua Sekolah --</option>
+                </select>
+                <select id="spmbOverviewStudentStatus" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                  <option value="">Semua Status</option>
+                  <option value="pending">Pending</option>
+                  <option value="verified">Verified</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="enrolled">Enrolled</option>
+                </select>
+                <button onclick="loadSpmbOverviewStudents()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 flex items-center gap-2">
+                  <i class="fas fa-sync-alt"></i> Muat Data
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm" role="grid">
+                <thead class="bg-gray-50 border-b border-gray-100">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-12">ID</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Sekolah</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Nama Siswa</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-28">NISN</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Program</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-28">Gelombang</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-24">Status</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-24">Bayar</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-36">Tgl Daftar</th>
+                  </tr>
+                </thead>
+                <tbody id="spmbOverviewStudentsTable" class="divide-y divide-gray-100">
+                  <tr><td colspan="9" class="px-4 py-8 text-center text-gray-500">Pilih filter dan klik "Muat Data"</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab: Semua Panitia -->
+        <div id="spmbSubtabCommittees" class="spmb-subtab-content hidden">
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+              <div>
+                <h3 class="text-lg font-semibold text-gray-900">Semua Panitia SPMB (Cross-School)</h3>
+                <p class="text-sm text-gray-500">Monitoring panitia dari semua sekolah</p>
+              </div>
+              <div class="flex flex-wrap gap-3">
+                <select id="spmbOverviewCommitteeTenant" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent min-w-[200px]">
+                  <option value="">-- Semua Sekolah --</option>
+                </select>
+                <select id="spmbOverviewCommitteeStatus" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                  <option value="">Semua Status</option>
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+                <button onclick="loadSpmbOverviewCommittees()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 flex items-center gap-2">
+                  <i class="fas fa-sync-alt"></i> Muat Data
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm" role="grid">
+                <thead class="bg-gray-50 border-b border-gray-100">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-12">ID</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Sekolah</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Nama</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Jabatan</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Email</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-24">No WA</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-24">Status</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-36">Tgl Daftar</th>
+                  </tr>
+                </thead>
+                <tbody id="spmbOverviewCommitteesTable" class="divide-y divide-gray-100">
+                  <tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">Pilih filter dan klik "Muat Data"</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab: Keuangan Konsolidasi -->
+        <div id="spmbSubtabFinance" class="spmb-subtab-content hidden">
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+              <div>
+                <h3 class="text-lg font-semibold text-gray-900">Keuangan SPMB Konsolidasi (Yayasan)</h3>
+                <p class="text-sm text-gray-500">Ringkasan pemasukan, pengeluaran, dan transaksi semua sekolah</p>
+              </div>
+              <div class="flex gap-3">
+                <select id="spmbFinanceOverviewTenant" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent min-w-[200px]">
+                  <option value="">-- Semua Sekolah --</option>
+                </select>
+                <input type="date" id="spmbFinanceDateFrom" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                <input type="date" id="spmbFinanceDateTo" class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                <button onclick="loadSpmbFinanceOverview()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 flex items-center gap-2">
+                  <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Pemasukan</p>
+                <p class="text-2xl font-bold text-emerald-600 mt-1" id="spmbFinanceTotalIncome">Rp 0</p>
+              </div>
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Pengeluaran</p>
+                <p class="text-2xl font-bold text-red-600 mt-1" id="spmbFinanceTotalExpense">Rp 0</p>
+              </div>
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Saldo Keseluruhan</p>
+                <p class="text-2xl font-bold text-blue-600 mt-1" id="spmbFinanceTotalBalance">Rp 0</p>
+              </div>
+              <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Jumlah Transaksi</p>
+                <p class="text-2xl font-bold text-indigo-600 mt-1" id="spmbFinanceTotalCount">0</p>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm" role="grid">
+                <thead class="bg-gray-50 border-b border-gray-100">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-12">#</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Tanggal</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Sekolah</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-24">Jenis</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Kategori</th>
+                    <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 w-32">Nominal</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Keterangan</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-32">Dicatat Oleh</th>
+                  </tr>
+                </thead>
+                <tbody id="spmbFinanceOverviewTable" class="divide-y divide-gray-100">
+                  <tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">Klik Refresh untuk memuat data</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab: Status Landing Page (View Only) -->
+        <div id="spmbSubtabLandingStatus" class="spmb-subtab-content hidden">
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+              <div>
+                <h3 class="text-lg font-semibold text-gray-900">Status Landing Page SPMB per Sekolah</h3>
+                <p class="text-sm text-gray-500">View-only: Monitoring status konfigurasi landing page tiap sekolah. Kelola di School Admin.</p>
+              </div>
+              <button onclick="loadSpmbLandingStatus()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 flex items-center gap-2">
+                <i class="fas fa-sync-alt"></i> Refresh
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm" role="grid">
+                <thead class="bg-gray-50 border-b border-gray-100">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-12">#</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Sekolah</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Status Pendaftaran</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Program</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Gelombang</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">FAQ</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Statistik</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600">Logo/Flyer</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-48">Link Publik</th>
+                  </tr>
+                </thead>
+                <tbody id="spmbLandingStatusTable" class="divide-y divide-gray-100">
+                  <tr><td colspan="9" class="px-4 py-8 text-center text-gray-500">Klik Refresh untuk memuat data</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -3707,7 +3935,8 @@
         if (typeof loadPayroll === 'function') loadPayroll();
       }
       if (tabName === 'spmb') {
-        loadSpmbTransactions();
+        // Reset to first sub-tab and load tenants
+        switchSpmbSubtab('landing');
       }
       if (tabName === 'akun-guru') {
         if (typeof loadAkunGuru === 'function') loadAkunGuru();
@@ -3741,6 +3970,240 @@
         if (!data.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">Tidak ada data transaksi</td></tr>'; return; }
         tbody.innerHTML = data.map((d, i) => '<tr><td>' + (i + 1) + '</td><td>' + d.transaction_date + '</td><td>' + d.tenant_id + '</td><td>' + (d.transaction_type === 'income' ? 'Pemasukan' : 'Pengeluaran') + '</td><td>' + d.category + '</td><td class="text-right ' + (d.transaction_type === 'income' ? 'text-emerald-600' : 'text-red-600') + '">' + 'Rp ' + (d.amount || 0).toLocaleString('id-ID') + '</td><td>' + (d.description || '-') + '</td></tr>').join('');
       } catch (e) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-red-500">Error: ' + e.message + '</td></tr>'; }
+    }
+
+    // ==================== SPMB CENTRAL MONITORING DASHBOARD (YAYASAN LEVEL) ====================
+    let spmbCurrentTenant = '';
+
+    // --- Sub-tab Navigation ---
+    document.addEventListener('DOMContentLoaded', function () {
+      // SPMB Sub-tabs
+      document.querySelectorAll('.spmb-subtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchSpmbSubtab(btn.dataset.subtab));
+      });
+      // Tenant change listeners
+      document.getElementById('spmbOverviewStudentTenant')?.addEventListener('change', e => { spmbCurrentTenant = e.target.value; });
+      document.getElementById('spmbOverviewCommitteeTenant')?.addEventListener('change', e => { spmbCurrentTenant = e.target.value; });
+      document.getElementById('spmbFinanceOverviewTenant')?.addEventListener('change', e => { spmbCurrentTenant = e.target.value; });
+    });
+
+    function switchSpmbSubtab(subtab) {
+      document.querySelectorAll('.spmb-subtab-btn').forEach(b => {
+        b.classList.remove('active', 'text-indigo-600', 'border-indigo-600');
+        b.classList.add('text-gray-500', 'border-transparent');
+      });
+      document.querySelectorAll('.spmb-subtab-content').forEach(c => c.classList.add('hidden'));
+      const btn = document.querySelector('.spmb-subtab-btn[data-subtab="' + subtab + '"]');
+      const content = document.getElementById('spmbSubtab' + subtab.charAt(0).toUpperCase() + subtab.slice(1));
+      if (btn) { btn.classList.add('active', 'text-indigo-600', 'border-indigo-600'); btn.classList.remove('text-gray-500', 'border-transparent'); }
+      if (content) content.classList.remove('hidden');
+      // Load data on first visit
+      if (subtab === 'overview') { loadSpmbOverview(); loadSpmbSchoolStats(); loadSpmbLandingStatus(); }
+      if (subtab === 'students') { loadSpmbTenants('spmbOverviewStudentTenant', true); }
+      if (subtab === 'committees') { loadSpmbTenants('spmbOverviewCommitteeTenant', true); }
+      if (subtab === 'finance') { loadSpmbTenants('spmbFinanceOverviewTenant', true); loadSpmbFinanceOverview(); }
+      if (subtab === 'landing-status') { loadSpmbTenants('spmbFinanceOverviewTenant', true); loadSpmbLandingStatus(); }
+    }
+
+    async function loadSpmbTenants(selectId, includeAll = false) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      const currentVal = select.value;
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/admin/tenants', { headers: token ? { 'Authorization': 'Bearer ' + token } : {} });
+        const json = await res.json();
+        if (!json.success) return;
+        const tenants = json.data || [];
+        select.innerHTML = (includeAll ? '<option value="">-- Semua Sekolah --</option>' : '<option value="">-- Pilih Sekolah --</option>') +
+          tenants.map(t => '<option value="' + t.tenant_id + '">' + (t.nama_sekolah || t.tenant_id) + '</option>').join('');
+        if (currentVal) select.value = currentVal;
+      } catch (e) { console.error('Load tenants error:', e); }
+    }
+
+    // --- Overview / Ringkasan ---
+    async function loadSpmbOverview() {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/admin/spmb/summary-all', { headers: token ? { 'Authorization': 'Bearer ' + token } : {} });
+        const json = await res.json();
+        if (!json.success) return;
+        const data = json.data || [];
+        let totalSchools = 0, totalStudents = 0, totalCommittees = 0, openSchools = 0;
+        data.forEach(s => {
+          totalSchools++;
+          totalStudents += s.total_pendaftar || 0;
+          totalCommittees += s.aktif || 0;
+          if (s.is_open) openSchools++;
+        });
+        document.getElementById('spmbTotalSchools').textContent = totalSchools;
+        document.getElementById('spmbTotalStudents').textContent = totalStudents;
+        document.getElementById('spmbTotalCommittees').textContent = totalCommittees;
+        document.getElementById('spmbOpenSchools').textContent = openSchools;
+      } catch (e) { console.error('Load overview error:', e); }
+    }
+
+    async function loadSpmbSchoolStats() {
+      const tbody = document.getElementById('spmbSchoolStatsTable');
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">Memuat...</td></tr>';
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/admin/spmb/students-stats-all', { headers: token ? { 'Authorization': 'Bearer ' + token } : {} });
+        const json = await res.json();
+        if (!json.success) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-red-500">Gagal memuat</td></tr>'; return; }
+        const rows = json.data || [];
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-gray-500">Tidak ada data</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r => {
+          const total = (r.pending||0)+(r.verified||0)+(r.accepted||0)+(r.enrolled||0)+(r.rejected||0);
+          return '<tr class="border-t hover:bg-gray-50">' +
+            '<td class="px-4 py-3 font-medium">' + (r.nama_sekolah || r.tenant_id) + '</td>' +
+            '<td class="px-4 py-3 text-right text-yellow-600">' + (r.pending||0) + '</td>' +
+            '<td class="px-4 py-3 text-right text-blue-600">' + (r.verified||0) + '</td>' +
+            '<td class="px-4 py-3 text-right text-indigo-600">' + (r.accepted||0) + '</td>' +
+            '<td class="px-4 py-3 text-right text-green-600">' + (r.enrolled||0) + '</td>' +
+            '<td class="px-4 py-3 text-right text-red-600">' + (r.rejected||0) + '</td>' +
+            '<td class="px-4 py-3 text-right font-bold">' + total + '</td>' +
+          '</tr>';
+        }).join('');
+      } catch (e) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-red-500">Error: ' + e.message + '</td></tr>'; }
+    }
+
+    async function loadSpmbLandingStatus() {
+      const list = document.getElementById('spmbLandingStatusList');
+      list.innerHTML = '<div class="text-center py-4">Memuat...</div>';
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/admin/spmb/landing-status-all', { headers: token ? { 'Authorization': 'Bearer ' + token } : {} });
+        const json = await res.json();
+        if (!json.success) { list.innerHTML = '<div class="text-center py-4 text-red-500">Gagal memuat</div>'; return; }
+        const rows = json.data || [];
+        if (!rows.length) { list.innerHTML = '<div class="text-center py-4 text-gray-500">Tidak ada data</div>'; return; }
+        list.innerHTML = rows.map(r => {
+          const hasLogo = r.logo_url ? '<span class="text-emerald-600"><i class="fas fa-check"></i></span>' : '<span class="text-gray-400"><i class="fas fa-times"></i></span>';
+          const hasFlyer = r.flyer_url ? '<span class="text-emerald-600"><i class="fas fa-check"></i></span>' : '<span class="text-gray-400"><i class="fas fa-times"></i></span>';
+          const isOpen = r.is_open ? '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-xs rounded-full">Dibuka</span>' : '<span class="px-2 py-0.5 bg-red-100 text-red-800 text-xs rounded-full">Ditutup</span>';
+          return '<div class="p-3 border border-gray-100 rounded-lg">' +
+            '<div class="flex justify-between items-center mb-1"><span class="font-medium text-gray-900">' + (r.nama_sekolah || r.tenant_id) + '</span>' + isOpen + '</div>' +
+            '<div class="text-xs text-gray-500 flex gap-4">' +
+              '<span>Program: <b>' + (r.programs_count || 0) + '</b></span>' +
+              '<span>Gelombang: <b>' + (r.waves_count || 0) + '</b></span>' +
+              '<span>FAQ: <b>' + (r.faqs_count || 0) + '</b></span>' +
+              '<span>Statistik: <b>' + (r.stats_count || 0) + '</b></span>' +
+              '<span>Logo: ' + hasLogo + '</span>' +
+              '<span>Flyer: ' + hasFlyer + '</span>' +
+            '</div>' +
+            '<div class="mt-2"><a href="/SPMB/spmb-public.html?tenant=' + encodeURIComponent(r.tenant_id) + '" target="_blank" class="text-indigo-600 hover:underline text-xs">Lihat Halaman Publik</a></div>' +
+          '</div>';
+        }).join('');
+      } catch (e) { list.innerHTML = '<div class="text-center py-4 text-red-500">Error: ' + e.message + '</div>'; }
+    }
+
+    // --- Semua Pendaftar Siswa ---
+    async function loadSpmbOverviewStudents() {
+      const tenant = document.getElementById('spmbOverviewStudentTenant').value;
+      const status = document.getElementById('spmbOverviewStudentStatus').value;
+      const tbody = document.getElementById('spmbOverviewStudentsTable');
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8"><div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div><p class="mt-2 text-gray-500">Memuat...</p></td></tr>';
+      try {
+        const token = localStorage.getItem('token');
+        let url = '/api/admin/spmb/students-all';
+        const params = [];
+        if (tenant) params.push('tenant_id=' + encodeURIComponent(tenant));
+        if (status) params.push('status=' + encodeURIComponent(status));
+        if (params.length) url += '?' + params.join('&');
+        const res = await fetch(url, { headers: token ? { 'Authorization': 'Bearer ' + token } : {} });
+        const json = await res.json();
+        if (!json.success) { tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-red-500">' + (json.message || 'Error') + '</td></tr>'; return; }
+        const rows = json.data || [];
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-gray-500">Tidak ada data</td></tr>'; return; }
+        tbody.innerHTML = rows.map(a => {
+          const statusClass = { pending: 'bg-yellow-100 text-yellow-800', verified: 'bg-blue-100 text-blue-800', accepted: 'bg-indigo-100 text-indigo-800', rejected: 'bg-red-100 text-red-800', enrolled: 'bg-green-100 text-green-800' }[a.status] || 'bg-gray-100 text-gray-800';
+          const payClass = { unpaid: 'bg-red-100 text-red-800', paid: 'bg-green-100 text-green-800', partial: 'bg-amber-100 text-amber-800' }[a.payment_status] || 'bg-gray-100 text-gray-800';
+          return '<tr class="border-t hover:bg-gray-50">' +
+            '<td class="px-4 py-3">' + a.id + '</td>' +
+            '<td class="px-4 py-3">' + (a.nama_sekolah || a.tenant_id) + '</td>' +
+            '<td class="px-4 py-3 font-medium">' + a.nama + '</td>' +
+            '<td class="px-4 py-3 text-sm">' + (a.nisn || '-') + '</td>' +
+            '<td class="px-4 py-3 text-sm">' + (a.program_name || '-') + '</td>' +
+            '<td class="px-4 py-3 text-sm">' + (a.wave_name || '-') + '</td>' +
+            '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ' + statusClass + '">' + a.status + '</span></td>' +
+            '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ' + payClass + '">' + (a.payment_status || '-') + '</span></td>' +
+            '<td class="px-4 py-3 text-sm">' + (a.created_at ? new Date(a.created_at).toLocaleDateString('id-ID') : '-') + '</td>' +
+          '</tr>';
+        }).join('');
+      } catch (e) { tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-red-500">Error: ' + e.message + '</td></tr>'; }
+    }
+
+    // --- Semua Panitia ---
+    async function loadSpmbOverviewCommittees() {
+      const tenant = document.getElementById('spmbOverviewCommitteeTenant').value;
+      const status = document.getElementById('spmbOverviewCommitteeStatus').value;
+      const tbody = document.getElementById('spmbOverviewCommitteesTable');
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8"><div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div><p class="mt-2 text-gray-500">Memuat...</p></td></tr>';
+      try {
+        const token = localStorage.getItem('token');
+        let url = '/api/admin/spmb/registrations-all';
+        const params = [];
+        if (tenant) params.push('tenant_id=' + encodeURIComponent(tenant));
+        if (status) params.push('status=' + encodeURIComponent(status));
+        if (params.length) url += '?' + params.join('&');
+        const res = await fetch(url, { headers: token ? { 'Authorization': 'Bearer ' + token } : {} });
+        const json = await res.json();
+        if (!json.success) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-red-500">' + (json.message || 'Error') + '</td></tr>'; return; }
+        const rows = json.data || [];
+        if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-500">Tidak ada data</td></tr>'; return; }
+        tbody.innerHTML = rows.map(r => {
+          const statusClass = { pending: 'bg-yellow-100 text-yellow-800', approved: 'bg-green-100 text-green-800', rejected: 'bg-red-100 text-red-800' }[r.status] || 'bg-gray-100 text-gray-800';
+          return '<tr class="border-t hover:bg-gray-50">' +
+            '<td class="px-4 py-3">' + r.id + '</td>' +
+            '<td class="px-4 py-3">' + (r.nama_sekolah || r.tenant_id) + '</td>' +
+            '<td class="px-4 py-3 font-medium">' + r.nama + '</td>' +
+            '<td class="px-4 py-3 text-sm">' + (r.jabatan_di_unit || '-') + '</td>' +
+            '<td class="px-4 py-3 text-sm">' + r.email + '</td>' +
+            '<td class="px-4 py-3 text-sm">' + r.no_wa + '</td>' +
+            '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ' + statusClass + '">' + r.status + '</span></td>' +
+            '<td class="px-4 py-3 text-sm">' + (r.created_at ? new Date(r.created_at).toLocaleDateString('id-ID') : '-') + '</td>' +
+          '</tr>';
+        }).join('');
+      } catch (e) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-red-500">Error: ' + e.message + '</td></tr>'; }
+    }
+
+    // --- Keuangan Konsolidasi ---
+    async function loadSpmbFinanceOverview() {
+      const tenant = document.getElementById('spmbFinanceOverviewTenant').value;
+      const from = document.getElementById('spmbFinanceDateFrom').value;
+      const to = document.getElementById('spmbFinanceDateTo').value;
+      const tbody = document.getElementById('spmbFinanceOverviewTable');
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8"><div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div><p class="mt-2 text-gray-500">Memuat...</p></td></tr>';
+      try {
+        const token = localStorage.getItem('token');
+        let url = '/treasurer/spmb-transactions';
+        const params = [];
+        if (tenant) params.push('tenant_id=' + encodeURIComponent(tenant));
+        if (from) params.push('start_date=' + encodeURIComponent(from));
+        if (to) params.push('end_date=' + encodeURIComponent(to));
+        if (params.length) url += '?' + params.join('&');
+        const res = await fetch(url, { headers: token ? { 'Authorization': 'Bearer ' + token } : {} });
+        const json = await res.json();
+        if (!json.success) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-red-500">' + (json.message || 'Error') + '</td></tr>'; return; }
+        const data = json.data || [];
+        const summary = json.summary || { income: 0, expense: 0, balance: 0 };
+        document.getElementById('spmbFinanceTotalIncome').textContent = 'Rp ' + (summary.income || 0).toLocaleString('id-ID');
+        document.getElementById('spmbFinanceTotalExpense').textContent = 'Rp ' + (summary.expense || 0).toLocaleString('id-ID');
+        document.getElementById('spmbFinanceTotalBalance').textContent = 'Rp ' + (summary.balance || 0).toLocaleString('id-ID');
+        document.getElementById('spmbFinanceTotalCount').textContent = data.length;
+        if (!data.length) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4">Tidak ada data transaksi</td></tr>'; return; }
+        tbody.innerHTML = data.map((d, i) => '<tr>' +
+          '<td class="px-4 py-3">' + (i + 1) + '</td>' +
+          '<td class="px-4 py-3">' + d.transaction_date + '</td>' +
+          '<td class="px-4 py-3">' + d.tenant_id + '</td>' +
+          '<td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ' + (d.transaction_type === 'income' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800') + '">' + (d.transaction_type === 'income' ? 'Pemasukan' : 'Pengeluaran') + '</span></td>' +
+          '<td class="px-4 py-3">' + d.category + '</td>' +
+          '<td class="px-4 py-3 text-right font-medium ' + (d.transaction_type === 'income' ? 'text-emerald-600' : 'text-red-600') + '">Rp ' + (d.amount || 0).toLocaleString('id-ID') + '</td>' +
+          '<td class="px-4 py-3">' + (d.description || '-') + '</td>' +
+          '<td class="px-4 py-3 text-sm">' + (d.created_by_name || d.created_by || '-') + '</td>' +
+        '</tr>').join('');
+      } catch (e) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-red-500">Error: ' + e.message + '</td></tr>'; }
     }
   </script>
 

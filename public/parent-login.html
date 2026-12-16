@@ -96,6 +96,10 @@
   </div>
 </body>
 <script>
+  // Prefill nomor dari tautan halaman selesai pendaftaran SPMB (?phone=...)
+  const prefillPhone = new URLSearchParams(window.location.search).get('phone');
+  if (prefillPhone) document.getElementById('phoneNumber').value = prefillPhone;
+
   document.getElementById('parentLoginForm').addEventListener('submit', async function (e) {
     // 1. Cegah form melakukan reload/submit default ke URL halaman itu sendiri
     e.preventDefault();

@@ -4,75 +4,99 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manajemen Pendaftar SPMB</title>
-  <link rel="stylesheet" href="/SPMB/css/tailwind.css">
-  <link rel="stylesheet" href="/SPMB/css/spmb-theme.css">
+  <link rel="stylesheet" href="/SPMB/css/spmb-design-system.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="spmb-page min-h-screen">
-  <header class="spmb-header">
+  <header class="spmb-header" role="banner">
     <div class="spmb-container spmb-header-inner">
-      <a href="/school-admin.html" class="spmb-logo">
-        <div class="spmb-logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+      <a href="/school-admin.html" class="spmb-logo" aria-label="Kembali ke School Admin">
+        <div class="spmb-logo-icon" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></div>
         <span>SPMB</span>
       </a>
       <div class="spmb-user-menu">
-        <h1 class="text-lg font-semibold text-slate-900">Manajemen Pendaftar Siswa SPMB</h1>
+        <h1 class="spmb-text-lg font-semibold text-slate-900">Manajemen Pendaftar Siswa SPMB</h1>
+        <div class="spmb-division-badges" id="userDivisionsBadge" hidden aria-label="Divisi user"></div>
         <a href="/school-admin.html" class="spmb-btn spmb-btn-ghost spmb-btn-sm">Kembali</a>
       </div>
     </div>
   </header>
 
   <main class="spmb-container spmb-py-8">
-    <div class="spmb-card spmb-p-6 spmb-mb-6">
-      <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-mb-4">
-        <input id="tenantFilter" placeholder="Tenant ID" class="spmb-input spmb-flex-1 spmb-min-w-[200px]" value="">
-        <select id="statusFilter" class="spmb-select spmb-min-w-[180px]">
-          <option value="">Semua Status</option>
-          <option value="pending">Pending</option>
-          <option value="verified">Verified</option>
-          <option value="accepted">Accepted</option>
-          <option value="rejected">Rejected</option>
-          <option value="enrolled">Enrolled</option>
-        </select>
-        <button onclick="load()" class="spmb-btn spmb-btn-primary spmb-btn-lg" aria-label="Muat Data Pendaftar">
-          <i class="fa-solid fa-refresh"></i> Muat Data
-        </button>
+    <!-- Filter Card -->
+    <section class="section-card" aria-labelledby="filterTitle">
+      <header class="section-header">
+        <h2 id="filterTitle" class="section-title">Filter Pendaftar</h2>
+      </header>
+      <div class="section-body">
+        <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-mb-4">
+          <span class="spmb-flex spmb-items-center spmb-text-sm spmb-text-muted">Tenant: <strong id="currentTenantName">-</strong></span>
+          <select id="statusFilter" class="spmb-select spmb-min-w-[180px]" aria-label="Filter status">
+            <option value="">Semua Status</option>
+            <option value="pending">Pending</option>
+            <option value="verified">Verified</option>
+            <option value="accepted">Accepted</option>
+            <option value="rejected">Rejected</option>
+            <option value="enrolled">Enrolled</option>
+          </select>
+          <button onclick="loadData()" class="spmb-btn spmb-btn-primary spmb-btn-lg" aria-label="Muat Data Pendaftar">
+            <i class="fa-solid fa-refresh"></i> Muat Data
+          </button>
+        </div>
+        <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-text-sm spmb-text-muted" id="statsContainer" role="status" aria-live="polite" aria-label="Statistik pendaftar">
+          <span class="badge badge-muted">Total: <span id="statsTotal">0</span></span>
+          <span class="badge badge-warning" id="statsPending">Pending: 0</span>
+          <span class="badge badge-info" id="statsVerified">Verified: 0</span>
+          <span class="badge badge-success" id="statsAccepted">Accepted: 0</span>
+          <span class="badge badge-danger" id="statsRejected">Rejected: 0</span>
+          <span class="badge badge-primary" id="statsEnrolled">Enrolled: 0</span>
+        </div>
       </div>
-      <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-text-sm spmb-text-muted">
-        <span id="statsTotal" class="spmb-bg-muted spmb-px-3 spmb-py-1 spmb-rounded-sm">Total: 0</span>
-        <span id="statsPending" class="spmb-badge-pending">Pending: 0</span>
-        <span id="statsVerified" class="spmb-badge-verified">Verified: 0</span>
-        <span id="statsAccepted" class="spmb-badge-accepted">Accepted: 0</span>
-        <span id="statsRejected" class="spmb-badge-rejected">Rejected: 0</span>
-        <span id="statsEnrolled" class="spmb-badge-enrolled">Enrolled: 0</span>
+    </section>
+
+    <!-- Data Table Section -->
+    <section class="section-card" aria-labelledby="tableTitle">
+      <header class="section-header">
+        <h2 id="tableTitle" class="section-title">Daftar Pendaftar SPMB</h2>
+      </header>
+      <div class="section-body compact">
+        <div class="spmb-table-container" role="region" aria-label="Daftar pendaftar SPMB" tabindex="0">
+          <table class="spmb-table" role="grid" aria-label="Daftar Pendaftar SPMB">
+            <thead>
+              <tr role="row">
+                <th class="min-w-[60px]" role="columnheader" scope="col">ID</th>
+                <th role="columnheader" scope="col">Nama</th>
+                <th class="min-w-[100px]" role="columnheader" scope="col">NISN</th>
+                <th class="min-w-[150px]" role="columnheader" scope="col">Program</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Status</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Pembayaran</th>
+                <th class="min-w-[200px]" role="columnheader" scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody" role="rowgroup">
+              <tr role="row">
+                <td colspan="7" class="text-center py-8 text-muted" role="cell">Memeriksa akses...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
+    </section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state" hidden aria-live="polite">
+      <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-inbox"></i></div>
+      <p class="empty-title">Tidak Ada Data</p>
+      <p class="empty-desc">Tidak ada pendaftar yang sesuai dengan filter.</p>
     </div>
 
-           <div class="spmb-card spmb-overflow-x-auto">
-           <table class="spmb-table" role="grid" aria-label="Daftar Pendaftar SPMB">
-             <thead>
-               <tr role="row">
-                 <th class="spmb-w-[60px]" role="columnheader">ID</th>
-                 <th role="columnheader">Nama</th>
-                 <th class="spmb-w-[100px]" role="columnheader">NISN</th>
-                 <th class="spmb-w-[150px]" role="columnheader">Program</th>
-                 <th class="spmb-w-[120px]" role="columnheader">Status</th>
-                 <th class="spmb-w-[120px]" role="columnheader">Pembayaran</th>
-                 <th class="spmb-w-[200px]" role="columnheader">Aksi</th>
-               </tr>
-             </thead>
-             <tbody id="tbody" role="rowgroup">
-               <tr role="row">
-                 <td colspan="7" class="spmb-text-center spmb-py-8 spmb-text-muted" role="cell">Klik "Muat Data" untuk menampilkan daftar pendaftar</td>
-               </tr>
-             </tbody>
-           </table>
-         </div>
-
-    <div id="emptyState" class="spmb-empty spmb-hidden">
-      <i class="fa-solid fa-inbox spmb-empty-icon"></i>
-      <p class="spmb-empty-title">Tidak Ada Data</p>
-      <p class="spmb-text-muted">Tidak ada pendaftar yang sesuai dengan filter.</p>
+    <!-- Access Denied State -->
+    <div id="accessDenied" hidden class="empty-state">
+      <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-user-shield"></i></div>
+      <p class="empty-title">Akses Ditolak</p>
+      <p class="empty-desc">Halaman ini hanya dapat diakses oleh divisi Verifikator dan Ketua.</p>
+      <a href="/SPMB/spmb-dashboard.html" class="spmb-btn spmb-btn-primary" style="margin-top: 1rem;">Kembali ke Dashboard</a>
     </div>
   </main>
 
@@ -83,83 +107,200 @@
   </footer>
 
   <script>
+    // ==================== NORMALISASI DIVISI ====================
+    function normalizeDivisions(input) {
+      if (!input) return [];
+      if (Array.isArray(input)) return input.map(d => String(d).trim().toLowerCase()).filter(d => d && ['ketua','media','bendahara','verifikator'].includes(d));
+      if (typeof input === 'string') return input.split(',').map(d => d.trim().toLowerCase()).filter(d => d && ['ketua','media','bendahara','verifikator'].includes(d));
+      if (typeof input === 'object') return Object.keys(input).map(k => k.trim().toLowerCase()).filter(k => input[k] && ['ketua','media','bendahara','verifikator'].includes(k));
+      return [];
+    }
+
+    // Badge class mapping
+    const statusBadgeClass = {
+      pending: 'warning',
+      verified: 'info',
+      accepted: 'success',
+      rejected: 'danger',
+      enrolled: 'primary'
+    };
+    const statusLabel = {
+      pending: 'Menunggu Verifikasi',
+      verified: 'Terverifikasi',
+      accepted: 'Diterima',
+      rejected: 'Ditolak',
+      enrolled: 'Siswa Aktif'
+    };
+    const paymentBadgeClass = {
+      unpaid: 'danger',
+      partial: 'warning',
+      verified: 'info',
+      paid: 'success'
+    };
+    const paymentLabel = {
+      unpaid: 'Belum Bayar',
+      partial: 'Cicilan (Partial)',
+      verified: 'Verified',
+      paid: 'Lunas'
+    };
+
     const token = localStorage.getItem('token') || localStorage.getItem('spmb_token');
+    let applicantsRows = [];
+    let user = JSON.parse(localStorage.getItem('spmb_user') || '{}');
     const params = new URLSearchParams(window.location.search);
-    if (params.get('tenant')) document.getElementById('tenantFilter').value = params.get('tenant');
+    // Prioritize URL param, fallback to user.tenant_id from localStorage (set after /api/spmb/me)
+    const urlTenant = params.get('tenant');
+    if (urlTenant) {
+      currentTenantId = urlTenant;
+      document.getElementById('currentTenantName').textContent = urlTenant;
+    } else if (user.tenant_id) {
+      currentTenantId = user.tenant_id;
+      document.getElementById('currentTenantName').textContent = user.tenant_id;
+    }
+
+    // Update UI based on division (initial render with potentially stale data)
+    const badge = document.getElementById('userDivisionsBadge');
+    if (user.divisions && user.divisions.length > 0) {
+      const divisions = normalizeDivisions(user.divisions);
+      badge.innerHTML = divisions.map(d => `<span class="spmb-division-badge ${d}" role="listitem">${d.charAt(0).toUpperCase() + d.slice(1)}</span>`).join('');
+      badge.hidden = false;
+    }
+
+    // Access control variables (will be updated after loadUserProfile)
+    // DEFAULT TO ALLOW ACCESS - only deny if 100% sure
+    let hasVerifikatorAccess = true;
+    let hasKetuaAccess = true;
+    let isKetuaOnly = false;
+    let canWrite = true;
 
     async function api(path, opts={}) {
       const res = await fetch(path, { ...opts, headers: { ...(opts.headers||{}), 'Authorization': 'Bearer ' + token } });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ message: 'HTTP ' + res.status }));
+        return { success: false, message: err.message || 'Request failed with status ' + res.status };
+      }
       return res.json();
     }
 
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container') || (() => {
-        const c = document.createElement('div');
-        c.id = 'toast-container';
-        c.className = 'spmb-toast-container';
-        document.body.appendChild(c);
-        return c;
-      })();
-      const toast = document.createElement('div');
-      toast.className = `spmb-toast spmb-toast-${type}`;
-      toast.innerHTML = `<span class="spmb-toast-content"><strong class="spmb-toast-title">${type === 'success' ? 'Berhasil' : type === 'error' ? 'Gagal' : 'Info'}</strong><p class="spmb-toast-message">${message}</p></span><button class="spmb-toast-close" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
-      container.appendChild(toast);
-      setTimeout(() => toast.remove(), 5000);
+
+    async function loadUserProfile() {
+      if (!token) {
+        console.error('[SPMB APPLICANTS] No token available');
+        return false;
+      }
+      try {
+        const meUrl = '/api/spmb/me' + (currentTenantId ? '?tenant_id=' + encodeURIComponent(currentTenantId) : '');
+        const res = await fetch(meUrl, { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        console.log('[SPMB APPLICANTS] /api/spmb/me response:', data);
+        if (data.success && data.data) {
+          const freshData = { ...data.data };
+          freshData.divisions = normalizeDivisions(data.data.divisions);
+          user = { ...user, ...freshData };
+          localStorage.setItem('spmb_user', JSON.stringify(user));
+          console.log('[SPMB APPLICANTS] Updated user divisions:', user.divisions);
+          return true;
+        } else {
+          console.error('[SPMB APPLICANTS] /api/spmb/me failed:', data.message);
+          return false;
+        }
+      } catch (e) {
+        console.error('[SPMB APPLICANTS] Load profile error:', e);
+        return false;
+      }
     }
 
-    async function load() {
-      const tenant = document.getElementById('tenantFilter').value;
+    async function checkAccessAndLoad() {
+      // Wait for user profile to load first (to get fresh divisions)
+      const profileLoaded = await loadUserProfile();
+      if (!profileLoaded) {
+        console.error('[SPMB APPLICANTS] Failed to load user profile');
+        showToast('Gagal memuat profil pengguna', 'error');
+        // DON'T deny access - let the API handle it
+        await loadData();
+        return;
+      }
+      
+      // Check division access with FRESH data (for UI only - show/hide buttons)
+      const divisions = normalizeDivisions(user.divisions);
+      console.log('[SPMB APPLICANTS] Fresh divisions:', divisions);
+      const isAdmin = user.role === 'admin';
+      hasVerifikatorAccess = divisions.includes('verifikator') || isAdmin;
+      hasKetuaAccess = divisions.includes('ketua') || isAdmin;
+      isKetuaOnly = divisions.includes('ketua') && !divisions.includes('verifikator') && !isAdmin;
+      canWrite = hasVerifikatorAccess || isAdmin;
+      console.log('[SPMB APPLICANTS] Access check:', { hasVerifikatorAccess, hasKetuaAccess, isKetuaOnly, canWrite });
+      
+      // Update UI based on FRESH division data
+      const badge = document.getElementById('userDivisionsBadge');
+      if (divisions.length > 0) {
+        badge.innerHTML = divisions.map(d => `<span class="spmb-division-badge ${d}" role="listitem">${d.charAt(0).toUpperCase() + d.slice(1)}</span>`).join('');
+        badge.hidden = false;
+      }
+      
+      // ALWAYS load data - let the backend API handle actual authorization
+      // Frontend check is only for UX (showing/hiding action buttons)
+      console.log('[SPMB APPLICANTS] Loading data (backend will verify access)...');
+      await loadData();
+    }
+    
+    async function loadData() {
+      // Use currentTenantId (set from URL param or user.tenant_id)
+      let tenant = currentTenantId;
+      if (!tenant && user.tenant_id) {
+        tenant = user.tenant_id;
+        currentTenantId = tenant;
+      }
       const status = document.getElementById('statusFilter').value;
-      if (!tenant) { showToast('Masukkan Tenant ID', 'warning'); return; }
-
+      if (!tenant) { showToast('Tenant ID tidak ditemukan', 'warning'); return; }
+      document.getElementById('currentTenantName').textContent = tenant;
+      
       let url = '/api/admin/spmb/students?tenant_id=' + encodeURIComponent(tenant);
       if (status) url += '&status=' + encodeURIComponent(status);
 
       const tbody = document.getElementById('tbody');
       const emptyState = document.getElementById('emptyState');
-      tbody.innerHTML = '<tr><td colspan="7" class="spmb-text-center spmb-py-8"><div class="spmb-skeleton spmb-h-6 spmb-w-1/4 spmb-mx-auto spmb-mb-2"></div><div class="spmb-skeleton spmb-h-4 spmb-w-1/2 spmb-mx-auto"></div></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8"><div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-indigo-600 border-t-transparent mx-auto mb-2"></div><div class="text-sm text-muted">Memuat data...</div></td></tr>';
 
       const data = await api(url);
       if (!data.success) {
-        tbody.innerHTML = '<tr><td colspan="7" class="spmb-text-center spmb-py-4 spmb-text-red-500">' + (data.message||'error') + '</td></tr>';
+        // Show backend error message
+        showToast(data.message || 'Gagal memuat data', 'error');
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-red-500">' + (data.message||'error') + '</td></tr>';
         return;
       }
 
       const rows = data.data || [];
+      applicantsRows = rows;
       if (rows.length === 0) {
         tbody.innerHTML = '';
-        emptyState.classList.remove('spmb-hidden');
+        document.getElementById('emptyState').hidden = false;
       } else {
-        emptyState.classList.add('spmb-hidden');
+        document.getElementById('emptyState').hidden = true;
         tbody.innerHTML = rows.map(a => {
-          const statusClass = {
-            pending: 'spmb-badge-pending',
-            verified: 'spmb-badge-verified',
-            accepted: 'spmb-badge-accepted',
-            rejected: 'spmb-badge-rejected',
-            enrolled: 'spmb-badge-enrolled'
-          }[a.status] || '';
-          
-          const payClass = {
-            unpaid: 'spmb-badge-unpaid',
-            paid: 'spmb-badge-paid'
-          }[a.payment_status] || '';
+          const statusClass = statusBadgeClass[a.status] || 'muted';
+          const payClass = paymentBadgeClass[a.payment_status] || 'muted';
+          const payLabel = paymentLabel[a.payment_status] || a.payment_status;
 
-          let actions = '';
-          if (a.foto_path) actions += `<a href="/${a.foto_path}" target="_blank" class="spmb-btn spmb-btn-ghost spmb-btn-sm spmb-btn-icon" title="Lihat Foto" aria-label="Lihat Foto Panitia"><i class="fa-solid fa-image"></i></a>`;
-          if (a.status === 'pending') actions += `<button onclick="act(${a.id},'verify')" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-emerald-600 hover:bg-emerald-50" title="Verifikasi" aria-label="Verifikasi ${a.nama}">Verifikasi</button>`;
-          if (a.status === 'verified' || a.status === 'pending') actions += `<button onclick="act(${a.id},'accept')" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-indigo-600 hover:bg-indigo-50" title="Terima" aria-label="Terima ${a.nama}">Terima</button>`;
-          if (a.status !== 'rejected' && a.status !== 'enrolled') actions += `<button onclick="act(${a.id},'reject')" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-red-600 hover:bg-red-50" title="Tolak" aria-label="Tolak ${a.nama}">Tolak</button>`;
+          let actions = `<button onclick="event.stopPropagation(); openApplicantDetail(${a.id})" class="spmb-btn spmb-btn-secondary spmb-btn-sm" title="Lihat Detail" aria-label="Lihat detail ${a.nama}">Detail</button>`;
+          
+          if (canWrite) {
+            if (a.status === 'pending') actions += `<button onclick="act(${a.id},'verify')" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-emerald-600 hover:bg-emerald-50" title="Verifikasi" aria-label="Verifikasi ${a.nama}">Verifikasi</button>`;
+            if (a.status === 'verified' || a.status === 'pending') actions += `<button onclick="act(${a.id},'accept')" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-indigo-600 hover:bg-indigo-50" title="Terima" aria-label="Terima ${a.nama}">Terima</button>`;
+            if (a.status !== 'rejected' && a.status !== 'enrolled') actions += `<button onclick="act(${a.id},'reject')" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-red-600 hover:bg-red-50" title="Tolak" aria-label="Tolak ${a.nama}">Tolak</button>`;
+          } else if (isKetuaOnly) {
+            actions += `<span class="text-xs text-muted">Read-only</span>`;
+          }
 
           return `
-            <tr class="border-t">
-              <td class="spmb-px-3 spmb-py-2">${a.id}</td>
-              <td class="spmb-px-3 spmb-py-2 spmb-font-medium">${a.nama}</td>
-              <td class="spmb-px-3 spmb-py-2 spmb-text-sm">${a.nisn || '-'}</td>
-              <td class="spmb-px-3 spmb-py-2 spmb-text-sm">${a.program_name || '-'}</td>
-              <td class="spmb-px-3 spmb-py-2"><span class="spmb-badge ${statusClass}">${a.status}</span></td>
-              <td class="spmb-px-3 spmb-py-2"><span class="spmb-badge ${payClass}">${a.payment_status}</span></td>
-              <td class="spmb-px-3 spmb-py-2 spmb-flex spmb-items-center spmb-gap-1">${actions}</td>
+            <tr role="row" style="cursor:pointer;" title="Klik untuk melihat detail" onclick="openApplicantDetail(${a.id})">
+              <td class="px-3 py-2">${a.id}</td>
+              <td class="px-3 py-2 font-medium"><div class="flex spmb-items-center gap-2">${a.foto_path ? `<img src="${fileUrl(a.foto_path)}" alt="Foto ${a.nama || ''}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);flex-shrink:0;">` : `<span class="spmb-user-avatar" style="width:36px;height:36px;font-size:13px;flex-shrink:0;">${(a.nama || '?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?'}</span>`}<span>${a.nama}</span></div></td>
+              <td class="px-3 py-2 text-sm">${a.nisn || '-'}</td>
+              <td class="px-3 py-2 text-sm">${a.program_name || '-'}</td>
+              <td class="px-3 py-2"><span class="badge badge-${statusClass}">${statusLabel[a.status] || a.status}</span></td>
+              <td class="px-3 py-2"><span class="badge badge-${payClass}">${payLabel}</span></td>
+              <td class="px-3 py-2"><div class="flex items-center gap-1" onclick="event.stopPropagation()">${actions}</div></td>
             </tr>
           `;
         }).join('');
@@ -176,14 +317,114 @@
       }
     }
 
+    function fileUrl(p) {
+      if (!p) return '';
+      const idx = p.indexOf('public/');
+      const rel = idx >= 0 ? p.slice(idx + 7) : p.replace(/^\/+/, '');
+      return '/' + rel;
+    }
+
+    function detailField(label, value) {
+      return `<div><p class="text-xs font-semibold text-muted" style="text-transform:uppercase;letter-spacing:.04em;">${label}</p><p class="font-medium" style="margin-top:2px;">${value !== undefined && value !== null && value !== '' ? value : '-'}</p></div>`;
+    }
+
+    function docItem(label, path, icon) {
+      if (!path) {
+        return `<div class="spmb-card spmb-p-6" style="text-align:center;"><div class="text-2xl text-muted mb-2"><i class="fa-solid ${icon}"></i></div><p class="text-sm font-medium">${label}</p><p class="text-xs text-muted">Tidak ada</p></div>`;
+      }
+      const url = fileUrl(path);
+      const isImage = /\.(jpe?g|png|gif|webp)(\?.*)?$/i.test(path);
+      const preview = isImage
+        ? `<img src="${url}" alt="${label}" class="w-full object-cover rounded-lg mb-2" style="height:120px;border:1px solid var(--spmb-border);">`
+        : `<div class="text-3xl text-indigo-600 mb-2"><i class="fa-solid ${icon}"></i></div>`;
+      return `<div class="spmb-card spmb-p-6" style="text-align:center;">${preview}<p class="text-sm font-medium mb-2">${label}</p><a href="${url}" target="_blank" class="spmb-btn spmb-btn-secondary spmb-btn-sm"><i class="fa-solid fa-eye"></i> Lihat</a></div>`;
+    }
+
+    function openApplicantDetail(id) {
+      const a = applicantsRows.find(r => r.id === id);
+      if (!a) return;
+      const statusClass = statusBadgeClass[a.status] || 'muted';
+      const payClass = paymentBadgeClass[a.payment_status] || 'muted';
+      const payLabel = paymentLabel[a.payment_status] || a.payment_status || '-';
+      const fmtDate = (d) => { if (!d) return '-'; const dt = new Date(d); return isNaN(dt) ? d : dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
+      const fmtRp = (n) => Number(n) > 0 ? 'Rp ' + Number(n).toLocaleString('id-ID') : '-';
+      const jk = a.jenis_kelamin === 'L' ? 'Laki-laki' : a.jenis_kelamin === 'P' ? 'Perempuan' : (a.jenis_kelamin || '-');
+
+      document.getElementById('applicantDetailTitle').textContent = 'Detail Pendaftar #' + a.id;
+      document.getElementById('applicantDetailBody').innerHTML = `
+        <div class="flex spmb-items-center spmb-gap-4 spmb-mb-6" style="flex-wrap:wrap;">
+          ${a.foto_path ? `<img src="${fileUrl(a.foto_path)}" alt="Foto ${a.nama || ''}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);">` : `<div style="width:72px;height:72px;border-radius:50%;background:var(--spmb-primary-light);color:var(--spmb-primary);display:flex;align-items:center;justify-content:center;font-size:1.5rem;"><i class="fa-solid fa-user"></i></div>`}
+          <div>
+            <p class="text-lg font-bold">${a.nama || '-'}</p>
+            <div class="flex gap-2" style="margin-top:6px;flex-wrap:wrap;">
+              <span class="badge badge-${statusClass}">${a.status || '-'}</span>
+              <span class="badge badge-${payClass}">${payLabel}</span>
+            </div>
+          </div>
+        </div>
+
+        <h4 class="section-title" style="font-size:.9375rem;margin-bottom:12px;">Data Calon Siswa</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 spmb-mb-6">
+          ${detailField('NIK', a.nik)}
+          ${detailField('NISN', a.nisn)}
+          ${detailField('Tempat Lahir', a.tempat_lahir)}
+          ${detailField('Tanggal Lahir', fmtDate(a.tanggal_lahir))}
+          ${detailField('Jenis Kelamin', jk)}
+          ${detailField('Alamat', a.alamat)}
+        </div>
+
+        <h4 class="section-title" style="font-size:.9375rem;margin-bottom:12px;">Data Orang Tua & Sekolah Asal</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 spmb-mb-6">
+          ${detailField('Nama Orang Tua', a.nama_orang_tua)}
+          ${detailField('No WA Orang Tua', a.no_wa_ortu)}
+          ${detailField('Email Orang Tua', a.email_ortu)}
+          ${detailField('Pendidikan Terakhir', a.pendidikan_terakhir)}
+          ${detailField('Nama Sekolah Asal', a.nama_sekolah_asal)}
+          ${detailField('Tahun Lulus', a.tahun_lulus)}
+        </div>
+
+        <h4 class="section-title" style="font-size:.9375rem;margin-bottom:12px;">Pendaftaran & Pembayaran</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 spmb-mb-6">
+          ${detailField('Program', a.program_name)}
+          ${detailField('Gelombang', [a.tahun_ajaran ? 'TA ' + a.tahun_ajaran : '', a.wave_name].filter(Boolean).join(' — '))}
+          ${detailField('Biaya Pendaftaran', fmtRp(a.biaya_pendaftaran))}
+          ${detailField('Sudah Dibayar', fmtRp(a.payment_amount))}
+          ${detailField('Tanggal Daftar', fmtDate(a.created_at))}
+          ${detailField('Status', statusLabel[a.status] || a.status)}
+        </div>
+
+        <h4 class="section-title" style="font-size:.9375rem;margin-bottom:12px;">Dokumen</h4>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+          ${docItem('Foto Siswa', a.foto_path, 'fa-image')}
+          ${docItem('Kartu Keluarga', a.kk_path, 'fa-users')}
+          ${docItem('Akta Kelahiran', a.akta_path, 'fa-baby')}
+          ${docItem('Ijazah', a.ijazah_path, 'fa-graduation-cap')}
+          ${docItem('Rapor', a.rapor_path, 'fa-file-lines')}
+          ${docItem('Bukti Pembayaran', a.bukti_pembayaran_path, 'fa-money-bill-wave')}
+        </div>
+      `;
+      document.getElementById('applicantDetailModal').hidden = false;
+    }
+
+    function closeApplicantDetail() {
+      document.getElementById('applicantDetailModal').hidden = true;
+    }
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeApplicantDetail(); });
+
     async function act(id, action) {
-      let path = '/api/admin/spmb/students/' + id + '/' + action;
+      if (!canWrite) {
+        showToast('Akses ditolak. Anda tidak memiliki izin untuk aksi ini.', 'error');
+        return;
+      }
+      
+      let path = '/api/admin/spmb/students/' + id + '/' + action + '?tenant_id=' + encodeURIComponent(currentTenantId || user.tenant_id || '');
       const opts = { method: 'POST' };
       if (action === 'reject') { opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify({ notes: 'Ditolak admin' }); }
       const data = await api(path, opts);
       if (data.success) {
         showToast(data.message || 'OK', 'success');
-        load();
+        loadData();
       } else {
         showToast(data.message || 'Gagal', 'error');
       }
@@ -198,14 +439,30 @@
         return c;
       })();
       const toast = document.createElement('div');
-      toast.className = `spmb-toast spmb-toast-${type}`;
-      toast.innerHTML = `<span class="spmb-toast-content"><strong class="spmb-toast-title">${type === 'success' ? 'Berhasil' : type === 'error' ? 'Gagal' : type === 'warning' ? 'Peringatan' : 'Info'}</strong><p class="spmb-toast-message">${message}</p></span><button class="spmb-toast-close" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+      const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-slate-800';
+      toast.className = `spmb-toast ${bgClass} text-white px-4 py-3 rounded-lg shadow-lg flex items-center justify-between gap-4 text-xs font-medium`;
+      toast.innerHTML = `<span>${message}</span><button class="opacity-70 hover:opacity-100" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
       container.appendChild(toast);
       setTimeout(() => toast.remove(), 5000);
     }
 
+    async function api(path, opts={}) {
+      const res = await fetch(path, { ...opts, headers: { ...(opts.headers||{}), 'Authorization': 'Bearer ' + token } });
+      return res.json();
+    }
+
     document.getElementById('year').textContent = new Date().getFullYear();
-    load();
+    checkAccessAndLoad();
   </script>
+  <div id="applicantDetailModal" class="spmb-modal" hidden role="dialog" aria-modal="true" aria-labelledby="applicantDetailTitle">
+    <div class="spmb-modal-overlay" onclick="closeApplicantDetail()"></div>
+    <div class="spmb-modal-content spmb-card" style="max-width: 780px;">
+      <div class="section-header">
+        <h3 id="applicantDetailTitle" class="section-title">Detail Pendaftar</h3>
+        <button type="button" class="spmb-btn spmb-btn-ghost spmb-btn-sm spmb-btn-icon" onclick="closeApplicantDetail()" aria-label="Tutup detail"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="section-body" id="applicantDetailBody" style="max-height: 70vh; overflow-y: auto;"></div>
+    </div>
+  </div>
 </body>
 </html>

@@ -92,6 +92,18 @@ async function insertIncoming(rec) {
     matchedStudentId = studentResult[0].id;
   }
 
+  // Satu VA untuk semua pembayaran: bila belum menjadi siswa, VA yang sama milik pendaftar SPMB.
+  let matchedApplication = null;
+  if (!matchedStudentId) {
+    const appResult = await db.query(
+      'SELECT id, nama, no_wa_ortu, nama_orang_tua, payment_status, payment_amount, biaya_pendaftaran, student_id, status, tenant_id FROM spmb_student_applications WHERE va_number = ? ORDER BY id DESC LIMIT 1',
+      [va]
+    );
+    if (Array.isArray(appResult) && appResult.length > 0) {
+      matchedApplication = appResult[0];
+    }
+  }
+
   const periode = rec['Transaction Date-Time'] || rec.tanggal_transaksi || '';
   let periodeFormatted = '';
   if (periode) {
@@ -152,7 +164,7 @@ async function insertIncoming(rec) {
        matched_student_id=VALUES(matched_student_id), is_matched=VALUES(is_matched)`,
     [null, transactionId, sourceAccount, senderName, va, vaName,
      billingNumber, additionalInfo, remarks, periode, periodeFormatted, totalAmount,
-     channel, transferType, status, matchedStudentId, matchedStudentId ? 1 : 0]
+     channel, transferType, status, matchedStudentId, (matchedStudentId || matchedApplication) ? 1 : 0]
   );
 
   // Check duplicate for incoming_payments (only insert if matched student)
@@ -164,7 +176,7 @@ async function insertIncoming(rec) {
     return { duplicate: true, matchedStudentId };
   }
 
-  if (matchedStudentId) {
+  if (matchedStudentId || matchedApplication) {
     await db.query(
       `INSERT INTO incoming_payments 
        (transaction_id, beneficiary_va, matched_student_id, periode, total_amount, channel, status, remarks, source_account, sender_name, va_name)
@@ -172,11 +184,54 @@ async function insertIncoming(rec) {
       [transactionId, va, matchedStudentId, periodeFormatted, totalAmount, channel, status, remarks, sourceAccount, senderName, vaName]
     );
 
-    // Auto-allocate payment to oldest unpaid billing periods (FIFO)
-    await allocatePaymentToBilling(matchedStudentId, totalAmount, transactionId, channel, status, remarks);
+    if (matchedStudentId) {
+      // Auto-allocate payment to oldest unpaid billing periods (FIFO)
+      await allocatePaymentToBilling(matchedStudentId, totalAmount, transactionId, channel, status, remarks);
+    } else {
+      // Pendaftar (belum/sudah diterima): alokasi pertama ke biaya pendaftaran.
+      await allocateToApplication(matchedApplication, totalAmount, transactionId, channel, status, remarks);
+    }
   }
 
-  return { duplicate: false, matchedStudentId };
+  return { duplicate: false, matchedStudentId, matchedApplicationId: matchedApplication ? matchedApplication.id : null };
+}
+
+async function allocateToApplication(app, amount, transactionId, channel, status, remarks) {
+  const dup = await db.query(
+    'SELECT id FROM spmb_transactions WHERE application_id = ? AND description LIKE ? LIMIT 1',
+    [app.id, `%BSI: ${transactionId}%`]
+  );
+  if (dup.length > 0) return;
+
+  const due = parseFloat(app.biaya_pendaftaran || 0);
+  const already = parseFloat(app.payment_amount || 0);
+  const remainingDue = due > 0 ? Math.max(0, due - already) : 0;
+  const applied = due > 0 ? Math.min(amount, remainingDue) : 0;
+  const newTotal = already + amount;
+  let newStatus = app.payment_status;
+  if (due > 0) newStatus = newTotal >= due ? 'paid' : 'partial';
+
+  await db.query(
+    'UPDATE spmb_student_applications SET payment_amount = ?, payment_status = ? WHERE id = ?',
+    [newTotal, newStatus, app.id]
+  );
+
+  if (applied > 0) {
+    await db.query(
+      'INSERT INTO spmb_transactions (tenant_id, transaction_type, category, amount, description, transaction_date, created_by, application_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [app.tenant_id || null, 'income', 'pendaftaran', applied, `${remarks || ''} (BSI: ${transactionId})`, new Date().toISOString().split('T')[0], null, app.id]
+    );
+  }
+
+  if (newStatus === 'paid' && app.payment_status !== 'paid') {
+    try {
+      const { sendFreeMessage } = require('./whatsappTemplate');
+      const sapaan = app.nama_orang_tua ? `Assalamu'alaikum Ayah/Bunda ${app.nama_orang_tua},` : "Assalamu'alaikum Ayah/Bunda,";
+      await sendFreeMessage(app.no_wa_ortu, `${sapaan}\n\nPembayaran biaya pendaftaran ${app.nama || 'anak Anda'} telah LUNAS terverifikasi. Pendaftaran Anda dapat diteruskan ke tahap penerimaan. Pantau statusnya di Portal Orang Tua YPWI.\nTerima kasih.`);
+    } catch (e) {
+      console.error('[SPMB VA notify]', e.message);
+    }
+  }
 }
 
 async function allocatePaymentToBilling(studentId, amount, transactionId, channel, status, remarks) {

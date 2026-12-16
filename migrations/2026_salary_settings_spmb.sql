@@ -3,7 +3,7 @@
 CREATE TABLE IF NOT EXISTS salary_settings (
   id INT AUTO_INCREMENT PRIMARY KEY,
   level ENUM('central', 'school', 'individual') NOT NULL,
-  tenant_id VARCHAR(20) NOT NULL COMMENT 'YPWILUTIM for central, specific tenant for school/individual',
+  tenant_id VARCHAR(50) NOT NULL COMMENT 'YPWILUTIM for central, specific tenant for school/individual',
   teacher_id INT DEFAULT NULL COMMENT 'Only for individual level',
   setting_name VARCHAR(50) NOT NULL COMMENT 'Component name: kafalah_pokok, tunj_keluarga, etc.',
   setting_value DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS salary_settings (
 -- SPMB transactions table for tracking income/expense
 CREATE TABLE IF NOT EXISTS spmb_transactions (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  tenant_id VARCHAR(20) NOT NULL,
+  tenant_id VARCHAR(50) NOT NULL,
   transaction_type ENUM('income', 'expense') NOT NULL,
   category VARCHAR(100) NOT NULL COMMENT 'pendaftaran, buku, seragam, dll',
   amount DECIMAL(14,2) NOT NULL DEFAULT 0,

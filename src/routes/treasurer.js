@@ -5,7 +5,17 @@ const axios = require('axios');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { authenticateToken, authenticateOperator, authenticateBendahara, verifyTenantAccess, getAllowedTenants } = require('../middleware/auth');
+const { 
+  authenticateToken, 
+  authenticateOperator, 
+  authenticateBendahara, 
+  verifyTenantAccess, 
+  getAllowedTenants,
+  authenticateSpmbBendaharaSekolah,
+  authenticateSpmbBendaharaPusat,
+  getSpmbBendaharaSekolahTenant,
+  spmbBendaharaPusatCanAccess
+} = require('../middleware/auth');
 const { sendBillTemplate } = require('../utils/whatsappTemplate');
 const { extractReceiptFromImage, extractReceiptItems } = require('../utils/geminiOcr');
 const billing = require('../utils/billing');
@@ -5417,6 +5427,157 @@ router.get('/treasurer/financial/account-info', authenticateBendahara, async (re
   }
 });
 
+// PUT /api/treasurer/financial/account-info — simpan info rekening sekolah (tabel tenants)
+router.put('/treasurer/financial/account-info', authenticateBendahara, async (req, res) => {
+  try {
+    const tenantId = req.body?.tenant_id || req.query.tenant_id || req.tenant_id || '';
+    if (!tenantId || !verifyTenantAccess(req, tenantId)) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak' });
+    }
+    const num = String(req.body?.bank_account_number || '').replace(/\s+/g, '').trim();
+    const name = String(req.body?.bank_account_name || '').trim();
+    if (!num) {
+      return res.status(400).json({ success: false, message: 'Nomor rekening wajib diisi' });
+    }
+    await db.query(
+      'UPDATE tenants SET bank_account_number = ?, bank_account_name = ?, nomor_rekening = ? WHERE tenant_id = ?',
+      [num, name || null, num, tenantId]
+    );
+    res.json({ success: true, message: 'Informasi rekening sekolah tersimpan', data: { tenant_id: tenantId, bank_account_number: num, bank_account_name: name || null, nomor_rekening: num } });
+  } catch (e) {
+    console.error('Update financial account info error:', e);
+    res.status(500).json({ success: false, message: 'Gagal menyimpan info rekening' });
+  }
+});
+
+// === SPMB: Export VA pendaftar untuk dimasukkan ke BSI, lalu bagikan ke orang tua ===
+function parseRincianBiayaMasuk(text) {
+  try {
+    const j = JSON.parse(text || '');
+    if (j && Array.isArray(j.items)) return j.items;
+  } catch (e) { /* format lama baris teks */ }
+  return String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+    const idx = line.lastIndexOf('|');
+    const nominalRaw = idx > 0 ? line.slice(idx + 1).replace(/[^0-9]/g, '') : '';
+    return { keterangan: idx > 0 ? line.slice(0, idx).trim() : line, nominal: nominalRaw ? Number(nominalRaw) : 0, varian: 'semua', children: [] };
+  });
+}
+function rincianItemTotalLocal(it) {
+  if (Array.isArray(it.children) && it.children.length) return it.children.reduce((s, c) => s + (Number(c.nominal) || 0), 0);
+  return Number(it.nominal) || 0;
+}
+function buildBiayaMasukLines(app) {
+  const items = parseRincianBiayaMasuk(app.rincian_biaya).filter(it => {
+    const v = it.varian || 'semua';
+    return v === 'semua' || (app.jenis_kelamin === 'L' && v === 'ikhwan') || (app.jenis_kelamin === 'P' && v === 'akhwat');
+  });
+  const lines = [];
+  items.forEach(it => {
+    lines.push(`- ${it.keterangan || 'Item'}: Rp ${(rincianItemTotalLocal(it) || 0).toLocaleString('id-ID')}`);
+    (it.children || []).forEach(ch => lines.push(`  ↳ ${ch.keterangan || 'Sub-rincian'}: Rp ${(Number(ch.nominal) || 0).toLocaleString('id-ID')}`));
+  });
+  const total = items.reduce((s, it) => s + rincianItemTotalLocal(it), 0);
+  return { lines, total };
+}
+
+router.get('/treasurer/spmb-va/applicants', authenticateBendahara, async (req, res) => {
+  try {
+    const tenantId = req.query.tenant_id || req.user?.tenant_id || '';
+    if (tenantId && !verifyTenantAccess(req, tenantId)) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak' });
+    }
+    const rows = await db.query(
+      `SELECT sa.id, sa.nama, sa.tenant_id, sa.va_number, sa.va_distributed_at, sa.status, sa.payment_status, sa.jenis_kelamin,
+              w.wave_name, w.tahun_ajaran, t.nama_sekolah
+       FROM spmb_student_applications sa
+       LEFT JOIN spmb_waves w ON sa.wave_id = w.id
+       LEFT JOIN tenants t ON t.tenant_id = sa.tenant_id
+       WHERE sa.va_number IS NOT NULL AND sa.va_number <> ''
+         ${tenantId ? 'AND sa.tenant_id = ?' : ''}
+       ORDER BY sa.va_distributed_at IS NOT NULL ASC, sa.created_at DESC`,
+      tenantId ? [tenantId] : []
+    );
+    res.json({ success: true, data: Array.isArray(rows) ? rows : [] });
+  } catch (e) {
+    console.error('List SPMB VA error:', e);
+    res.status(500).json({ success: false, message: 'Gagal mengambil daftar VA pendaftar' });
+  }
+});
+
+router.get('/treasurer/spmb-va/export.csv', authenticateBendahara, async (req, res) => {
+  try {
+    const tenantId = req.query.tenant_id || req.user?.tenant_id || '';
+    if (tenantId && !verifyTenantAccess(req, tenantId)) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak' });
+    }
+    const rows = await db.query(
+      `SELECT sa.nama, sa.va_number, sa.no_wa_ortu, sa.status, sa.va_distributed_at, w.wave_name, w.tahun_ajaran, t.nama_sekolah
+       FROM spmb_student_applications sa
+       LEFT JOIN spmb_waves w ON sa.wave_id = w.id
+       LEFT JOIN tenants t ON t.tenant_id = sa.tenant_id
+       WHERE sa.va_number IS NOT NULL AND sa.va_number <> ''
+         ${tenantId ? 'AND sa.tenant_id = ?' : ''}
+       ORDER BY sa.created_at ASC`,
+      tenantId ? [tenantId] : []
+    );
+    const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const header = ['Nama Pendaftar', 'Nomor VA', 'Sekolah', 'Gelombang', 'Tahun Ajaran', 'No WA Orang Tua', 'Status Pendaftaran', 'Status Distribusi'];
+    const lines = [header.map(esc).join(',')];
+    (Array.isArray(rows) ? rows : []).forEach(r => {
+      lines.push([r.nama, r.va_number, r.nama_sekolah, [r.tahun_ajaran, r.wave_name].filter(Boolean).join(' - '), r.tahun_ajaran, r.no_wa_ortu, r.status, r.va_distributed_at ? 'Sudah dibagikan' : 'Belum dibagikan'].map(esc).join(','));
+    });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="spmb-va-${tenantId || 'all'}.csv"`);
+    res.send(lines.join('\n'));
+  } catch (e) {
+    console.error('Export SPMB VA error:', e);
+    res.status(500).json({ success: false, message: 'Gagal export VA' });
+  }
+});
+
+router.post('/treasurer/spmb-va/distribute', authenticateBendahara, async (req, res) => {
+  try {
+    const tenantId = req.body?.tenant_id || req.query.tenant_id || '';
+    if (!tenantId || !verifyTenantAccess(req, tenantId)) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak' });
+    }
+    const ids = Array.isArray(req.body?.application_ids) ? req.body.application_ids.map(x => parseInt(x, 10)).filter(x => !isNaN(x)) : null;
+    const rows = await db.query(
+      `SELECT sa.id, sa.nama, sa.nama_orang_tua, sa.no_wa_ortu, sa.jenis_kelamin, sa.va_number, w.rincian_biaya, t.nama_sekolah
+       FROM spmb_student_applications sa
+       LEFT JOIN spmb_waves w ON sa.wave_id = w.id
+       LEFT JOIN tenants t ON t.tenant_id = sa.tenant_id
+       WHERE sa.tenant_id = ? AND sa.va_number IS NOT NULL AND sa.va_number <> '' AND sa.va_distributed_at IS NULL
+         ${ids ? `AND sa.id IN (${ids.map(() => '?').join(',')})` : ''}`,
+      ids ? [tenantId, ...ids] : [tenantId]
+    );
+
+    let distributed = 0;
+    let waSent = 0;
+    for (const app of (Array.isArray(rows) ? rows : [])) {
+      const upd = await db.query('UPDATE spmb_student_applications SET va_distributed_at = NOW() WHERE id = ? AND va_distributed_at IS NULL', [app.id]);
+      if (!upd || !upd.affectedRows) continue;
+      distributed++;
+      try {
+        const { sendFreeMessage } = require('../utils/whatsappTemplate');
+        const { lines, total } = buildBiayaMasukLines(app);
+        const sapaan = app.nama_orang_tua ? `Assalamu'alaikum Ayah/Bunda ${app.nama_orang_tua},` : "Assalamu'alaikum Ayah/Bunda,";
+        let msg = `${sapaan}\n\nVirtual Account (VA) pembayaran ${app.nama || 'anak Anda'} di ${app.nama_sekolah || 'sekolah kami'} telah aktif dan dapat digunakan:\nNomor VA: ${app.va_number}\nGunakan VA ini untuk semua pembayaran anak Anda.`;
+        if (lines.length) msg += `\n\nRincian Biaya Masuk anak Anda:\n${lines.join('\n')}\nTotal Biaya Masuk: Rp ${total.toLocaleString('id-ID')}`;
+        msg += `\n\nPantau tagihan Anda di Portal Orang Tua YPWI (masuk cukup dengan nomor WA ini). Terima kasih.`;
+        await sendFreeMessage(app.no_wa_ortu, msg);
+        waSent++;
+      } catch (e) {
+        console.error('[SPMB VA distribute WA]', e.message);
+      }
+    }
+    res.json({ success: true, message: `${distributed} VA dibagikan ke orang tua (${waSent} WA terkirim)`, data: { distributed, waSent } });
+  } catch (e) {
+    console.error('Distribute SPMB VA error:', e);
+    res.status(500).json({ success: false, message: 'Gagal membagikan VA' });
+  }
+});
+
 // POST /api/treasurer/financial/ocr/receipt — OCR struk via Gemini, kembalikan JSON terstruktur
 router.post('/treasurer/financial/ocr/receipt', authenticateBendahara, upload.single('image'), (err, req, res, next) => {
     if (err instanceof multer.MulterError) {
@@ -6023,7 +6184,8 @@ router.post('/treasurer/salary-settings', authenticateOperator, async (req, res)
 });
 
 // GET /treasurer/spmb-transactions - Get SPMB income/expense transactions
-router.get('/treasurer/spmb-transactions', authenticateOperator, async (req, res) => {
+// Supports both Bendahara Sekolah (own school) and Bendahara Pusat (all schools)
+router.get('/treasurer/spmb-transactions', authenticateSpmbBendaharaSekolah, async (req, res) => {
   try {
     const tenantId = req.query.tenant_id || null;
     const type = req.query.type || null;
@@ -6033,19 +6195,31 @@ router.get('/treasurer/spmb-transactions', authenticateOperator, async (req, res
     const limit = parseInt(req.query.limit) || 50;
     const offset = (page - 1) * limit;
 
-    // Non-central callers are restricted to their assigned units; an explicit
-    // tenant_id is rejected unless the caller is allowed to access it.
+    // Determine effective tenant based on role
     let effectiveTenantId = tenantId;
-    const allowedTenants = getAllowedTenants(req);
-    if (allowedTenants !== null) {
-      if (tenantId) {
-        if (!allowedTenants.includes(tenantId)) {
-          return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+    
+    // Check if user is Bendahara Pusat (can access all)
+    const isBendaharaPusat = spmbBendaharaPusatCanAccess(req, null);
+    
+    if (isBendaharaPusat) {
+      // Bendahara Pusat can access all tenants, no restriction
+      if (!tenantId) {
+        effectiveTenantId = null; // All tenants
+      }
+    } else {
+      // Bendahara Sekolah - restricted to their school
+      const sekolahTenant = getSpmbBendaharaSekolahTenant(req);
+      if (sekolahTenant) {
+        if (tenantId) {
+          // Check if requested tenant matches their school
+          const allowedTenants = Array.isArray(sekolahTenant) ? sekolahTenant : [sekolahTenant];
+          if (!allowedTenants.includes(tenantId)) {
+            return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+          }
         }
-      } else if (allowedTenants.length > 0) {
-        effectiveTenantId = allowedTenants[0];
-      } else {
-        return res.status(403).json({ success: false, message: 'Akses ditolak: tidak ada unit yang ditugaskan' });
+        effectiveTenantId = Array.isArray(sekolahTenant) ? sekolahTenant[0] : sekolahTenant;
+      } else if (!tenantId) {
+        return res.status(403).json({ success: false, message: 'Akses ditolak: tidak ada unit sekolah yang ditugaskan' });
       }
     }
 
@@ -6084,17 +6258,26 @@ router.get('/treasurer/spmb-transactions', authenticateOperator, async (req, res
 });
 
 // POST /treasurer/spmb-transactions - Create SPMB transaction
-router.post('/treasurer/spmb-transactions', authenticateOperator, async (req, res) => {
+// Bendahara Sekolah can create for their school, Bendahara Pusat can create for any school
+router.post('/treasurer/spmb-transactions', authenticateSpmbBendaharaSekolah, async (req, res) => {
   try {
     const { tenant_id, transaction_type, category, amount, description, transaction_date, application_id } = req.body;
     if (!tenant_id || !transaction_type || !category || !amount || !transaction_date) {
       return res.status(400).json({ success: false, message: 'tenant_id, transaction_type, category, amount, transaction_date required' });
     }
 
-    const isYpwilutim = req.user.assignments?.some(a => a.tenant_id === 'YPWILUTIM');
-    if (!isYpwilutim && req.user.assignments?.every(a => a.tenant_id !== tenant_id)) {
-      return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+    // Check access based on role
+    const isBendaharaPusat = spmbBendaharaPusatCanAccess(req, tenant_id);
+    const sekolahTenant = getSpmbBendaharaSekolahTenant(req);
+    
+    if (!isBendaharaPusat) {
+      // Bendahara Sekolah - can only create for their school
+      const allowedTenants = Array.isArray(sekolahTenant) ? sekolahTenant : (sekolahTenant ? [sekolahTenant] : []);
+      if (!allowedTenants.includes(tenant_id)) {
+        return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+      }
     }
+    // Bendahara Pusat can create for any tenant (already checked by middleware)
 
     const createdBy = req.user.guru_id || null;
     await db.query(

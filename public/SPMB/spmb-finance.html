@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keuangan SPMB - Bendahara</title>
+  <link rel="stylesheet" href="/SPMB/css/spmb-design-system.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="spmb-page min-h-screen">
+  <header class="spmb-header" role="banner">
+    <div class="spmb-container spmb-header-inner">
+      <a href="/SPMB/spmb-dashboard.html" class="spmb-logo" aria-label="Dashboard SPMB">
+        <div class="spmb-logo-icon" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></div>
+        <span>SPMB</span>
+      </a>
+      <div class="spmb-user-menu">
+        <div class="spmb-division-badges" id="userDivisions" hidden aria-label="Divisi user"></div>
+        <span id="userInfo" class="spmb-user-name"></span>
+        <button onclick="logout()" class="spmb-btn spmb-btn-ghost spmb-btn-sm" aria-label="Keluar">
+          <i class="fa-solid fa-right-from-bracket"></i> Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="spmb-container spmb-py-8">
+    <!-- Page Header -->
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">Keuangan SPMB</h1>
+        <p class="page-subtitle">Kelola pembayaran pendaftar dan rekap keuangan</p>
+      </div>
+      <div class="spmb-flex spmb-gap-2">
+        <button onclick="exportCSV()" class="spmb-btn spmb-btn-secondary">
+          <i class="fa-solid fa-file-csv"></i> Export CSV
+        </button>
+        <button onclick="loadSummary()" class="spmb-btn spmb-btn-primary">
+          <i class="fa-solid fa-chart-pie"></i> Ringkasan
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section id="summaryCards" class="stats-grid" hidden aria-labelledby="summaryTitle" role="region" aria-label="Ringkasan keuangan">
+      <article class="stat-card">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Total Tagihan</p>
+          <p id="summaryTagihan" class="stat-value break-words">Rp 0</p>
+        </div>
+        <div class="stat-icon primary" aria-hidden="true"><i class="fa-solid fa-money-bill-wave"></i></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Dibayar (Paid)</p>
+          <p id="summaryDibayar" class="stat-value break-words">Rp 0</p>
+        </div>
+        <div class="stat-icon success" aria-hidden="true"><i class="fa-solid fa-check-circle"></i></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Partial</p>
+          <p id="summaryPartial" class="stat-value break-words">Rp 0</p>
+        </div>
+        <div class="stat-icon warning" aria-hidden="true"><i class="fa-solid fa-clock"></i></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Verified</p>
+          <p id="summaryVerified" class="stat-value break-words">Rp 0</p>
+        </div>
+        <div class="stat-icon info" aria-hidden="true"><i class="fa-solid fa-shield-check"></i></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Sisa Tagihan</p>
+          <p id="summarySisa" class="stat-value break-words">Rp 0</p>
+        </div>
+        <div class="stat-icon danger" aria-hidden="true"><i class="fa-solid fa-exclamation-triangle"></i></div>
+      </article>
+    </section>
+
+    <!-- Filters -->
+    <section class="section-card" aria-labelledby="filterTitle">
+      <header class="section-header">
+        <h2 id="filterTitle" class="section-title">Filter Data</h2>
+      </header>
+      <div class="section-body">
+        <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-mb-4">
+          <span class="spmb-flex spmb-items-center spmb-text-sm spmb-text-muted">Tenant: <strong id="currentTenantName">-</strong></span>
+          <select id="statusFilter" class="spmb-select spmb-min-w-[180px]" aria-label="Filter status pendaftar">
+            <option value="">Semua Status</option>
+            <option value="pending">Pending</option>
+            <option value="verified">Verified</option>
+            <option value="accepted">Accepted</option>
+            <option value="enrolled">Enrolled</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <select id="paymentFilter" class="spmb-select spmb-min-w-[180px]" aria-label="Filter status pembayaran">
+            <option value="">Semua Status Bayar</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="partial">Partial</option>
+            <option value="verified">Verified</option>
+            <option value="paid">Paid</option>
+          </select>
+          <select id="waveFilter" class="spmb-select spmb-min-w-[180px]" aria-label="Filter gelombang">
+            <option value="">Semua Gelombang</option>
+          </select>
+          <button onclick="loadData()" class="spmb-btn spmb-btn-primary spmb-btn-lg" aria-label="Muat Data">
+            <i class="fa-solid fa-refresh"></i> Muat Data
+          </button>
+        </div>
+        <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-text-sm spmb-text-muted" id="statsContainer" role="status" aria-live="polite" aria-label="Statistik pembayaran">
+          <span class="badge badge-muted" id="statsTotal">Total: 0</span>
+          <span class="badge badge-danger" id="statsUnpaid">Unpaid: 0</span>
+          <span class="badge badge-warning" id="statsPartial">Partial: 0</span>
+          <span class="badge badge-info" id="statsVerifiedBadge">Verified: 0</span>
+          <span class="badge badge-success" id="statsPaid">Paid: 0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Table -->
+    <section class="section-card" aria-labelledby="tableTitle">
+      <header class="section-header">
+        <h2 id="tableTitle" class="section-title">Daftar Pembayaran SPMB</h2>
+      </header>
+      <div class="section-body compact">
+        <div class="spmb-table-container" role="region" aria-label="Daftar pembayaran SPMB" tabindex="0">
+          <table class="spmb-table" role="grid" aria-label="Daftar Pembayaran SPMB">
+            <thead>
+              <tr role="row">
+                <th class="min-w-[60px]" role="columnheader" scope="col">ID</th>
+                <th role="columnheader" scope="col">Nama</th>
+                <th class="min-w-[100px]" role="columnheader" scope="col">NISN</th>
+                <th class="min-w-[150px]" role="columnheader" scope="col">Program</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Gelombang</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Status</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Tagihan</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Status Bayar</th>
+                <th class="min-w-[200px]" role="columnheader" scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody" role="rowgroup">
+              <tr role="row">
+                <td colspan="9" class="text-center py-8 text-muted" role="cell">Klik "Muat Data" untuk menampilkan daftar</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div id="emptyState" class="empty-state" hidden aria-live="polite">
+      <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-inbox"></i></div>
+      <p class="empty-title">Tidak Ada Data</p>
+      <p class="empty-desc">Tidak ada pendaftar yang sesuai dengan filter.</p>
+    </div>
+  </main>
+
+  <footer class="spmb-footer">
+    <div class="spmb-container">
+      <p>&copy; <span id="year"></span> SPMB - Keuangan. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Payment Modal -->
+  <div id="paymentModal" class="spmb-modal" hidden role="dialog" aria-labelledby="modalTitle" aria-modal="true">
+    <div class="spmb-modal-overlay" onclick="closeModal()" aria-hidden="true"></div>
+    <div class="spmb-modal-content section-card" role="document">
+      <header class="section-header">
+        <h3 id="modalTitle" class="section-title">Konfirmasi Pembayaran</h3>
+        <button onclick="closeModal()" class="spmb-btn spmb-btn-ghost spmb-btn-sm" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+      </header>
+      <form id="paymentForm" class="spmb-flex spmb-flex-col spmb-gap-4" novalidate>
+        <input type="hidden" id="paymentAppId" name="app_id">
+        <input type="hidden" id="paymentCurrentAmount" name="current_amount">
+        <input type="hidden" id="paymentCurrentStatus" name="current_status">
+        
+        <div>
+          <label class="spmb-label">Nama Pendaftar</label>
+          <p id="paymentNama" class="spmb-text-sm text-slate-900"></p>
+        </div>
+        <div>
+          <label class="spmb-label">Status Saat Ini</label>
+          <span id="paymentStatusBadge" class="badge"></span>
+        </div>
+        <div>
+          <label class="spmb-label">Tagihan</label>
+          <p id="paymentTagihan" class="spmb-text-sm text-slate-900"></p>
+        </div>
+        <div>
+          <label for="paymentAmount" class="spmb-label">Jumlah Bayar <span class="text-red-500">*</span></label>
+          <input type="number" id="paymentAmount" name="payment_amount" required class="spmb-input" placeholder="0" min="0" step="1000">
+        </div>
+        <div>
+          <label for="paymentStatus" class="spmb-label">Status Pembayaran <span class="text-red-500">*</span></label>
+          <select id="paymentStatus" name="payment_status" required class="spmb-select">
+            <option value="partial">Partial (Cicilan)</option>
+            <option value="verified">Verified (Bukti diverifikasi)</option>
+            <option value="paid">Paid (Lunas)</option>
+          </select>
+        </div>
+        <div>
+          <label for="paymentNotes" class="spmb-label">Catatan</label>
+          <textarea id="paymentNotes" name="notes" rows="2" class="spmb-textarea" placeholder="Catatan tambahan (misal: nomor bukti transfer)"></textarea>
+        </div>
+        <div class="spmb-flex spmb-justify-end spmb-gap-2 spmb-mt-2">
+          <button type="button" onclick="closeModal()" class="spmb-btn spmb-btn-secondary">Batal</button>
+          <button type="submit" class="spmb-btn spmb-btn-primary"><i class="fa-solid fa-save"></i> Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Summary Modal -->
+  <div id="summaryModal" class="spmb-modal" hidden role="dialog" aria-labelledby="summaryModalTitle" aria-modal="true">
+    <div class="spmb-modal-overlay" onclick="closeSummaryModal()" aria-hidden="true"></div>
+    <div class="spmb-modal-content section-card" role="document" style="max-width: 640px; max-height: 80vh; overflow-y: auto;">
+      <header class="section-header">
+        <h3 id="summaryModalTitle" class="section-title">Ringkasan Keuangan SPMB</h3>
+        <button onclick="closeSummaryModal()" class="spmb-btn spmb-btn-ghost spmb-btn-sm" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+      </header>
+      <div id="summaryContent" class="spmb-flex spmb-flex-col spmb-gap-4"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== NORMALISASI DIVISI ====================
+    function normalizeDivisions(input) {
+      if (!input) return [];
+      if (Array.isArray(input)) return input.map(d => String(d).trim().toLowerCase()).filter(d => d && ['ketua','media','bendahara','verifikator'].includes(d));
+      if (typeof input === 'string') return input.split(',').map(d => d.trim().toLowerCase()).filter(d => d && ['ketua','media','bendahara','verifikator'].includes(d));
+      if (typeof input === 'object') return Object.keys(input).map(k => k.trim().toLowerCase()).filter(k => input[k] && ['ketua','media','bendahara','verifikator'].includes(k));
+      return [];
+    }
+
+    // Badge mappings
+    const statusBadgeClass = {
+      pending: 'warning',
+      verified: 'info',
+      accepted: 'success',
+      rejected: 'danger',
+      enrolled: 'primary'
+    };
+    const paymentBadgeClass = {
+      unpaid: 'danger',
+      partial: 'warning',
+      verified: 'info',
+      paid: 'success'
+    };
+    const paymentLabel = {
+      unpaid: 'Belum Bayar',
+      partial: 'Cicilan (Partial)',
+      verified: 'Verified',
+      paid: 'Lunas'
+    };
+
+    function getPaymentLabel(status) {
+      return paymentLabel[status] || status || '-';
+    }
+
+    const token = localStorage.getItem('token') || localStorage.getItem('spmb_token');
+    const user = JSON.parse(localStorage.getItem('spmb_user') || '{}');
+    let currentTenantId = new URLSearchParams(window.location.search).get('tenant') || user.tenant_id || '';
+    let wavesCache = [];
+
+    if (!token) {
+      window.location.href = '/SPMB/spmb-login.html';
+    }
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Render user divisions badge
+    const divisions = normalizeDivisions(user.divisions);
+    const userDivisionsEl = document.getElementById('userDivisions');
+    if (divisions.length > 0) {
+      userDivisionsEl.innerHTML = divisions.map(d => `<span class="spmb-division-badge ${d}" role="listitem">${d.charAt(0).toUpperCase() + d.slice(1)}</span>`).join('');
+      userDivisionsEl.hidden = false;
+    }
+    document.getElementById('userInfo').textContent = `${user.nama || 'Bendahara'} (${divisions.join(', ') || 'Bendahara'})`;
+
+    if (currentTenantId) {
+      document.getElementById('currentTenantName').textContent = currentTenantId;
+    }
+
+    // Load user profile to get latest tenant_id
+    async function loadUserProfile() {
+      if (!token) return;
+      try {
+        const meUrl = '/api/spmb/me' + (currentTenantId ? '?tenant_id=' + encodeURIComponent(currentTenantId) : '');
+        const res = await fetch(meUrl, { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (data.success && data.data) {
+          const freshData = { ...data.data };
+          freshData.divisions = normalizeDivisions(data.data.divisions);
+          user.tenant_id = data.data.tenant_id;
+          user.tenant_name = data.data.tenant_name;
+          user.divisions = normalizeDivisions(data.data.divisions);
+          user.memberships = data.data.memberships;
+          localStorage.setItem('spmb_user', JSON.stringify(user));
+          currentTenantId = user.tenant_id;
+        }
+        // Bila membership tenant yang diminta tidak ada (404), currentTenantId dari URL dipertahankan
+        // agar loadData tetap mencoba tenant tersebut dan backend yang memutuskan aksesnya.
+      } catch (e) {
+        console.error('[SPMB FINANCE] Load profile error:', e);
+      }
+    }
+
+    async function init() {
+      await loadUserProfile();
+      if (currentTenantId) {
+        document.getElementById('currentTenantName').textContent = currentTenantId;
+      }
+      loadWaves();
+    }
+
+    init();
+
+    async function api(path, opts={}) {
+      const res = await fetch(path, { 
+        ...opts, 
+        headers: { 
+          ...(opts.headers||{}), 
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json'
+        } 
+      });
+      return res.json();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container') || (() => {
+        const c = document.createElement('div');
+        c.id = 'toast-container';
+        c.className = 'spmb-toast-container';
+        document.body.appendChild(c);
+        return c;
+      })();
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-slate-800';
+      toast.className = `spmb-toast ${bgClass} text-white px-4 py-3 rounded-lg shadow-lg flex items-center justify-between gap-4 text-xs font-medium`;
+      toast.innerHTML = `<span>${message}</span><button class="opacity-70 hover:opacity-100" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 5000);
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + (num || 0).toLocaleString('id-ID');
+    }
+
+    async function loadWaves() {
+      if (!currentTenantId) return;
+      try {
+        const res = await api('/api/spmb/landing/' + encodeURIComponent(currentTenantId));
+        if (res.success && res.data.waves) {
+          wavesCache = res.data.waves.filter(w => w.is_active);
+          const select = document.getElementById('waveFilter');
+          select.innerHTML = '<option value="">Semua Gelombang</option>';
+          wavesCache.forEach(w => {
+            const opt = document.createElement('option');
+            opt.value = w.id;
+            opt.textContent = `${w.wave_name || w.name} (${w.registration_start ? new Date(w.registration_start).toLocaleDateString('id-ID') : ''} - ${w.registration_end ? new Date(w.registration_end).toLocaleDateString('id-ID') : ''})`;
+            select.appendChild(opt);
+          });
+        }
+      } catch (e) {
+        console.error('Load waves error:', e);
+      }
+    }
+
+    async function loadData() {
+      const tenant = currentTenantId;
+      const status = document.getElementById('statusFilter').value;
+      const paymentStatus = document.getElementById('paymentFilter').value;
+      const waveId = document.getElementById('waveFilter').value;
+      
+      if (!tenant) { showToast('Tenant ID tidak ditemukan', 'warning'); return; }
+
+      const tbody = document.getElementById('tbody');
+      const emptyState = document.getElementById('emptyState');
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8"><div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-indigo-600 border-t-transparent mx-auto mb-2"></div><div class="text-sm text-muted">Memuat data...</div></td></tr>';
+
+      let url = '/api/admin/spmb/finance/applications?tenant_id=' + encodeURIComponent(tenant);
+      if (status) url += '&status=' + encodeURIComponent(status);
+      if (paymentStatus) url += '&payment_status=' + encodeURIComponent(paymentStatus);
+      if (waveId) url += '&wave_id=' + encodeURIComponent(waveId);
+
+      const data = await api(url);
+      if (!data.success) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-red-500">' + (data.message||'error') + '</td></tr>';
+        return;
+      }
+
+      const rows = data.data || [];
+      updateStats(rows);
+      
+      if (rows.length === 0) {
+        tbody.innerHTML = '';
+        document.getElementById('emptyState').hidden = false;
+      } else {
+        document.getElementById('emptyState').hidden = true;
+        const fileUrl = (p) => { if (!p) return ''; const idx = p.indexOf('public/'); const rel = idx >= 0 ? p.slice(idx + 7) : p.replace(/^\/+/, ''); return '/' + rel; };
+        tbody.innerHTML = rows.map(a => {
+          const statusClass = statusBadgeClass[a.status] || 'muted';
+          const payClass = paymentBadgeClass[a.payment_status] || 'muted';
+          const tagihan = a.payment_amount > 0 ? a.payment_amount : (a.biaya_pendaftaran || a.registration_fee || 0);
+          
+          let actions = '';
+          if (a.bukti_pembayaran_path) actions += `<a href="${fileUrl(a.bukti_pembayaran_path)}" target="_blank" class="spmb-btn spmb-btn-ghost spmb-btn-sm spmb-btn-icon" title="Lihat Bukti Pembayaran Pendaftaran" aria-label="Lihat Bukti Pembayaran"><i class="fa-solid fa-money-bill-wave"></i></a>`;
+          
+          if (a.payment_status === 'unpaid') {
+            actions += `<button onclick="openPaymentModal(${a.id}, '${a.nama}', '${a.payment_status}', ${a.payment_amount || 0}, ${tagihan})" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-emerald-600 hover:bg-emerald-50" title="Konfirmasi Bayar" aria-label="Konfirmasi Bayar ${a.nama}">Bayar</button>`;
+          } else if (a.payment_status === 'partial') {
+            actions += `<button onclick="openPaymentModal(${a.id}, '${a.nama}', '${a.payment_status}', ${a.payment_amount || 0}, ${tagihan})" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-amber-600 hover:bg-amber-50" title="Tambah Bayar/Verifikasi" aria-label="Update Bayar ${a.nama}">Update</button>`;
+          } else if (a.payment_status === 'verified') {
+            actions += `<button onclick="openPaymentModal(${a.id}, '${a.nama}', '${a.payment_status}', ${a.payment_amount || 0}, ${tagihan})" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-blue-600 hover:bg-blue-50" title="Finalisasi (Paid)" aria-label="Finalisasi ${a.nama}">Lunas</button>`;
+           } else if (a.payment_status === 'paid') {
+             actions += `<button onclick="viewReceipt(${a.id})" class="spmb-btn spmb-btn-ghost spmb-btn-sm text-emerald-600 hover:bg-emerald-50" title="Lihat Kwitansi" aria-label="Lihat Kwitansi ${a.nama}"><i class="fa-solid fa-receipt"></i></button>`;
+           }
+
+           return `
+            <tr role="row">
+              <td role="cell">${a.id}</td>
+              <td role="cell"><div class="flex spmb-items-center gap-2">${a.foto_path ? `<img src="${fileUrl(a.foto_path)}" alt="Foto ${a.nama || ''}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);flex-shrink:0;">` : `<span class="spmb-user-avatar" style="width:36px;height:36px;font-size:13px;flex-shrink:0;">${(a.nama || '?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?'}</span>`}<span>${a.nama}</span></div></td>
+              <td role="cell">${a.nisn || '-'}</td>
+              <td role="cell">${a.program_name || '-'}</td>
+              <td role="cell">${a.wave_name || '-'}</td>
+              <td role="cell"><span class="badge badge-${statusClass}">${a.status}</span></td>
+              <td role="cell">${formatRupiah(tagihan)}</td>
+              <td role="cell"><span class="badge badge-${payClass}">${getPaymentLabel(a.payment_status)}</span></td>
+              <td role="cell"><div class="flex items-center gap-2">${actions}</div></td>
+            </tr>
+          `;
+        }).join('');
+        
+        document.getElementById('emptyState').hidden = true;
+      }
+    }
+
+    function updateStats(rows) {
+      const stats = { total: 0, unpaid: 0, partial: 0, verified: 0, paid: 0 };
+      rows.forEach(r => {
+        stats.total++;
+        stats[r.payment_status] = (stats[r.payment_status] || 0) + 1;
+      });
+      document.getElementById('statsTotal').textContent = `Total: ${stats.total}`;
+      document.getElementById('statsUnpaid').textContent = `Unpaid: ${stats.unpaid}`;
+      document.getElementById('statsPartial').textContent = `Partial: ${stats.partial}`;
+      document.getElementById('statsVerifiedBadge').textContent = `Verified: ${stats.verified}`;
+      document.getElementById('statsPaid').textContent = `Paid: ${stats.paid}`;
+    }
+
+    async function loadSummary() {
+      if (!currentTenantId) { showToast('Masukkan Tenant ID', 'warning'); return; }
+      
+      const data = await api('/api/admin/spmb/finance/summary?tenant_id=' + encodeURIComponent(currentTenantId));
+      if (!data.success) {
+        showToast(data.message || 'Gagal memuat ringkasan', 'error');
+        return;
+      }
+      
+      const s = data.data;
+      document.getElementById('summaryTagihan').textContent = formatRupiah(s.total_tagihan);
+      document.getElementById('summaryDibayar').textContent = formatRupiah(s.total_dibayar);
+      document.getElementById('summaryPartial').textContent = formatRupiah(s.total_partial);
+      document.getElementById('summaryVerified').textContent = formatRupiah(s.total_verified);
+      document.getElementById('summarySisa').textContent = formatRupiah(s.sisa);
+      
+      document.getElementById('summaryCards').hidden = false;
+      showSummaryModal(s);
+    }
+
+    function showSummaryModal(s) {
+      const content = document.getElementById('summaryContent');
+      content.innerHTML = `
+        <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
+          <article class="stat-card"><div class="stat-content"><p class="stat-label">Total Tagihan</p><p class="stat-value">${formatRupiah(s.total_tagihan)}</p></div><div class="stat-icon primary"><i class="fa-solid fa-money-bill-wave"></i></div></article>
+          <article class="stat-card"><div class="stat-content"><p class="stat-label">Sisa Tagihan</p><p class="stat-value">${formatRupiah(s.sisa)}</p></div><div class="stat-icon danger"><i class="fa-solid fa-exclamation-triangle"></i></div></article>
+          <article class="stat-card"><div class="stat-content"><p class="stat-label">Dibayar (Paid)</p><p class="stat-value">${formatRupiah(s.total_dibayar)}</p></div><div class="stat-icon success"><i class="fa-solid fa-check-circle"></i></div></article>
+          <article class="stat-card"><div class="stat-content"><p class="stat-label">Partial</p><p class="stat-value">${formatRupiah(s.total_partial)}</p></div><div class="stat-icon warning"><i class="fa-solid fa-clock"></i></div></article>
+          <article class="stat-card"><div class="stat-content"><p class="stat-label">Verified</p><p class="stat-value">${formatRupiah(s.total_verified)}</p></div><div class="stat-icon info"><i class="fa-solid fa-shield-check"></i></div></article>
+        </div>
+        
+        ${s.per_wave && s.per_wave.length > 0 ? `
+          <div class="section-card" style="margin-top: 1rem;">
+            <header class="section-header"><h3 class="section-title">Per Gelombang</h3></header>
+            <div class="section-body compact">
+              <div class="spmb-table-container">
+                <table class="spmb-table">
+                  <thead><tr><th>Gelombang</th><th>Biaya</th><th>Pendaftar</th><th>Dibayar</th><th>Partial</th><th>Verified</th><th>Unpaid</th></tr></thead>
+                  <tbody>
+                    ${s.per_wave.map(w => `
+                      <tr><td>${w.wave_name}</td><td>${formatRupiah(w.registration_fee)}</td><td>${w.total_pendaftar}</td><td>${formatRupiah(w.total_dibayar)}</td><td>${formatRupiah(w.total_partial)}</td><td>${formatRupiah(w.total_verified)}</td><td>${formatRupiah(w.total_unpaid)}</td></tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+        
+        ${s.per_program && s.per_program.length > 0 ? `
+          <div class="section-card" style="margin-top: 1rem;">
+            <header class="section-header"><h3 class="section-title">Per Program</h3></header>
+            <div class="section-body compact">
+              <div class="spmb-table-container">
+                <table class="spmb-table">
+                  <thead><tr><th>Program</th><th>Pendaftar</th><th>Total Dibayar</th></tr></thead>
+                  <tbody>
+                    ${s.per_program.map(p => `
+                      <tr><td>${p.program_name}</td><td>${p.total_pendaftar}</td><td>${formatRupiah(p.total_dibayar)}</td></tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+      `;
+      
+      document.getElementById('summaryModal').hidden = false;
+    }
+
+    function closeSummaryModal() {
+      document.getElementById('summaryModal').hidden = true;
+    }
+
+    function openPaymentModal(appId, nama, currentStatus, currentAmount, tagihan) {
+      document.getElementById('paymentAppId').value = appId;
+      document.getElementById('paymentCurrentAmount').value = currentAmount;
+      document.getElementById('paymentCurrentStatus').value = currentStatus;
+      document.getElementById('paymentNama').textContent = nama;
+      document.getElementById('paymentStatusBadge').className = 'badge badge-' + paymentBadgeClass[currentStatus];
+      document.getElementById('paymentStatusBadge').textContent = getPaymentLabel(currentStatus);
+      document.getElementById('paymentTagihan').textContent = formatRupiah(tagihan);
+      document.getElementById('paymentAmount').value = '';
+      document.getElementById('paymentStatus').value = currentStatus === 'unpaid' ? 'partial' : 
+                                                      currentStatus === 'partial' ? 'verified' : 'paid';
+      document.getElementById('paymentNotes').value = '';
+      
+      const statusSelect = document.getElementById('paymentStatus');
+      statusSelect.innerHTML = '';
+      if (currentStatus === 'unpaid') {
+        statusSelect.innerHTML = '<option value="partial">Partial (Cicilan)</option><option value="verified">Verified</option><option value="paid">Paid (Lunas)</option>';
+      } else if (currentStatus === 'partial') {
+        statusSelect.innerHTML = '<option value="partial">Partial (Tambah Cicilan)</option><option value="verified">Verified</option><option value="paid">Paid (Lunas)</option>';
+      } else if (currentStatus === 'verified') {
+        statusSelect.innerHTML = '<option value="verified">Verified</option><option value="paid">Paid (Lunas)</option>';
+      } else {
+        statusSelect.innerHTML = '<option value="paid">Paid (Lunas)</option>';
+      }
+      
+      document.getElementById('paymentModal').hidden = false;
+    }
+
+    function closeModal() {
+      document.getElementById('paymentModal').hidden = true;
+    }
+
+    async function savePayment(e) {
+      e.preventDefault();
+      const appId = document.getElementById('paymentAppId').value;
+      const paymentAmount = parseFloat(document.getElementById('paymentAmount').value);
+      const paymentStatus = document.getElementById('paymentStatus').value;
+      const notes = document.getElementById('paymentNotes').value;
+      
+      if (!paymentAmount || paymentAmount <= 0) {
+        showToast('Jumlah bayar harus diisi', 'warning');
+        return;
+      }
+      
+      const data = await api('/api/admin/spmb/finance/applications/' + appId + '/payment?tenant_id=' + encodeURIComponent(currentTenantId || user.tenant_id || ''), {
+        method: 'PUT',
+        body: JSON.stringify({ tenant_id: currentTenantId || user.tenant_id || '', payment_status: paymentStatus, payment_amount: paymentAmount, notes })
+      });
+      
+      if (data.success) {
+        showToast('Status pembayaran diperbarui', 'success');
+        closeModal();
+        loadData();
+        loadSummary();
+      } else {
+        showToast(data.message || 'Gagal memperbarui', 'error');
+      }
+    }
+
+    async function viewReceipt(appId) {
+      showToast('Fitur kwitansi akan segera hadir', 'info');
+    }
+
+    function exportCSV() {
+      if (!currentTenantId) { showToast('Masukkan Tenant ID', 'warning'); return; }
+      window.open('/api/admin/spmb/monitoring/export?tenant_id=' + encodeURIComponent(currentTenantId) + '&format=csv', '_blank');
+    }
+
+    function logout() {
+      localStorage.removeItem('spmb_token');
+      localStorage.removeItem('spmb_user');
+      window.location.href = '/SPMB/spmb-login.html';
+    }
+
+    document.getElementById('paymentForm').addEventListener('submit', savePayment);
+    
+    loadWaves();
+  </script>
+</body>
+</html>

@@ -4,9 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Orang Tua - Anakku - YPWI Lutim</title>
+  <link rel="manifest" href="/manifest-portal-ortu.json">
+  <script>
+    // Tangkap event instalasi PWA sedini mungkin agar tombol Install langsung bisa memicu instalasi.
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__pwaDeferredPrompt = e;
+      var gateBtn = document.getElementById('installPortalBtn');
+      if (gateBtn) { gateBtn.disabled = false; gateBtn.textContent = 'Instal Sekarang'; }
+      var headerBtn = document.getElementById('portalInstallHeaderBtn');
+      if (headerBtn) { headerBtn.style.display = 'inline-flex'; }
+    });
+  </script>
+  <meta name="theme-color" content="#066e3a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link href="https://cdn.tailwindcss.com" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+  <link rel="stylesheet" href="/SPMB/css/spmb-design-system.css">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
     
@@ -226,9 +243,300 @@
         font-size: 24px;
       }
     }
+
+    /* ===== REDESIGN: design system SPMB dengan aksen hijau YPWI ===== */
+    :root {
+      --spmb-primary: #066e3a;
+      --spmb-primary-dark: #054d2a;
+      --spmb-primary-light: #e6f4ec;
+    }
+
+    body {
+      background: #f4f6f9;
+      color: #1e293b;
+      font-size: 17px;
+    }
+
+    /* Tangga perjalanan SPMB -> siswa aktif (kartu SPMB di portal) */
+    /* Kartu tab SPMB: header hero gradasi + kartu aplikasi */
+    /* Tab SPMB: kolom konten lebih sempit di tengah agar tidak penuh kiri-kanan */
+    #spmbTab > .spmb-card {
+      max-width: 760px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .spmb-tab-hero {
+      display: flex; gap: 16px; align-items: center;
+      background: linear-gradient(135deg, #066e3a 0%, #054d2a 100%);
+      color: #ffffff; padding: 22px 24px;
+    }
+    .spmb-hero-icon {
+      flex-shrink: 0; width: 56px; height: 56px; border-radius: 16px;
+      background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .25);
+      display: flex; align-items: center; justify-content: center; font-size: 24px;
+    }
+    .spmb-tab-hero-title { font-size: 1.125rem; font-weight: 800; letter-spacing: -0.01em; margin: 0; }
+    .spmb-tab-hero-desc { font-size: .875rem; color: rgba(255, 255, 255, .88); line-height: 1.6; margin-top: 4px; }
+    .spmb-app-card {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;
+      padding: 16px 18px; margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+      transition: box-shadow .15s ease;
+    }
+    .spmb-app-card:hover { box-shadow: 0 10px 24px -10px rgba(15, 23, 42, .22); }
+
+    .spmb-steps { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+    .spmb-step { flex: 1; min-width: 104px; text-align: center; font-size: 11px; line-height: 1.4; color: #9ca3af; }
+    .spmb-step .dot {
+      width: 26px; height: 26px; border-radius: 50%; margin: 0 auto 4px auto;
+      display: flex; align-items: center; justify-content: center;
+      background: #e5e7eb; color: #9ca3af; font-size: 11px; font-weight: 800;
+    }
+    .spmb-step.done { color: #065f46; font-weight: 700; }
+    .spmb-step.done .dot { background: #059669; color: #ffffff; }
+    .spmb-step.current { color: #1d4ed8; font-weight: 700; }
+    .spmb-step.current .dot { background: #2563eb; color: #ffffff; }
+
+    .portal-container {
+      max-width: 1120px;
+      padding: 24px 20px 40px;
+    }
+
+    .header-section {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+
+    .student-profile-card {
+      background: linear-gradient(135deg, #066e3a 0%, #054d2a 100%);
+      border-radius: 16px;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .info-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .payment-card {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      border-radius: 16px;
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .billing-card {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      border-radius: 16px;
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 1.0625rem;
+      color: #1e293b;
+      margin-bottom: 16px;
+    }
+
+    .amount-display { color: #059669; }
+
+    .btn-primary {
+      background: #066e3a;
+      border-radius: 12px;
+      padding: 10px 20px;
+      box-shadow: none;
+    }
+
+    .btn-primary:hover {
+      background: #054d2a;
+      transform: none;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    }
+
+    .nav-tabs {
+      gap: 6px;
+      margin-bottom: 20px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 6px;
+      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    }
+
+    .nav-tab {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 16px;
+      background: transparent;
+      color: #64748b;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-tab:hover { background: #f4f6f9; color: #1e293b; }
+
+    .nav-tab.active {
+      background: #066e3a;
+      border-color: #066e3a;
+      color: #ffffff;
+    }
+
+    .quick-stats { gap: 16px; margin-bottom: 20px; }
+
+    .stat-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      padding: 18px;
+      text-align: left;
+    }
+
+    .stat-value { color: #066e3a; font-size: 1.5rem; }
+    .stat-label { color: #64748b; font-size: 0.8125rem; }
+
+    .detail-row { border-bottom-color: #e2e8f0; }
+    .detail-label { color: #64748b; }
+    .detail-value { color: #1e293b; }
+
+    .status-badge { border-radius: 999px; }
+    .notification { border-radius: 12px; }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #066e3a;
+      box-shadow: 0 0 0 3px #e6f4ec;
+    }
+
+    @keyframes installGateIn {
+      from { opacity: 0; transform: translateY(10px) scale(.985); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* ===== Gerbang instal Android (modal aplikasi) ===== */
+    #androidInstallGate {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(15, 23, 42, .72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .install-gate-card {
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      padding: 2rem;
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, .45);
+      animation: installGateIn .18s ease;
+    }
+
+    .install-gate-icon {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 1rem auto;
+      border-radius: 22px;
+      background: #066e3a;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 10px 25px -5px rgba(6, 110, 58, .45);
+    }
+
+    .install-gate-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: .5rem;
+      letter-spacing: -0.01em;
+    }
+
+    .install-gate-desc {
+      font-size: .9375rem;
+      color: #64748b;
+      line-height: 1.65;
+    }
+
+    .install-manual-box {
+      text-align: left;
+      background: #f4f6f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: .8125rem;
+      color: #475569;
+      line-height: 1.7;
+    }
+
+    /* Navigasi bawah mobile: target sentuh besar, mudah dijangkau jempol */
+    @media (max-width: 768px) {
+      .portal-container { padding-bottom: 100px; }
+      .nav-tabs {
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        z-index: 900;
+        border-radius: 0;
+        border-left: none; border-right: none; border-bottom: none;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        margin-bottom: 0;
+      }
+      .nav-tab {
+        flex: 1 0 auto;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        font-size: 11px;
+        padding: 8px 12px;
+      }
+      .nav-tab i { font-size: 17px; }
+      body { font-size: 16px; }
+    }
   </style>
 </head>
 <body>
+  <!-- Wajib install di Android: portal hanya dapat digunakan dari aplikasi terinstal -->
+  <div id="androidInstallGate" style="display: none;">
+    <div class="spmb-card install-gate-card">
+      <div class="install-gate-icon">
+        <i class="fas fa-mobile-screen" aria-hidden="true"></i>
+      </div>
+      <h2 class="install-gate-title">Instal Aplikasi Portal Orang Tua</h2>
+      <p class="install-gate-desc spmb-mb-6">Agar dapat digunakan di Android, portal ini wajib diinstal sebagai aplikasi terlebih dahulu. Setelah terinstal, buka portal dari ikon di layar utama HP Anda.</p>
+      <div class="flex flex-col gap-2 spmb-mb-4">
+        <button id="installPortalBtn" type="button" class="spmb-btn spmb-btn-primary spmb-btn-lg w-full"><i class="fas fa-download"></i> Instal Aplikasi</button>
+        <button id="installLaterBtn" type="button" class="spmb-btn spmb-btn-secondary spmb-btn-lg w-full">Nanti</button>
+      </div>
+      <div id="installManualBox" class="install-manual-box">
+        <p style="font-weight: 700; margin-bottom: 4px; color: #1e293b;">Atau instal manual:</p>
+        <ol style="list-style: decimal; margin-left: 18px;">
+          <li>Ketuk menu ⋮ di pojok kanan atas browser</li>
+          <li>Pilih "Tambahkan ke Layar Utama" / "Instal aplikasi"</li>
+          <li>Konfirmasi instalasi, lalu buka dari ikon Portal Orang Tua</li>
+        </ol>
+      </div>
+    </div>
+  </div>
   <div class="portal-container">
     <!-- Header -->
     <div class="header-section">
@@ -247,6 +555,7 @@
             <div style="width: 12px; height: 12px; background: #10b981; border-radius: 50%;"></div>
             <span style="color: #10b981; font-weight: 600;">Terhubung</span>
           </div>
+          <button id="portalInstallHeaderBtn" type="button" class="btn-primary" onclick="triggerPwaInstall()" style="font-size: 14px; padding: 8px 16px;"><i class="fas fa-download"></i> Instal Aplikasi</button>
           <button onclick="logout()" class="btn-primary" style="font-size: 14px; padding: 8px 16px;">
             <i class="fas fa-sign-out-alt"></i> Keluar
           </button>
@@ -262,6 +571,10 @@
         </div>
         <div style="flex: 1; min-width: 300px;">
           <h2 id="studentName" style="font-size: 32px; font-weight: 800; margin: 0 0 10px 0;">Memuat data...</h2>
+          <div id="childSwitcherWrap" hidden style="margin-bottom: 12px;">
+            <label for="childSwitcher" style="font-size: 13px; opacity: 0.9; display: block; margin-bottom: 6px;">Lihat data anak:</label>
+            <select id="childSwitcher" class="px-3 py-2 rounded-lg text-gray-800 w-full" style="max-width: 340px;" onchange="switchChild(this.value)" aria-label="Pilih anak"></select>
+          </div>
           <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 10px;">
             <div style="display: flex; align-items: center; gap: 8px;">
               <i class="fas fa-id-card" style="font-size: 14px; opacity: 0.9;"></i>
@@ -296,43 +609,61 @@
     <div class="quick-stats">
       <div class="stat-box">
         <div class="stat-value" id="totalTunggakan">Rp 0</div>
-        <div class="stat-label">Total Tunggakan</div>
+        <div class="stat-label">Sisa Tagihan</div>
       </div>
       <div class="stat-box">
         <div class="stat-value" id="totalKelebihan">Rp 0</div>
-        <div class="stat-label">Total Kelebihan</div>
+        <div class="stat-label">Saldo Lebih Bayar</div>
       </div>
       <div class="stat-box">
         <div class="stat-value" id="bulanBerjalan">-</div>
-        <div class="stat-label">Periode Berjalan</div>
+        <div class="stat-label">Bulan Ini</div>
       </div>
       <div class="stat-box">
         <div class="stat-value" id="totalSiswa">1</div>
-        <div class="stat-label">Anak dalam Keluarga</div>
+        <div class="stat-label">Jumlah Anak</div>
       </div>
     </div>
     
 <!-- Navigation Tabs -->
      <div class="nav-tabs">
        <button class="nav-tab active" data-tab="dashboard" onclick="showTab('dashboard')">
-         <i class="fas fa-home"></i> Dashboard
+         <i class="fas fa-home"></i> Beranda
        </button>
        <button class="nav-tab" data-tab="payments" onclick="showTab('payments')">
-         <i class="fas fa-credit-card"></i> Pembayaran
+         <i class="fas fa-credit-card"></i> Riwayat Bayar
        </button>
        <button class="nav-tab" data-tab="billing" onclick="showTab('billing')">
-         <i class="fas fa-file-invoice-dollar"></i> Detail Tagihan
+         <i class="fas fa-file-invoice-dollar"></i> Tagihan
        </button>
        <button class="nav-tab" data-tab="attendance" onclick="showTab('attendance')">
          <i class="fas fa-calendar-check"></i> Absensi
        </button>
        <button class="nav-tab" data-tab="location" onclick="showTab('location')">
-         <i class="fas fa-map-marker-alt"></i> Lokasi Sekolah
+         <i class="fas fa-map-marker-alt"></i> Lokasi
+       </button>
+       <button class="nav-tab" data-tab="spmb" onclick="showTab('spmb')">
+         <i class="fas fa-graduation-cap"></i> SPMB
        </button>
      </div>
     
     <!-- Tab Content -->
     <div id="dashboardTab" class="tab-content">
+      <div id="parentSummaryCard" class="info-card" style="border-left: 6px solid #066e3a;">
+        <p id="parentGreeting" style="font-size: 18px; font-weight: 800; color: #065f46; margin-bottom: 6px;">Assalamu'alaikum, Ayah/Bunda</p>
+        <div id="parentSpmbStatus" hidden style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;"></div>
+        <p id="parentSummaryText" style="font-size: 15px; line-height: 1.7; color: #374151;">Memuat ringkasan anak Anda…</p>
+        <div id="parentNextStep" hidden style="margin-top: 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 12px 14px;">
+          <p style="font-weight: 800; color: #92400e; margin-bottom: 4px;"><i class="fas fa-flag"></i> Langkah Berikutnya</p>
+          <p id="parentNextStepText" style="font-size: 14px; color: #78350f; line-height: 1.6; margin-bottom: 10px;"></p>
+          <button type="button" id="parentNextStepBtn" class="btn-primary" onclick="showTab('billing')">Lihat Tagihan</button>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+          <button type="button" class="btn-primary" onclick="showTab('billing')"><i class="fas fa-file-invoice-dollar"></i> Lihat Tagihan</button>
+          <button type="button" class="btn-primary" onclick="showTab('attendance')" style="background: #374151;"><i class="fas fa-calendar-check"></i> Cek Absensi</button>
+          <button type="button" class="btn-primary" onclick="showTab('spmb')" style="background: #2563eb;"><i class="fas fa-graduation-cap"></i> Status Pendaftaran SPMB</button>
+        </div>
+      </div>
       <h3 class="section-title">
         <i class="fas fa-chart-pie" style="color: #4f46e5;"></i>
         Ringkasan Keuangan
@@ -507,8 +838,31 @@
     </div>
   </div>
   
+  <!-- SPMB Tab -->
+  <div id="spmbTab" class="tab-content hidden">
+    <div class="spmb-card" style="overflow: hidden; padding: 0;">
+      <div class="spmb-tab-hero">
+        <span class="spmb-hero-icon" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
+        <div>
+          <h3 class="spmb-tab-hero-title">Pendaftaran SPMB Anak</h3>
+          <p class="spmb-tab-hero-desc">Status pendaftaran anak yang sedang mengikuti SPMB di sekolah mana pun, berdasarkan nomor WA akun Anda.</p>
+        </div>
+      </div>
+      <div style="padding: 24px 28px;">
+      <div id="spmbWaFallback" class="mb-4 flex gap-2" hidden>
+        <input type="tel" id="spmbWaInput" class="px-3 py-2 border border-gray-300 rounded-lg flex-1" placeholder="Nomor WA yang dipakai saat mendaftar" inputmode="tel">
+        <button type="button" onclick="loadSpmbApplications()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium text-sm">Lihat</button>
+      </div>
+      <div id="spmbApplicationsList">
+        <p style="font-size: 13px; color: #6b7280;">Memuat pendaftaran…</p>
+      </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toastNotification" class="notification" style="display: none;"></div>
+  <script src="/pwa-register.js"></script>
   
 <script>
      // Global variables
@@ -517,8 +871,79 @@
      let currentBilling = [];
      let currentAttendance = [];
     
+// ===== Wajib install di Android (PWA) =====
+     let deferredInstallPrompt = null;
+     window.addEventListener('beforeinstallprompt', (e) => {
+       e.preventDefault();
+       deferredInstallPrompt = e;
+       window.__pwaDeferredPrompt = e;
+       const btn = document.getElementById('installPortalBtn');
+       if (btn) { btn.disabled = false; btn.textContent = 'Instal Sekarang'; }
+       const headerBtn = document.getElementById('portalInstallHeaderBtn');
+       if (headerBtn) headerBtn.style.display = 'inline-flex';
+     });
+
+     async function triggerPwaInstall() {
+       if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+         showToast('Aplikasi Portal Orang Tua sudah terinstal.', 'info');
+         return;
+       }
+       const promptEvent = window.__pwaDeferredPrompt || deferredInstallPrompt;
+       if (promptEvent) {
+         try {
+           promptEvent.prompt();
+           await promptEvent.userChoice;
+         } catch (e) {}
+         window.__pwaDeferredPrompt = null;
+         deferredInstallPrompt = null;
+         return;
+       }
+       const manualBox = document.getElementById('installManualBox');
+       if (manualBox) {
+         manualBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+         manualBox.style.outline = '3px solid #066e3a';
+         setTimeout(() => { manualBox.style.outline = ''; }, 2500);
+       }
+       showToast('Buka menu ⋮ browser, lalu pilih "Tambahkan ke Layar Utama" / "Instal aplikasi".', 'info');
+     }
+     window.addEventListener('appinstalled', () => {
+       const gate = document.getElementById('androidInstallGate');
+       if (gate) gate.style.display = 'none';
+       setTimeout(() => window.location.reload(), 400);
+     });
+     function portalInstallGateNeeded() {
+       try {
+         if (sessionStorage.getItem('portalInstallDismissed') === '1') return false;
+       } catch (e) {}
+       const isAndroid = /Android/i.test(navigator.userAgent || '');
+       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+       return isAndroid && !isStandalone;
+     }
+
 // Initialize the page
      document.addEventListener('DOMContentLoaded', function() {
+       const installBtn = document.getElementById('installPortalBtn');
+       if (installBtn) {
+         installBtn.addEventListener('click', () => triggerPwaInstall());
+       }
+       const headerInstallBtn = document.getElementById('portalInstallHeaderBtn');
+       if (headerInstallBtn && (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true)) {
+         headerInstallBtn.style.display = 'none';
+       }
+       if (portalInstallGateNeeded()) {
+         const gate = document.getElementById('androidInstallGate');
+         if (gate) gate.style.display = 'flex';
+         const laterBtn = document.getElementById('installLaterBtn');
+         if (laterBtn) {
+           laterBtn.addEventListener('click', () => {
+             try { sessionStorage.setItem('portalInstallDismissed', '1'); } catch (e) {}
+             if (gate) gate.style.display = 'none';
+             showToast('Anda dapat menginstal aplikasi kapan saja lewat tombol Instal Aplikasi di header portal.', 'info');
+             window.location.reload();
+           });
+         }
+         return;
+       }
        // Check if parent is logged in
        const parentToken = localStorage.getItem('parentToken');
        const parentData = JSON.parse(localStorage.getItem('parentData') || '{}');
@@ -549,6 +974,222 @@
      });
     
 // Load students data
+    function selectedBillingStudent() {
+      const arr = (window.parentBillingData && window.parentBillingData.students) || [];
+      if (!arr.length) return null;
+      if (currentStudent) {
+        const found = arr.find(s => String(s.id) === String(currentStudent.id));
+        if (found) return found;
+      }
+      return arr[0];
+    }
+
+    function applyCurrentStudent() {
+      if (!currentStudent) return;
+      document.getElementById('studentName').textContent = currentStudent.nama_siswa;
+      document.getElementById('studentNisn').textContent = currentStudent.nisn;
+      document.getElementById('studentNis').textContent = currentStudent.nis;
+      document.getElementById('schoolName').textContent = currentStudent.nama_sekolah;
+      document.getElementById('studentClass').textContent = formatKelas(currentStudent.tingkatan, currentStudent.nama_kelas);
+      const photoElement = document.getElementById('studentPhoto');
+      if (currentStudent.photo) {
+        photoElement.src = currentStudent.photo;
+      } else {
+        photoElement.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentStudent.nama_siswa)}&size=200&background=4f46e5&color=fff`;
+      }
+      const statusEl = document.getElementById('studentStatus');
+      if (statusEl) statusEl.textContent = currentStudent.virtual ? 'Proses SPMB' : (currentStudent.status === 'alumni' ? 'Alumni' : 'Aktif');
+    }
+
+    // Anak yang masih tahap SPMB (belum menjadi siswa terdaftar) disatukan ke pemilih anak yang sama.
+    async function mergeSpmbVirtualChildren() {
+      try {
+        const apps = await fetchParentSpmbApplications();
+        const enrolled = window.parentStudents || [];
+        const enrolledIds = new Set(enrolled.map(s => String(s.id)));
+        const virtuals = (apps || [])
+          .filter(a => !a.student_id || !enrolledIds.has(String(a.student_id)))
+          .map(a => ({
+            virtual: true,
+            id: 'spmb-' + a.id,
+            nama_siswa: a.nama,
+            nama_sekolah: a.nama_sekolah || '',
+            nama_kelas: null,
+            tingkatan: null,
+            status: 'SPMB',
+            aplikasi: a
+          }));
+        window.parentSpmbChildren = virtuals;
+        const sel = document.getElementById('childSwitcher');
+        const wrap = document.getElementById('childSwitcherWrap');
+        if (!sel || !wrap) return;
+        if (enrolled.length + virtuals.length <= 1) { wrap.hidden = true; return; }
+        wrap.hidden = false;
+        const cur = currentStudent ? String(currentStudent.id) : '';
+        sel.innerHTML =
+          enrolled.map(s => `<option value="${s.id}" ${String(s.id) === cur ? 'selected' : ''}>${s.nama_siswa || 'Anak'}</option>`).join('') +
+          virtuals.map(v => `<option value="${v.id}" ${String(v.id) === cur ? 'selected' : ''}>${v.nama_siswa || 'Anak'} — SPMB</option>`).join('');
+      } catch (e) { /* pemilih anak tetap dari siswa terdaftar */ }
+    }
+
+    function populateChildSwitcher(students) {
+      const wrap = document.getElementById('childSwitcherWrap');
+      const sel = document.getElementById('childSwitcher');
+      if (!wrap || !sel) return;
+      if (!students || students.length <= 1) { wrap.hidden = true; return; }
+      wrap.hidden = false;
+      sel.innerHTML = students.map(s => `<option value="${s.id}" ${currentStudent && String(s.id) === String(currentStudent.id) ? 'selected' : ''}>${s.nama_siswa || 'Anak'}</option>`).join('');
+    }
+
+    function switchChild(id) {
+      if (String(id).startsWith('spmb-')) {
+        const virt = (window.parentSpmbChildren || []).find(v => String(v.id) === String(id));
+        if (!virt) return;
+        currentStudent = virt;
+        applyCurrentStudent();
+        updateParentSummary();
+        showTab('spmb');
+        return;
+      }
+      const list = window.parentStudents || [];
+      const found = list.find(s => String(s.id) === String(id));
+      if (!found) return;
+      currentStudent = found;
+      applyCurrentStudent();
+      updateQuickStats();
+      if (typeof loadPaymentsData === 'function') loadPaymentsData();
+      if (typeof loadBillingData === 'function') loadBillingData();
+      if (typeof loadAttendanceData === 'function') loadAttendanceData();
+      if (typeof loadSchoolLocation === 'function') loadSchoolLocation();
+      setTimeout(updateParentSummary, 1200);
+      showToast('Menampilkan data ' + (found.nama_siswa || 'anak Anda'), 'success');
+    }
+
+    function setNextStep(text, btnLabel, tabName) {
+      const wrap = document.getElementById('parentNextStep');
+      const txt = document.getElementById('parentNextStepText');
+      const btn = document.getElementById('parentNextStepBtn');
+      if (!wrap || !txt) return;
+      if (!text) { wrap.hidden = true; return; }
+      wrap.hidden = false;
+      txt.textContent = text;
+      if (btn) {
+        if (btnLabel && tabName) {
+          btn.hidden = false;
+          btn.innerHTML = btnLabel;
+          btn.onclick = () => showTab(tabName);
+        } else {
+          btn.hidden = true;
+        }
+      }
+    }
+
+    function spmbScheduleHtml(a) {
+      const raw = a.jadwal_kegiatan || '';
+      const items = String(raw).split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+        const idx = line.indexOf('|');
+        return idx > 0 ? { date: line.slice(0, idx).trim(), kegiatan: line.slice(idx + 1).trim() } : { date: '', kegiatan: line };
+      });
+      if (!items.length) return '';
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const rows = items.map(it => {
+        let stateLabel = 'Terjadwal', stateColor = '#2563eb', stateBg = '#dbeafe';
+        let dateLabel = '-';
+        if (it.date) {
+          const d = new Date(it.date + 'T00:00:00');
+          if (!isNaN(d)) {
+            dateLabel = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+            if (d.getTime() === today.getTime()) { stateLabel = 'Hari Ini'; stateColor = '#92400e'; stateBg = '#fef3c7'; }
+            else if (d.getTime() < today.getTime()) { stateLabel = 'Sudah Lewat'; stateColor = '#6b7280'; stateBg = '#f3f4f6'; }
+          }
+        }
+        return `<div style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed #e5e7eb;">
+          <span style="flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: ${stateColor}; background: ${stateBg};">${stateLabel}</span>
+          <span style="font-size: 13px; color: #374151; line-height: 1.5;"><strong>${dateLabel}</strong> — ${it.kegiatan}</span>
+        </div>`;
+      }).join('');
+      return `<div style="margin-top: 10px;"><p style="font-weight: 800; color: #1d4ed8; font-size: 13px; margin-bottom: 2px;"><i class="fas fa-calendar-days"></i> Jadwal Kegiatan ${a.nama || 'Anak'}</p>${rows}</div>`;
+    }
+
+    function spmbJourneyHtml(a) {
+      const paidDone = a.payment_status === 'paid' || a.payment_status === 'verified';
+      const acceptedDone = a.status === 'accepted' || a.status === 'enrolled';
+      const enrolledDone = a.status === 'enrolled';
+      const steps = [
+        { label: 'Formulir & Bukti Terkirim', state: 'done' },
+        { label: 'Pembayaran Lunas & Terverifikasi', state: paidDone ? 'done' : 'current' },
+        { label: 'Diverifikasi & Diterima', state: acceptedDone ? 'done' : ((a.status === 'verified' && paidDone) ? 'current' : 'todo') },
+        { label: 'Mengikuti Jadwal Kegiatan', state: enrolledDone ? 'done' : (a.status === 'accepted' ? 'current' : 'todo') },
+        { label: 'Aktif di Kelas (Naik Kelas)', state: enrolledDone ? 'done' : 'todo' }
+      ];
+      return `<div class="spmb-steps" aria-label="Tahapan pendaftaran">${steps.map((s, i) => `<div class="spmb-step ${s.state}"><span class="dot">${s.state === 'done' ? '<i class="fas fa-check"></i>' : (i + 1)}</span>${s.label}</div>`).join('')}</div>`;
+    }
+
+    async function updateParentSummary() {
+      const greetEl = document.getElementById('parentGreeting');
+      const txtEl = document.getElementById('parentSummaryText');
+      if (!txtEl) return;
+      let parentName = 'Ayah/Bunda';
+      try {
+        const pd = JSON.parse(localStorage.getItem('parentData') || '{}');
+        if (pd.nama_orang_tua) parentName = pd.nama_orang_tua;
+      } catch (e) {}
+      if (greetEl) greetEl.textContent = "Assalamu'alaikum, " + parentName;
+      // Status SPMB anak adalah hal utama yang perlu tampil bagi orang tua.
+      const spmbWrap = document.getElementById('parentSpmbStatus');
+      if (spmbWrap) {
+        try {
+          const apps = await fetchParentSpmbApplications();
+          if (apps.length) {
+            const sLabels = { pending: 'Menunggu Verifikasi', verified: 'Terverifikasi', accepted: 'Diterima', enrolled: 'Siswa Aktif', rejected: 'Ditolak' };
+            const pLabels = { unpaid: 'Belum Bayar', partial: 'Terbayar Sebagian', verified: 'Pembayaran Terverifikasi', paid: 'Lunas' };
+            spmbWrap.hidden = false;
+            spmbWrap.innerHTML = '<p style="font-weight: 800; color: #1d4ed8; margin-bottom: 4px; font-size: 15px;"><i class="fas fa-graduation-cap"></i> Status SPMB Anak:</p>' +
+              apps.map(a => '<p style="font-size: 14px; color: #1e3a8a; line-height: 1.6; margin: 2px 0;">• <strong>' + (a.nama || '-') + '</strong> (' + (a.nama_sekolah || '-') + ') — <strong>' + (sLabels[a.status] || a.status || '-') + '</strong> · Pembayaran: ' + (pLabels[a.payment_status] || a.payment_status || '-') + '</p>').join('');
+          } else {
+            spmbWrap.hidden = true;
+            spmbWrap.innerHTML = '';
+          }
+        } catch (e) { spmbWrap.hidden = true; }
+      }
+      if (currentStudent && currentStudent.virtual) {
+        const a = currentStudent.aplikasi || {};
+        const sLabels2 = { pending: 'Menunggu Verifikasi', verified: 'Terverifikasi', accepted: 'Diterima', enrolled: 'Siswa Aktif', rejected: 'Ditolak' };
+        const pLabels2 = { unpaid: 'Belum Bayar', partial: 'Terbayar Sebagian', verified: 'Pembayaran Terverifikasi', paid: 'Lunas' };
+        txtEl.textContent = 'Anak Anda, ' + (currentStudent.nama_siswa || '-') + ', sedang dalam tahap pendaftaran SPMB di ' + (a.nama_sekolah || currentStudent.nama_sekolah || 'sekolah') + '. Pantau perkembangannya pada tab SPMB.';
+        if (a.status === 'rejected') {
+          setNextStep('Pendaftaran ini ditolak. Silakan hubungi panitia sekolah untuk informasi lebih lanjut.', '', '');
+        } else if (a.payment_status === 'paid' || a.payment_status === 'verified') {
+          setNextStep('Pembayaran biaya pendaftaran sudah terverifikasi bendahara. Selanjutnya menunggu keputusan panitia (diterima). Setelah diterima, anak Anda resmi menjadi siswa aktif dan muncul di Beranda, Tagihan, dan Absensi.', '<i class="fas fa-graduation-cap"></i> Lihat Status SPMB', 'spmb');
+        } else if (a.payment_status === 'partial') {
+          setNextStep('Pembayaran biaya pendaftaran baru terbayar sebagian. Lunasi sisanya agar dapat diverifikasi bendahara dan diteruskan ke penerimaan.', '<i class="fas fa-graduation-cap"></i> Lihat Status SPMB', 'spmb');
+        } else {
+          setNextStep('Langkah pertama: selesaikan pembayaran biaya pendaftaran sesuai nominal pada kartu SPMB anak Anda, lalu unggah buktinya agar diverifikasi bendahara sekolah.', '<i class="fas fa-graduation-cap"></i> Lihat Status SPMB', 'spmb');
+        }
+        return;
+      }
+      if (!currentStudent) {
+        txtEl.textContent = 'Belum ada anak yang bersekolah. Anak yang sedang dalam tahap pendaftaran SPMB dapat dipantau pada tab SPMB.';
+        setNextStep('', '', '');
+        return;
+      }
+      const child = currentStudent.nama_siswa || 'Anak Anda';
+      const statusText = (document.getElementById('paymentStatus')?.textContent || '').trim();
+      const remaining = (document.getElementById('remainingTunggakan')?.textContent || '').trim();
+      const due = (document.getElementById('dueDate')?.textContent || '').trim();
+      const month = (document.getElementById('currentMonth')?.textContent || '').trim();
+      let sentence = 'Anak Anda, ' + child + ', sedang bersekolah dengan status aktif.';
+      if (month && month !== '-') sentence += ' Tagihan bulan ' + month + ': ' + (statusText || '-');
+      if (remaining) sentence += ' Sisa tagihan ' + remaining + (due && due !== '-' ? ' (jatuh tempo ' + due + ')' : '') + '.';
+      txtEl.textContent = sentence;
+      const remainingNum = Number((remaining || '').replace(/[^0-9]/g, ''));
+      if (remainingNum > 0) {
+        setNextStep('Ada sisa tagihan ' + remaining + (due && due !== '-' ? ' dengan jatuh tempo ' + due : '') + '. Silakan selesaikan pembayarannya pada tab Tagihan.', '<i class="fas fa-file-invoice-dollar"></i> Lihat & Bayar Tagihan', 'billing');
+      } else {
+        setNextStep('Tidak ada tunggakan saat ini. Terima kasih sudah melunasi tagihan anak Anda.', '', '');
+      }
+    }
+
      async function loadStudentsData() {
        try {
          // Get students from API
@@ -556,7 +1197,9 @@
          const students = response.data || [];
          
          if (students.length === 0) {
-           showToast('Tidak ada data siswa yang ditemukan', 'warning');
+           // Belum ada anak yang bersekolah (mis. baru tahap SPMB): langsung buka tab Pendaftaran SPMB
+           // agar status pendaftarannya langsung terbaca di portal.
+           if (typeof showTab === 'function') showTab('spmb');
            return;
          }
          
@@ -568,22 +1211,19 @@
          currentStudent = students[0];
          
          // Update UI with student data
-         document.getElementById('studentName').textContent = currentStudent.nama_siswa;
-         document.getElementById('studentNisn').textContent = currentStudent.nisn;
-         document.getElementById('studentNis').textContent = currentStudent.nis;
-         document.getElementById('schoolName').textContent = currentStudent.nama_sekolah;
-         document.getElementById('studentClass').textContent = formatKelas(currentStudent.tingkatan, currentStudent.nama_kelas);
-         
-         // Set photo
-         const photoElement = document.getElementById('studentPhoto');
-         if (currentStudent.photo) {
-           photoElement.src = currentStudent.photo;
-         } else {
-           photoElement.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentStudent.nama_siswa)}&size=200&background=4f46e5&color=fff`;
-         }
-         
+         applyCurrentStudent();
+         populateChildSwitcher(students);
+         mergeSpmbVirtualChildren();
+
          // Update quick stats
          updateQuickStats();
+         setTimeout(updateParentSummary, 1200);
+
+         // Bila ada pendaftaran SPMB yang sedang berjalan, tampilkan tab SPMB lebih dulu
+         // agar statusnya langsung terbaca oleh orang tua.
+         fetchParentSpmbApplications().then(apps => {
+           if (apps && apps.length && typeof showTab === 'function') showTab('spmb');
+         }).catch(() => {});
          
          showToast('Data siswa berhasil dimuat', 'success');
          
@@ -607,7 +1247,7 @@
            return;
          }
          
-         const studentId = window.parentStudents[0].id;
+         const studentId = (currentStudent && currentStudent.id) || window.parentStudents[0].id;
          const response = await apiCall(`/parent/payment-history/${studentId}`);
          const data = response.data || {};
          
@@ -747,7 +1387,7 @@
            return;
          }
          
-         const studentId = window.parentStudents[0].id;
+         const studentId = (currentStudent && currentStudent.id) || window.parentStudents[0].id;
          const response = await apiCall(`/parent/student-attendance/${studentId}`);
          const data = response.data || {};
          
@@ -798,7 +1438,7 @@
            const radius = 100;
            
            // Update UI
-           document.getElementById('schoolNameDisplay').textContent = currentStudent.nama_sekolah || 'SD YPWI Lutim';
+           document.getElementById('schoolNameDisplay').textContent = (currentStudent && currentStudent.nama_sekolah) || 'SD YPWI Lutim';
            document.getElementById('schoolAddress').textContent = address;
            document.getElementById('schoolRadius').textContent = radius + ' meter';
            document.getElementById('radiusValue').textContent = radius;
@@ -1061,8 +1701,8 @@
          if (firstStudent.bulan_berjalan) {
            bulanBerjalan = formatMonth(firstStudent.bulan_berjalan);
          } else if (billingData.students && billingData.students.length > 0 && 
-                   billingData.students[0].tagihan && billingData.students[0].tagihan.length > 0) {
-           bulanBerjalan = formatMonth(billingData.students[0].tagihan[0].periode);
+                   selectedBillingStudent() && selectedBillingStudent().tagihan && selectedBillingStudent().tagihan.length > 0) {
+           bulanBerjalan = formatMonth(selectedBillingStudent().tagihan[0].periode);
          }
        } else if (currentBilling.length > 0) {
          bulanBerjalan = formatMonth(currentBilling[0].bulan);
@@ -1072,7 +1712,7 @@
         document.getElementById('totalSiswa').textContent = window.parentStudents ? window.parentStudents.length.toString() : '1';
         
         // Calculate real values from API data
-        const firstStudent = window.parentStudents && window.parentStudents.length > 0 ? window.parentStudents[0] : null;
+        const firstStudent = currentStudent || (window.parentStudents && window.parentStudents.length > 0 ? window.parentStudents[0] : null);
         const monthlyFee = firstStudent && firstStudent.iuran_bulanan ? parseFloat(firstStudent.iuran_bulanan) : 0;
         
         // Calculate paid this month from billing data
@@ -1121,12 +1761,13 @@
          statusBadge.textContent = 'Lunas';
        }
        
-       // Update due date (use first student's first bill due date)
+       // Update due date (use selected student's first bill due date)
+       const selBillingStudent = selectedBillingStudent();
        if (window.parentBillingData && window.parentBillingData.students && 
            window.parentBillingData.students.length > 0 && 
-           window.parentBillingData.students[0].tagihan && 
-           window.parentBillingData.students[0].tagihan.length > 0) {
-         const firstBill = window.parentBillingData.students[0].tagihan[0];
+           selBillingStudent && selBillingStudent.tagihan && 
+           selBillingStudent.tagihan.length > 0) {
+         const firstBill = selBillingStudent.tagihan[0];
          document.getElementById('startDate').textContent = formatDate(firstBill.periode + '-01');
          document.getElementById('dueDate').textContent = formatDate(firstBill.due_date);
          
@@ -1158,8 +1799,8 @@ function renderRecentBillingList() {
        let recentBilling = [];
        if (window.parentBillingData && window.parentBillingData.students && 
            window.parentBillingData.students.length > 0) {
-         // Get billing from first student (we could enhance this to show all students)
-         recentBilling = window.parentBillingData.students[0].tagihan || [];
+         const selStu = selectedBillingStudent();
+         recentBilling = (selStu && selStu.tagihan) || [];
        } else {
          recentBilling = currentBilling;
        }
@@ -1237,6 +1878,7 @@ function renderRecentBillingList() {
        // Load tab-specific data if needed
        if (tabName === 'dashboard') {
          renderRecentBillingList();
+         setTimeout(updateParentSummary, 300);
        } else if (tabName === 'billing') {
          const select = document.getElementById('billingMonthSelect');
          if (select.value) {
@@ -1245,9 +1887,139 @@ function renderRecentBillingList() {
              renderBillingDetails(selectedBilling);
            }
          }
+       } else if (tabName === 'spmb') {
+         loadSpmbApplications();
        }
      }
     
+// ===== Pendaftaran SPMB (anak yang sedang dalam tahap SPMB) =====
+     function getParentWaForSpmb() {
+       try {
+         const pd = JSON.parse(localStorage.getItem('parentData') || '{}');
+         const fromAccount = String(pd.no_wa || pd.phone || pd.no_hp || pd.whatsapp || pd.phoneNumber || '').trim();
+         if (fromAccount) return fromAccount;
+       } catch (e) {}
+       const input = document.getElementById('spmbWaInput');
+       return input ? input.value.trim() : '';
+     }
+
+    let spmbAppsCache = null;
+     async function fetchParentSpmbApplications(force) {
+       if (spmbAppsCache && !force) return spmbAppsCache;
+       const phone = getParentWaForSpmb().replace(/\D/g, '');
+       if (phone.length < 9) return [];
+       const res = await fetch('/api/spmb/student/by-parent?phone=' + encodeURIComponent(phone));
+       const d = await res.json();
+       spmbAppsCache = (d.success && d.data) ? (d.data.applications || []) : [];
+       return spmbAppsCache;
+     }
+
+     async function loadSpmbApplications() {
+       const list = document.getElementById('spmbApplicationsList');
+       if (!list) return;
+       const fallback = document.getElementById('spmbWaFallback');
+       const phone = getParentWaForSpmb().replace(/\D/g, '');
+       if (phone.length < 9) {
+         if (fallback) fallback.hidden = false;
+         list.innerHTML = '<p style="font-size: 13px; color: #6b7280;">Masukkan nomor WA yang dipakai saat mendaftar untuk melihat status SPMB anak Anda.</p>';
+         return;
+       }
+       if (fallback) fallback.hidden = true;
+       list.innerHTML = '<p style="font-size: 13px; color: #6b7280;">Memuat pendaftaran…</p>';
+       try {
+         const applications = await fetchParentSpmbApplications(true);
+         renderSpmbApplications(applications);
+       } catch (e) {
+         list.innerHTML = '<p style="font-size: 13px; color: #dc2626;">Tidak dapat terhubung ke server.</p>';
+       }
+     }
+
+    function portalFileUrl(path) {
+       if (!path) return '';
+       const idx = path.indexOf('public/');
+       const rel = idx >= 0 ? path.slice(idx + 7) : path.replace(/^\/+/, '');
+       return '/' + rel;
+     }
+
+    function copyVaText(btn) {
+       const va = btn && btn.dataset ? btn.dataset.va : '';
+       if (!va) return;
+       const done = () => showToast('Nomor VA tersalin', 'success');
+       if (navigator.clipboard && navigator.clipboard.writeText) {
+         navigator.clipboard.writeText(va).then(done).catch(() => showToast('Gagal menyalin VA', 'error'));
+       } else {
+         showToast('Browser tidak mendukung salin otomatis', 'warning');
+       }
+     }
+
+     function renderSpmbApplications(applications) {
+       const list = document.getElementById('spmbApplicationsList');
+       if (!list) return;
+       if (!applications.length) {
+         list.innerHTML = '<div style="text-align:center;padding:28px 16px;color:#6b7280;"><div style="font-size:34px;margin-bottom:10px;color:#9ca3af;"><i class="fas fa-folder-open"></i></div><p style="font-size:14px;line-height:1.6;">Belum ada pendaftaran SPMB yang ditemukan untuk nomor WA ini.<br>Anak yang sudah bersekolah tetap dapat dilihat pada tab Beranda.</p></div>';
+         return;
+       }
+       const statusMeta = {
+         pending: ['Menunggu Verifikasi', '#b45309', '#fef3c7'],
+         verified: ['Terverifikasi', '#0369a1', '#e0f2fe'],
+         accepted: ['Diterima', '#047857', '#d1fae5'],
+         enrolled: ['Terdaftar', '#047857', '#d1fae5'],
+         rejected: ['Ditolak', '#b91c1c', '#fee2e2']
+       };
+       const paymentMeta = {
+         unpaid: ['Belum Bayar', '#b45309', '#fef3c7'],
+         partial: ['Terbayar Sebagian', '#0369a1', '#e0f2fe'],
+         verified: ['Pembayaran Terverifikasi', '#4338ca', '#e0e7ff'],
+         paid: ['Lunas', '#047857', '#d1fae5']
+       };
+       const groups = new Map();
+       applications.forEach(a => {
+         const k = a.nama_sekolah || a.tenant_id || '-';
+         if (!groups.has(k)) groups.set(k, []);
+         groups.get(k).push(a);
+       });
+       list.innerHTML = [...groups.entries()].map(([school, items]) => `
+         <p style="font-size: 13px; font-weight: 700; color: #4f46e5; margin: 14px 0 6px 0;">${school}</p>
+         ${items.map(a => {
+           const sm = statusMeta[a.status] || [a.status || '-', '#374151', '#f3f4f6'];
+           const pm = paymentMeta[a.payment_status] || [a.payment_status || '-', '#374151', '#f3f4f6'];
+           const progWave = [a.program_name, a.tahun_ajaran ? ('TA ' + a.tahun_ajaran) : '', a.wave_name].filter(Boolean).join(' · ');
+           const biaya = Number(a.biaya_pendaftaran) > 0 ? 'Rp ' + Number(a.biaya_pendaftaran).toLocaleString('id-ID') : '';
+           const terbayar = Number(a.payment_amount) > 0 ? 'Rp ' + Number(a.payment_amount).toLocaleString('id-ID') : '';
+           const initials = (a.nama || '?').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+           return `
+           <article class="spmb-app-card">
+             <div style="display: flex; align-items: center; gap: 12px;">
+               ${a.foto_path ? `<img src="${portalFileUrl(a.foto_path)}" alt="Foto ${a.nama || ''}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #e5e7eb;flex-shrink:0;">` : `<span style="width:44px;height:44px;border-radius:50%;background:#e6f4ec;color:#066e3a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0;">${initials}</span>`}
+               <p style="font-weight: 700; font-size: 15px; color: #111827; margin: 0;">${a.nama || '-'}</p>
+             </div>
+             <p style="font-size: 12px; color: #6b7280; margin-top: 4px; line-height: 1.6;">
+               No. Pendaftaran: <strong>#${a.id}</strong><br>
+               ${progWave ? progWave + '<br>' : ''}
+               Terdaftar: ${formatDate(a.created_at)}
+               ${biaya ? '<br>Biaya pendaftaran: ' + biaya + (terbayar ? ' · Terbayar: ' + terbayar : '') : ''}
+               ${a.va_number ? '<br>Virtual Account: <strong>' + a.va_number + '</strong> <button type="button" data-va="' + a.va_number + '" onclick="event.stopPropagation(); copyVaText(this)" style="font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;cursor:pointer;">Salin VA</button>' : ''}
+             </p>
+             <p style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;">
+               <span style="font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: ${sm[1]}; background: ${sm[2]};">${sm[0]}</span>
+               <span style="font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: ${pm[1]}; background: ${pm[2]};">${pm[0]}</span>
+             </p>
+             ${a.biaya_masuk ? `<div style="margin-top:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px 14px;">
+               <p style="font-weight:800;color:#065f46;font-size:13px;margin-bottom:6px;"><i class="fas fa-money-bill-wave"></i> Rincian Biaya Masuk</p>
+               ${(a.biaya_masuk.items || []).map(it => {
+                 const itemTotal = (it.children && it.children.length) ? it.children.reduce((s, c) => s + (Number(c.nominal) || 0), 0) : (Number(it.nominal) || 0);
+                 return `<p style="font-size:13px;color:#374151;line-height:1.6;margin:2px 0;">• ${it.keterangan || '-'} — <strong>Rp ${itemTotal.toLocaleString('id-ID')}</strong></p>` +
+                   (it.children || []).map(c => `<p style="font-size:12px;color:#6b7280;margin:1px 0 1px 18px;">↳ ${c.keterangan || '-'} — Rp ${(Number(c.nominal) || 0).toLocaleString('id-ID')}</p>`).join('');
+               }).join('')}
+               <p style="font-weight:800;color:#065f46;font-size:13px;margin-top:8px;">Total Biaya Masuk: Rp ${(Number(a.biaya_masuk.total) || 0).toLocaleString('id-ID')}</p>
+             </div>` : ''}
+             ${spmbJourneyHtml(a)}
+             ${spmbScheduleHtml(a)}
+           </article>`;
+         }).join('')}
+       `).join('');
+     }
+
 // Helper functions
      function formatCurrency(amount) {
        return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
@@ -1336,8 +2108,7 @@ function loadBillingDetails() {
        
        if (window.parentBillingData && window.parentBillingData.students && 
            window.parentBillingData.students.length > 0) {
-         // Find the billing for the first student (we could enhance this to let parents select student)
-         const firstStudent = window.parentBillingData.students[0];
+         const firstStudent = selectedBillingStudent();
          selectedBilling = firstStudent.tagihan.find(b => b.periode === select.value);
        } else {
          // Fallback to currentBilling

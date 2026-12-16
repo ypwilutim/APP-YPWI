@@ -3,415 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pendaftaran Panitia SPMB - Penerimaan Siswa</title>
-  <link rel="stylesheet" href="/SPMB/css/tailwind.css">
-  <link rel="stylesheet" href="/SPMB/css/spmb-theme.css">
+  <title>Pendaftaran Panitia SPMB - Info</title>
+  <link rel="stylesheet" href="/SPMB/css/spmb-design-system.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <style>
-    .step { display: none; }
-    .step.active { display: block; animation: fadeIn 0.3s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-  </style>
 </head>
-<body class="spmb-page">
+<body class="spmb-page min-h-screen flex items-center justify-center p-4">
+  <main class="spmb-container" style="max-width: 480px;">
+    <article class="spmb-card spmb-p-8 spmb-text-center animate-in">
+      <header class="spmb-mb-6">
+        <div class="spmb-mx-auto spmb-mb-4" style="width: 80px; height: 80px; background: var(--spmb-primary-light); color: var(--spmb-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem;">
+          <i class="fa-solid fa-user-shield"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">Pendaftaran Panitia SPMB</h1>
+        <p class="spmb-text-muted spmb-mt-2">Pendaftaran panitia sekarang dikelola oleh Admin Sekolah</p>
+      </header>
 
-  <header class="spmb-header">
-    <div class="spmb-container spmb-header-inner">
-      <a href="/SPMB/spmb-public.html" class="spmb-logo">
-        <div class="spmb-logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
-        <span>SPMB</span>
-      </a>
-      <div class="spmb-user-menu">
-        <a href="/SPMB/spmb-login.html" class="spmb-btn spmb-btn-ghost spmb-btn-sm">Login</a>
-      </div>
-    </div>
-  </header>
-
-  <main class="spmb-container spmb-flex spmb-flex-col" style="min-height: calc(100vh - 12rem); padding: var(--spmb-space-8) 0;">
-    <div class="spmb-card spmb-w-full">
-      <div class="spmb-flex spmb-items-center spmb-justify-between spmb-mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-slate-900">Pendaftaran Panitia SPMB</h1>
-          <p class="spmb-text-muted spmb-mt-1">Lengkapi data untuk mendaftar sebagai panitia penerimaan siswa baru</p>
-        </div>
-      </div>
-
-      <!-- Progress Steps -->
-      <div class="spmb-steps spmb-mb-8">
-        <div class="spmb-step active" data-step="1">
-          <div class="spmb-step-circle">1</div>
-          <span class="spmb-step-label">Data Pribadi</span>
-        </div>
-        <div class="spmb-step" data-step="2">
-          <div class="spmb-step-circle">2</div>
-          <span class="spmb-step-label">Pendidikan & Penempatan</span>
-        </div>
-        <div class="spmb-step" data-step="3">
-          <div class="spmb-step-circle">3</div>
-          <span class="spmb-step-label">Upload Berkas</span>
-        </div>
+      <div class="spmb-bg spmb-rounded-lg spmb-p-6 spmb-mb-6 spmb-text-left" style="background: var(--spmb-bg);">
+        <h3 class="font-semibold text-slate-900 spmb-mb-3">Cara Bergabung sebagai Panitia:</h3>
+        <ol class="spmb-space-y-2 spmb-text-sm spmb-text-muted list-decimal list-inside">
+          <li>Hubungi <strong>Admin Sekolah / Operator / TU</strong> di unit Anda</li>
+          <li>Admin akan mendaftarkan Anda melalui <strong>School Admin → Tab SPMB → Kelola Panitia</strong></li>
+          <li>Admin akan menentukan divisi Anda: <span class="font-medium">Ketua, Media, Bendahara, atau Verifikator</span></li>
+          <li>Setelah didaftarkan, Anda akan menerima kredensial login (email & password)</li>
+          <li>Gunakan kredensial tersebut untuk login di halaman <a href="/SPMB/spmb-login.html" class="text-indigo-600 hover:underline">Login SPMB</a></li>
+        </ol>
       </div>
 
-      <form id="spmbRegistrationForm" novalidate>
-        <!-- Step 1: Data Pribadi -->
-        <div class="step active" data-step="1">
-          <h2 class="text-xl font-semibold spmb-mb-6">Data Pribadi</h2>
-          <div class="spmb-flex spmb-flex-col spmb-gap-4">
-            <div>
-              <label for="nama" class="spmb-label">Nama Lengkap <span class="text-red-500">*</span></label>
-              <input type="text" id="nama" name="nama" required class="spmb-input" placeholder="Nama lengkap sesuai KTP">
-            </div>
-            <div class="spmb-flex spmb-gap-4">
-              <div class="spmb-flex-1">
-                <label for="nik" class="spmb-label">NIK <span class="text-red-500">*</span></label>
-                <input type="text" id="nik" name="nik" required maxlength="16" class="spmb-input" placeholder="16 digit NIK">
-              </div>
-              <div class="spmb-flex-1">
-                <label for="email" class="spmb-label">Email <span class="text-red-500">*</span></label>
-                <input type="email" id="email" name="email" required class="spmb-input" placeholder="email@domain.com">
-              </div>
-            </div>
-            <div class="spmb-flex spmb-gap-4">
-              <div class="spmb-flex-1">
-                <label for="no_wa" class="spmb-label">No WhatsApp <span class="text-red-500">*</span></label>
-                <input type="tel" id="no_wa" name="no_wa" required placeholder="08xxxxxxxxxx" class="spmb-input">
-              </div>
-              <div class="spmb-flex-1">
-                <label for="tempat_lahir" class="spmb-label">Tempat Lahir <span class="text-red-500">*</span></label>
-                <input type="text" id="tempat_lahir" name="tempat_lahir" required class="spmb-input" placeholder="Kota/Kabupaten">
-              </div>
-            </div>
-            <div class="spmb-flex spmb-gap-4">
-              <div class="spmb-flex-1">
-                <label for="tanggal_lahir" class="spmb-label">Tanggal Lahir <span class="text-red-500">*</span></label>
-                <input type="date" id="tanggal_lahir" name="tanggal_lahir" required class="spmb-input">
-              </div>
-              <div class="spmb-flex-1">
-                <label for="jenis_kelamin" class="spmb-label">Jenis Kelamin <span class="text-red-500">*</span></label>
-                <select id="jenis_kelamin" name="jenis_kelamin" required class="spmb-select">
-                  <option value="">Pilih</option>
-                  <option value="L">Laki-laki</option>
-                  <option value="P">Perempuan</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <label for="alamat" class="spmb-label">Alamat Lengkap <span class="text-red-500">*</span></label>
-              <textarea id="alamat" name="alamat" rows="3" required class="spmb-textarea" placeholder="Alamat lengkap sesuai KTP"></textarea>
-            </div>
-          </div>
-          <div class="spmb-flex spmb-justify-end spmb-mt-6">
-            <button type="button" onclick="nextStep(2)" class="spmb-btn spmb-btn-primary spmb-btn-lg">
-              Selanjutnya <i class="fa-solid fa-chevron-right"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Step 2: Data Pendidikan & Penempatan -->
-        <div class="step" data-step="2">
-          <h2 class="text-xl font-semibold spmb-mb-6">Data Pendidikan & Penempatan</h2>
-          <div class="spmb-flex spmb-flex-col spmb-gap-4">
-            <div class="spmb-flex spmb-gap-4">
-              <div class="spmb-flex-1">
-                <label for="pendidikan_terakhir" class="spmb-label">Pendidikan Terakhir <span class="text-red-500">*</span></label>
-                <select id="pendidikan_terakhir" name="pendidikan_terakhir" required class="spmb-select">
-                  <option value="">Pilih</option>
-                  <option value="SMA">SMA/SMK</option>
-                  <option value="D3">D3</option>
-                  <option value="D4">D4</option>
-                  <option value="S1">S1</option>
-                  <option value="S2">S2</option>
-                  <option value="S3">S3</option>
-                </select>
-              </div>
-              <div class="spmb-flex-1">
-                <label for="jurusan" class="spmb-label">Jurusan <span class="text-red-500">*</span></label>
-                <input type="text" id="jurusan" name="jurusan" required class="spmb-input" placeholder="Jurusan/program studi">
-              </div>
-            </div>
-            <div class="spmb-flex spmb-gap-4">
-              <div class="spmb-flex-1">
-                <label for="nama_sekolah_pendidikan" class="spmb-label">Nama Sekolah Pendidikan <span class="text-red-500">*</span></label>
-                <input type="text" id="nama_sekolah_pendidikan" name="nama_sekolah_pendidikan" required class="spmb-input" placeholder="Nama universitas/sekolah terakhir">
-              </div>
-              <div class="spmb-flex-1">
-                <label for="tahun_angkatan" class="spmb-label">Tahun Angkatan <span class="text-red-500">*</span></label>
-                <input type="text" id="tahun_angkatan" name="tahun_angkatan" required placeholder="2024" class="spmb-input" maxlength="4">
-              </div>
-            </div>
-            <div class="spmb-flex spmb-gap-4">
-              <div class="spmb-flex-1">
-                <label for="tenant_id" class="spmb-label">Sekolah Penempatan <span class="text-red-500">*</span></label>
-                <select id="tenant_id" name="tenant_id" required class="spmb-select">
-                  <option value="">Pilih Sekolah</option>
-                </select>
-              </div>
-              <div class="spmb-flex-1">
-                <label for="jabatan_di_unit" class="spmb-label">Jabatan di Unit <span class="text-red-500">*</span></label>
-                <select id="jabatan_di_unit" name="jabatan_di_unit" required class="spmb-select">
-                  <option value="">Pilih</option>
-                  <option value="Ketua">Ketua</option>
-                  <option value="Pimpinan">Pimpinan</option>
-                  <option value="Pimpinan Pondok">Pimpinan Pondok</option>
-                  <option value="Kepala Sekolah">Kepala Sekolah</option>
-                  <option value="Wakasek">Wakasek</option>
-                  <option value="Guru">Guru</option>
-                  <option value="Guru Mapel">Guru Mapel</option>
-                  <option value="Guru Mengaji">Guru Mengaji</option>
-                  <option value="Wali Kelas">Wali Kelas</option>
-                  <option value="Muhaffiz">Muhaffiz</option>
-                  <option value="Muhaffizah">Muhaffizah</option>
-                  <option value="Bendahara">Bendahara</option>
-                  <option value="TU">TU</option>
-                  <option value="Tata Usaha">Tata Usaha</option>
-                  <option value="Operator">Operator</option>
-                  <option value="Admin">Admin</option>
-                  <option value="Media">Media</option>
-                  <option value="Security">Security</option>
-                  <option value="Cleaning Service">Cleaning Service</option>
-                  <option value="Bag. Dapur">Bag. Dapur</option>
-                  <option value="Bag. Kantin">Bag. Kantin</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <label for="password" class="spmb-label">Password <span class="text-red-500">*</span></label>
-              <input type="password" id="password" name="password" required minlength="6" class="spmb-input" placeholder="Minimal 6 karakter">
-              <p class="spmb-hint">Gunakan password yang mudah diingat tapi aman</p>
-            </div>
-          </div>
-          <div class="spmb-flex spmb-justify-between spmb-mt-6">
-            <button type="button" onclick="prevStep(1)" class="spmb-btn spmb-btn-secondary spmb-btn-lg">Kembali</button>
-            <button type="button" onclick="nextStep(3)" class="spmb-btn spmb-btn-primary spmb-btn-lg">Selanjutnya <i class="fa-solid fa-chevron-right"></i></button>
-          </div>
-        </div>
-
-        <!-- Step 3: Upload Berkas -->
-        <div class="step" data-step="3">
-          <h2 class="text-xl font-semibold spmb-mb-6">Upload Berkas</h2>
-          <p class="spmb-text-muted spmb-mb-4">Format: JPG, PNG, GIF, atau PDF. Maksimal 5MB per file.</p>
-          <div class="spmb-flex spmb-flex-col spmb-gap-4">
-            <div>
-              <label class="spmb-label">Pas Foto <span class="text-red-500">*</span></label>
-              <div class="spmb-file-dropzone" data-field="foto">
-                <div class="spmb-file-dropzone-icon"><i class="fa-solid fa-image"></i></div>
-                <p class="spmb-font-medium">Klik atau tarik file ke sini</p>
-                <p class="spmb-hint">JPG/PNG/GIF, max 5MB</p>
-                <input type="file" id="foto" name="foto" accept="image/*" required hidden>
-              </div>
-              <div class="spmb-file-list" id="foto-file-list"></div>
-            </div>
-            <div>
-              <label class="spmb-label">KTP <span class="text-red-500">*</span></label>
-              <div class="spmb-file-dropzone" data-field="ktp">
-                <div class="spmb-file-dropzone-icon"><i class="fa-solid fa-id-card"></i></div>
-                <p class="spmb-font-medium">Klik atau tarik file ke sini</p>
-                <p class="spmb-hint">JPG/PNG/PDF, max 5MB</p>
-                <input type="file" id="ktp" name="ktp" accept="image/*,.pdf" required hidden>
-              </div>
-              <div class="spmb-file-list" id="ktp-file-list"></div>
-            </div>
-            <div>
-              <label class="spmb-label">KK <span class="text-red-500">*</span></label>
-              <div class="spmb-file-dropzone" data-field="kk">
-                <div class="spmb-file-dropzone-icon"><i class="fa-solid fa-users"></i></div>
-                <p class="spmb-font-medium">Klik atau tarik file ke sini</p>
-                <p class="spmb-hint">JPG/PNG/PDF, max 5MB</p>
-                <input type="file" id="kk" name="kk" accept="image/*,.pdf" required hidden>
-              </div>
-              <div class="spmb-file-list" id="kk-file-list"></div>
-            </div>
-            <div>
-              <label class="spmb-label">Ijazah Terakhir <span class="text-red-500">*</span></label>
-              <div class="spmb-file-dropzone" data-field="ijazah">
-                <div class="spmb-file-dropzone-icon"><i class="fa-solid fa-graduation-cap"></i></div>
-                <p class="spmb-font-medium">Klik atau tarik file ke sini</p>
-                <p class="spmb-hint">JPG/PNG/PDF, max 5MB</p>
-                <input type="file" id="ijazah" name="ijazah" accept="image/*,.pdf" required hidden>
-              </div>
-              <div class="spmb-file-list" id="ijazah-file-list"></div>
-            </div>
-          </div>
-          <div class="spmb-flex spmb-justify-between spmb-mt-6">
-            <button type="button" onclick="prevStep(2)" class="spmb-btn spmb-btn-secondary spmb-btn-lg">Kembali</button>
-            <button type="submit" class="spmb-btn spmb-btn-primary spmb-btn-lg"><i class="fa-solid fa-paper-plane"></i> Kirim Pendaftaran</button>
-          </div>
-        </div>
-      </form>
-
-      <div class="spmb-text-center spmb-mt-6 spmb-p-4 spmb-bg-muted spmb-rounded">
-        <p class="spmb-text-sm spmb-text-muted">
-          Sudah punya akun? 
-          <a href="/SPMB/spmb-login.html" class="spmb-text-sm text-indigo-600 hover:text-indigo-700 font-medium">Login di sini</a>
-        </p>
+      <div class="spmb-flex spmb-flex-col spmb-gap-3">
+        <a href="/SPMB/spmb-login.html" class="spmb-btn spmb-btn-primary spmb-btn-lg spmb-w-full">
+          <i class="fa-solid fa-sign-in-alt"></i> Login SPMB
+        </a>
+        <a href="/SPMB/spmb-public.html" class="spmb-btn spmb-btn-secondary spmb-btn-lg spmb-w-full">
+          <i class="fa-solid fa-eye"></i> Lihat Portal Publik
+        </a>
       </div>
-    </div>
+
+      <p class="spmb-text-xs spmb-text-muted spmb-mt-6">
+        <i class="fa-solid fa-circle-info"></i> Pendaftaran pribadi (self-registration) telah dinonaktifkan.
+        Semua panitia didaftarkan oleh Admin Sekolah untuk memastikan pembagian divisi yang jelas.
+      </p>
+    </article>
+
+    <footer class="spmb-footer" style="margin-top: auto;">
+      <div class="spmb-container">
+        <p class="footer-text">&copy; <span id="year"></span> SPMB - Sistem Penerimaan Murid Baru. All rights reserved.</p>
+      </div>
+    </footer>
   </main>
 
-  <footer class="spmb-footer">
-    <div class="spmb-container">
-      <p>&copy; <span id="year"></span> SPMB - Sistem Penerimaan Murid Baru. All rights reserved.</p>
-    </div>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script>
-    const STORAGE_KEY = 'spmb_pendaftaran_draft';
-    let currentStep = 1;
-
-    function saveDraft() {
-      const form = document.getElementById('spmbRegistrationForm');
-      if (!form) return;
-      const data = { step: currentStep, fields: {}, fileNames: {}, savedAt: new Date().toISOString() };
-      const inputs = form.querySelectorAll('input, select, textarea');
-      inputs.forEach(input => {
-        if (input.type === 'file') {
-          if (input.files && input.files[0]) data.fileNames[input.id] = input.files[0].name;
-        } else if (input.id && !input.readOnly) data.fields[input.id] = input.value;
-      });
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { console.error('Failed to save draft:', e); }
-    }
-
-    function loadDraft() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (!saved) return;
-        const data = JSON.parse(saved);
-        if (!data || !data.fields) return;
-        Object.keys(data.fields).forEach(id => { const el = document.getElementById(id); if (el && data.fields[id]) el.value = data.fields[id]; });
-        if (data.fileNames) Object.keys(data.fileNames).forEach(id => { const el = document.getElementById(id); if (el && el.parentElement) { const note = document.createElement('p'); note.className = 'spmb-hint spmb-mt-1'; note.textContent = 'File sebelumnya: ' + data.fileNames[id] + ' (perlu diupload ulang)'; note.id = id + '_draft_note'; if (!el.parentElement.querySelector('#' + id + '_draft_note')) el.parentElement.appendChild(note); } });
-        if (data.step && data.step > 1) showStep(data.step);
-      } catch (e) { console.error('Failed to load draft:', e); }
-    }
-
-    function clearDraft() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} }
-
-    function showStep(step) {
-      document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
-      document.querySelector(`.step[data-step="${step}"]`).classList.add('active');
-      document.querySelectorAll('.spmb-step').forEach(ind => {
-        ind.classList.remove('active', 'completed');
-        if (parseInt(ind.dataset.step) < step) ind.classList.add('completed');
-        if (parseInt(ind.dataset.step) === step) ind.classList.add('active');
-      });
-      currentStep = step;
-      saveDraft();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function validateStep(step) {
-      const stepEl = document.querySelector(`.step[data-step="${step}"]`);
-      const required = stepEl.querySelectorAll('[required]');
-      let valid = true;
-      required.forEach(field => {
-        if (!field.value.trim()) {
-          valid = false;
-          field.classList.add('spmb-input-error');
-        } else {
-          field.classList.remove('spmb-input-error');
-        }
-      });
-      if (!valid) Swal.fire('Error', 'Mohon lengkapi semua field yang wajib diisi', 'error');
-      return valid;
-    }
-
-    function nextStep(step) {
-      if (validateStep(currentStep)) showStep(step);
-    }
-
-    function prevStep(step) { showStep(step); }
-
-    // File dropzone handling
-    document.querySelectorAll('.spmb-file-dropzone').forEach(dz => {
-      const input = dz.querySelector('input[type="file"]');
-      const list = document.getElementById(input.id + '-file-list');
-
-      dz.addEventListener('click', () => input.click());
-      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag-active'); });
-      dz.addEventListener('dragleave', () => dz.classList.remove('drag-active'));
-      dz.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dz.classList.remove('drag-active');
-        if (e.dataTransfer.files.length) {
-          input.files = e.dataTransfer.files;
-          updateFileList(input, list);
-        }
-      });
-      input.addEventListener('change', () => updateFileList(input, list));
-    });
-
-    function updateFileList(input, list) {
-      if (!input.files.length) { list.innerHTML = ''; return; }
-      const file = input.files[0];
-      const sizeMB = (file.size / 1024 / 1024).toFixed(2);
-      list.innerHTML = `
-        <div class="spmb-file-item">
-          <div class="spmb-flex spmb-items-center spmb-gap-2">
-            <i class="fa-solid fa-file"></i>
-            <span class="spmb-text-sm">${file.name}</span>
-            <span class="spmb-text-muted spmb-text-sm">(${sizeMB} MB)</span>
-          </div>
-          <button type="button" class="spmb-text-sm text-red-500 hover:text-red-700" onclick="this.closest('.spmb-file-item').remove(); document.getElementById('${input.id}').value='';">Hapus</button>
-        </div>
-      `;
-      saveDraft();
-    }
-
-    async function loadTenants() {
-      try {
-        const res = await fetch('/api/public/tenants');
-        const data = await res.json();
-        if (data.success && data.data) {
-          const select = document.getElementById('tenant_id');
-          data.data.forEach(t => {
-            const opt = document.createElement('option');
-            opt.value = t.tenant_id;
-            opt.textContent = t.nama_sekolah;
-            select.appendChild(opt);
-          });
-        }
-      } catch (e) {
-        console.error('Failed to load tenants:', e);
-      }
-    }
-
-    document.getElementById('spmbRegistrationForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!validateStep(3)) return;
-
-      const formData = new FormData();
-      const fields = ['nama','nik','email','no_wa','tempat_lahir','tanggal_lahir','jenis_kelamin','alamat',
-                      'pendidikan_terakhir','jurusan','nama_sekolah_pendidikan','tahun_angkatan',
-                      'tenant_id','jabatan_di_unit','password'];
-      fields.forEach(f => { const el = document.getElementById(f); if (el) formData.append(f, el.value); });
-      ['foto','ktp','kk','ijazah'].forEach(f => {
-        const el = document.getElementById(f);
-        if (el && el.files[0]) formData.append(f, el.files[0]);
-      });
-
-      try {
-        const response = await fetch('/api/spmb/register', { method: 'POST', body: formData });
-        if (!response.ok) throw new Error(`Server error: ${response.status}`);
-        const data = await response.json();
-        if (data.success) {
-          clearDraft();
-          Swal.fire({ title: 'Pendaftaran Berhasil!', text: 'Pendaftaran panitia SPMB telah dikirim. Menunggu persetujuan admin.', icon: 'success', timer: 2000, showConfirmButton: false }).then(() => {
-            window.location.href = '/SPMB/spmb-login.html';
-          });
-        } else {
-          Swal.fire('Pendaftaran Gagal', data.message || 'Terjadi kesalahan', 'error');
-        }
-      } catch (error) {
-        console.error('SPMB Registration error:', error);
-        Swal.fire('Kesalahan', 'Tidak dapat terhubung ke server', 'error');
-      }
-    });
-
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('year').textContent = new Date().getFullYear();
-      loadDraft();
-      loadTenants();
-    });
+    document.getElementById('year').textContent = new Date().getFullYear();
   </script>
 </body>
 </html>

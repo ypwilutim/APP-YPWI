@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoring SPMB - Ketua</title>
+  <link rel="stylesheet" href="/SPMB/css/spmb-design-system.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="spmb-page min-h-screen">
+  <header class="spmb-header" role="banner">
+    <div class="spmb-container spmb-header-inner">
+      <a href="/SPMB/spmb-dashboard.html" class="spmb-logo" aria-label="Dashboard SPMB">
+        <div class="spmb-logo-icon" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></div>
+        <span>SPMB</span>
+      </a>
+      <div class="spmb-user-menu">
+        <div class="spmb-division-badges" id="userDivisions" hidden aria-label="Divisi user"></div>
+        <span id="userInfo" class="spmb-user-name"></span>
+        <button onclick="logout()" class="spmb-btn spmb-btn-ghost spmb-btn-sm" aria-label="Keluar">
+          <i class="fa-solid fa-right-from-bracket"></i> Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="spmb-container spmb-py-8">
+    <!-- Page Header -->
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">Monitoring SPMB</h1>
+        <p class="page-subtitle">Dashboard monitoring lintas divisi (Read-Only)</p>
+      </div>
+      <div class="spmb-flex spmb-gap-2">
+        <button onclick="exportCSV()" class="spmb-btn spmb-btn-secondary">
+          <i class="fa-solid fa-file-csv"></i> Export Data
+        </button>
+        <button onclick="loadMonitoring()" class="spmb-btn spmb-btn-primary">
+          <i class="fa-solid fa-refresh"></i> Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- Filter -->
+    <section class="section-card" aria-labelledby="filterTitle">
+      <header class="section-header">
+        <h2 id="filterTitle" class="section-title">Filter</h2>
+      </header>
+      <div class="section-body">
+        <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-items-center">
+          <span class="spmb-flex spmb-items-center spmb-text-sm spmb-text-muted">Tenant: <strong id="currentTenantName">-</strong></span>
+          <select id="tenantFilter" class="spmb-select spmb-w-[250px]" aria-label="Filter tenant" hidden>
+            <option value="">Semua Tenant</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Overview -->
+    <section aria-labelledby="statsTitle" class="stats-grid">
+      <article class="stat-card">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Total Pendaftar</p>
+          <p id="statTotal" class="stat-value break-words">-</p>
+        </div>
+        <div class="stat-icon primary" aria-hidden="true"><i class="fa-solid fa-users"></i></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Pending Verifikasi</p>
+          <p id="statPending" class="stat-value break-words">-</p>
+        </div>
+        <div class="stat-icon warning" aria-hidden="true"><i class="fa-solid fa-clock"></i></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Diverifikasi</p>
+          <p id="statVerified" class="stat-value break-words">-</p>
+        </div>
+        <div class="stat-icon info" aria-hidden="true"><i class="fa-solid fa-check-circle"></i></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Diterima (Enrolled)</p>
+          <p id="statEnrolled" class="stat-value break-words">-</p>
+        </div>
+        <div class="stat-icon success" aria-hidden="true"><i class="fa-solid fa-user-check"></i></div>
+      </article>
+    </section>
+
+    <!-- Charts Row -->
+    <section class="section-card" aria-labelledby="chartsTitle">
+      <header class="section-header">
+        <h2 id="chartsTitle" class="section-title">Visualisasi Data</h2>
+      </header>
+      <div class="section-body">
+        <div class="spmb-grid spmb-grid-cols-1 lg:spmb-grid-cols-2 spmb-gap-6 spmb-mb-6">
+          <div class="spmb-card" style="height: 320px;">
+            <h3 class="text-lg font-semibold text-slate-900 spmb-mb-4">Status Pendaftar</h3>
+            <div style="height: 240px;">
+              <canvas id="statusChart"></canvas>
+            </div>
+          </div>
+          <div class="spmb-card" style="height: 320px;">
+            <h3 class="text-lg font-semibold text-slate-900 spmb-mb-4">Status Pembayaran</h3>
+            <div style="height: 240px;">
+              <canvas id="paymentChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="spmb-card" style="height: 320px;">
+          <h3 class="text-lg font-semibold text-slate-900 spmb-mb-4">Tren Pendaftaran (30 Hari Terakhir)</h3>
+          <div style="height: 240px;">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Committee & Payment Tables -->
+    <section class="section-card" aria-labelledby="tablesTitle">
+      <header class="section-header">
+        <h2 id="tablesTitle" class="section-title">Ringkasan Divisi & Pembayaran</h2>
+      </header>
+      <div class="section-body">
+        <div class="spmb-grid spmb-grid-cols-1 lg:spmb-grid-cols-2 spmb-gap-6">
+          <div class="spmb-card">
+            <h3 class="text-lg font-semibold text-slate-900 spmb-mb-4">Panitia per Divisi</h3>
+            <div class="spmb-table-container">
+              <table class="spmb-table" id="committeeTable">
+                <thead>
+                  <tr><th>Divisi</th><th>Jumlah</th></tr>
+                </thead>
+                <tbody id="committeeBody">
+                  <tr><td colspan="2" class="text-center text-muted">Memuat...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="spmb-card">
+            <h3 class="text-lg font-semibold text-slate-900 spmb-mb-4">Pembayaran per Status</h3>
+            <div class="spmb-table-container">
+              <table class="spmb-table" id="paymentTable">
+                <thead>
+                  <tr><th>Status Bayar</th><th>Jumlah</th></tr>
+                </thead>
+                <tbody id="paymentBody">
+                  <tr><td colspan="2" class="text-center text-muted">Memuat...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detail Tables -->
+    <section class="section-card" aria-labelledby="detailTitle">
+      <header class="section-header">
+        <h2 id="detailTitle" class="section-title">Detail Pendaftar</h2>
+        <div class="spmb-flex spmb-gap-2">
+          <select id="detailStatusFilter" class="spmb-select spmb-w-[180px]" aria-label="Filter status detail">
+            <option value="">Semua Status</option>
+            <option value="pending">Pending</option>
+            <option value="verified">Verified</option>
+            <option value="accepted">Accepted</option>
+            <option value="rejected">Rejected</option>
+            <option value="enrolled">Enrolled</option>
+          </select>
+        </div>
+      </header>
+      <div class="section-body compact">
+        <div class="spmb-table-container" role="region" aria-label="Detail pendaftar" tabindex="0">
+          <table class="spmb-table" id="detailTable">
+            <thead>
+              <tr>
+                <th class="min-w-[60px]" role="columnheader" scope="col">ID</th>
+                <th role="columnheader" scope="col">Nama</th>
+                <th class="min-w-[100px]" role="columnheader" scope="col">NISN</th>
+                <th class="min-w-[150px]" role="columnheader" scope="col">Program</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Gelombang</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Status</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Status Bayar</th>
+                <th class="min-w-[120px]" role="columnheader" scope="col">Tagihan</th>
+                <th class="min-w-[150px]" role="columnheader" scope="col">Tanggal Daftar</th>
+              </tr>
+            </thead>
+            <tbody id="detailBody">
+              <tr><td colspan="9" class="text-center text-muted">Klik Refresh untuk memuat data</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="spmb-footer">
+    <div class="spmb-container">
+      <p>&copy; <span id="year"></span> SPMB - Monitoring. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // ==================== NORMALISASI DIVISI ====================
+    function normalizeDivisions(input) {
+      if (!input) return [];
+      if (Array.isArray(input)) return input.map(d => String(d).trim().toLowerCase()).filter(d => d && ['ketua','media','bendahara','verifikator'].includes(d));
+      if (typeof input === 'string') return input.split(',').map(d => d.trim().toLowerCase()).filter(d => d && ['ketua','media','bendahara','verifikator'].includes(d));
+      if (typeof input === 'object') return Object.keys(input).map(k => k.trim().toLowerCase()).filter(k => input[k] && ['ketua','media','bendahara','verifikator'].includes(k));
+      return [];
+    }
+
+    // Badge mappings
+    const statusBadgeClass = {
+      pending: 'warning',
+      verified: 'info',
+      accepted: 'success',
+      rejected: 'danger',
+      enrolled: 'primary'
+    };
+    const paymentBadgeClass = {
+      unpaid: 'danger',
+      partial: 'warning',
+      verified: 'info',
+      paid: 'success'
+    };
+    const paymentLabel = {
+      unpaid: 'Belum Bayar',
+      partial: 'Cicilan (Partial)',
+      verified: 'Verified',
+      paid: 'Lunas'
+    };
+
+    const token = localStorage.getItem('spmb_token');
+    const user = JSON.parse(localStorage.getItem('spmb_user') || '{}');
+    let currentTenantId = user.tenant_id || '';
+    let statusChart, paymentChart, trendChart;
+
+    if (!token) {
+      window.location.href = '/SPMB/spmb-login.html';
+    }
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Render user divisions badge
+    const divisions = normalizeDivisions(user.divisions);
+    const userDivisionsEl = document.getElementById('userDivisions');
+    if (divisions.length > 0) {
+      userDivisionsEl.innerHTML = divisions.map(d => `<span class="spmb-division-badge ${d}" role="listitem">${d.charAt(0).toUpperCase() + d.slice(1)}</span>`).join('');
+      userDivisionsEl.hidden = false;
+    }
+    document.getElementById('userInfo').textContent = `${user.nama || 'Ketua'} (${divisions.join(', ') || 'Ketua'})`;
+
+    if (currentTenantId) {
+      document.getElementById('tenantFilter').value = currentTenantId;
+    }
+
+    async function api(path, opts={}) {
+      const res = await fetch(path, { 
+        ...opts, 
+        headers: { 
+          ...(opts.headers||{}), 
+          'Authorization': 'Bearer ' + token 
+        } 
+      });
+      return res.json();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container') || (() => {
+        const c = document.createElement('div');
+        c.id = 'toast-container';
+        c.className = 'spmb-toast-container';
+        document.body.appendChild(c);
+        return c;
+      })();
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-slate-800';
+      toast.className = `spmb-toast ${bgClass} text-white px-4 py-3 rounded-lg shadow-lg flex items-center justify-between gap-4 text-xs font-medium`;
+      toast.innerHTML = `<span>${message}</span><button class="opacity-70 hover:opacity-100" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 5000);
+    }
+
+    function fileUrl(p) { if (!p) return ''; const idx = p.indexOf('public/'); const rel = idx >= 0 ? p.slice(idx + 7) : p.replace(/^\/+/, ''); return '/' + rel; }
+
+    function formatRupiah(num) {
+      return 'Rp ' + (num || 0).toLocaleString('id-ID');
+    }
+
+    // Load user profile to get latest tenant_id
+    async function loadUserProfile() {
+      if (!token) return;
+      try {
+        const res = await fetch('/api/spmb/me', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (data.success && data.data) {
+          const freshData = { ...data.data };
+          freshData.divisions = normalizeDivisions(data.data.divisions);
+          user.tenant_id = data.data.tenant_id;
+          user.tenant_name = data.data.tenant_name;
+          user.divisions = normalizeDivisions(data.data.divisions);
+          localStorage.setItem('spmb_user', JSON.stringify(user));
+          currentTenantId = user.tenant_id;
+        }
+      } catch (e) {
+        console.error('[SPMB MONITORING] Load profile error:', e);
+      }
+    }
+
+    async function init() {
+      await loadUserProfile();
+      if (currentTenantId) {
+        document.getElementById('currentTenantName').textContent = currentTenantId;
+      }
+      loadMonitoring();
+    }
+
+    init();
+
+    async function loadMonitoring() {
+      if (!currentTenantId) { showToast('Tenant ID tidak ditemukan', 'warning'); return; }
+      try {
+        const [summaryRes, detailRes] = await Promise.all([
+          api('/api/admin/spmb/monitoring/summary?tenant_id=' + encodeURIComponent(currentTenantId)),
+          api('/api/admin/spmb/monitoring/export?tenant_id=' + encodeURIComponent(currentTenantId) + '&format=json')
+        ]);
+
+        if (!summaryRes.success) throw new Error(summaryRes.message);
+        if (!detailRes.success) throw new Error(detailRes.message);
+
+        const summary = summaryRes.data;
+        const detailRows = detailRes.data || [];
+
+        renderStats(summary);
+        renderCharts(summary);
+        renderCommitteeTable(summary.committee_by_division);
+        renderPaymentTable(summary.payment_by_status);
+        renderDetailTable(detailRows);
+        
+        if (detailRows.length > 0) {
+          document.getElementById('currentTenantName').textContent = tenant;
+        }
+      } catch (e) {
+        showToast('Gagal memuat monitoring: ' + e.message, 'error');
+        console.error(e);
+      }
+    }
+
+    function renderStats(summary) {
+      const pendaftarByStatus = summary.pendaftar_by_status || [];
+      const statMap = {};
+      pendaftarByStatus.forEach(s => statMap[s.status] = s.count);
+      
+      document.getElementById('statTotal').textContent = Object.values(statMap).reduce((a,b) => a+b, 0);
+      document.getElementById('statPending').textContent = statMap.pending || 0;
+      document.getElementById('statVerified').textContent = statMap.verified || 0;
+      document.getElementById('statEnrolled').textContent = statMap.enrolled || 0;
+    }
+
+    function renderCharts(summary) {
+      const pendaftarByStatus = summary.pendaftar_by_status || [];
+      const paymentByStatus = summary.payment_by_status || [];
+      const trend = summary.registration_trend || [];
+
+      // Status Chart (Doughnut)
+      const statusLabels = ['Pending', 'Verified', 'Accepted', 'Rejected', 'Enrolled'];
+      const statusColors = ['#fbbf24', '#3b82f6', '#22c55e', '#ef4444', '#6366f1'];
+      const statusData = statusLabels.map(l => {
+        const found = pendaftarByStatus.find(s => s.status === l.toLowerCase());
+        return found ? found.count : 0;
+      });
+
+      if (statusChart) statusChart.destroy();
+      statusChart = new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: { labels: statusLabels, datasets: [{ data: statusData, backgroundColor: statusColors, borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      // Payment Chart (Doughnut)
+      const paymentLabels = ['Unpaid', 'Partial', 'Verified', 'Paid'];
+      const paymentColors = ['#ef4444', '#f59e0b', '#3b82f6', '#22c55e'];
+      const paymentData = paymentLabels.map(l => {
+        const found = paymentByStatus.find(s => s.payment_status === l.toLowerCase());
+        return found ? found.count : 0;
+      });
+
+      if (paymentChart) paymentChart.destroy();
+      paymentChart = new Chart(document.getElementById('paymentChart'), {
+        type: 'doughnut',
+        data: { labels: paymentLabels, datasets: [{ data: paymentData, backgroundColor: paymentColors, borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      // Trend Chart (Line)
+      const trendLabels = trend.map(t => new Date(t.date).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit' }));
+      const trendData = trend.map(t => t.count);
+
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: { 
+          labels: trendLabels, 
+          datasets: [{ 
+            label: 'Pendaftar per Hari', 
+            data: trendData, 
+            borderColor: '#4f46e5', 
+            backgroundColor: 'rgba(79, 70, 229, 0.1)',
+            fill: true,
+            tension: 0.3
+          }] 
+        },
+        options: { 
+          responsive: true, 
+          maintainAspectRatio: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderCommitteeTable(committees) {
+      const tbody = document.getElementById('committeeBody');
+      if (!committees || committees.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted">Tidak ada data panitia</td></tr>';
+        return;
+      }
+      tbody.innerHTML = committees.map(c => `
+        <tr>
+          <td><span class="font-medium capitalize">${c.division}</span></td>
+          <td>${c.count}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPaymentTable(payments) {
+      const tbody = document.getElementById('paymentBody');
+      if (!payments || payments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted">Tidak ada data pembayaran</td></tr>';
+        return;
+      }
+      tbody.innerHTML = payments.map(p => `
+        <tr>
+          <td><span class="badge badge-${paymentBadgeClass[p.payment_status]}">${getPaymentLabel(p.payment_status)}</span></td>
+          <td>${p.count}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDetailTable(rows) {
+      const tbody = document.getElementById('detailBody');
+      const statusFilter = document.getElementById('detailStatusFilter').value;
+      
+      let filtered = rows;
+      if (statusFilter) {
+        filtered = rows.filter(r => r.status === statusFilter);
+      }
+      
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">Tidak ada data</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = filtered.map(r => {
+        const tagihan = r.payment_amount > 0 ? r.payment_amount : (r.registration_fee || 0);
+        return `
+          <tr>
+            <td>${r.id}</td>
+            <td><div class="flex spmb-items-center gap-2">${r.foto_path ? `<img src="${fileUrl(r.foto_path)}" alt="Foto ${r.nama || ''}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);flex-shrink:0;">` : `<span class="spmb-user-avatar" style="width:36px;height:36px;font-size:13px;flex-shrink:0;">${(r.nama || '?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?'}</span>`}<span>${r.nama}</span></div></td>
+            <td>${r.nisn || '-'}</td>
+            <td>${r.program_name || '-'}</td>
+            <td>${r.wave_name || '-'}</td>
+            <td><span class="badge badge-${statusBadgeClass[r.status] || 'muted'}">${r.status}</span></td>
+            <td><span class="badge badge-${paymentBadgeClass[r.payment_status] || 'muted'}">${getPaymentLabel(r.payment_status)}</span></td>
+            <td>${formatRupiah(tagihan)}</td>
+            <td>${new Date(r.created_at).toLocaleDateString('id-ID')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportCSV() {
+      if (!currentTenantId) { showToast('Masukkan Tenant ID', 'warning'); return; }
+      window.open('/api/admin/spmb/monitoring/export?tenant_id=' + encodeURIComponent(currentTenantId) + '&format=csv', '_blank');
+    }
+
+    function logout() {
+      localStorage.removeItem('spmb_token');
+      localStorage.removeItem('spmb_user');
+      window.location.href = '/SPMB/spmb-login.html';
+    }
+
+    document.getElementById('detailStatusFilter').addEventListener('change', () => {
+      loadMonitoring();
+    });
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+    init();
+  </script>
+</body>
+</html>

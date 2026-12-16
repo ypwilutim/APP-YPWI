@@ -511,15 +511,26 @@ router.post('/parent/login', async (req, res) => {
   }
 
   try {
-    let cleanPhone = phoneNumber.replace(/\s+/g, '').replace(/[-()]/g, '');
-    if (/^08\d+$/.test(cleanPhone)) {
-      cleanPhone = '62' + cleanPhone.substring(1);
+    // Normalisasi fleksibel: terima 08..., 62..., +62..., 8... (dengan spasi/dash/titik)
+    const phoneDigits = String(phoneNumber).replace(/\D/g, '');
+    const phoneVariants = new Set([phoneDigits]);
+    if (phoneDigits.startsWith('62')) {
+      phoneVariants.add(phoneDigits.slice(2));
+      phoneVariants.add('0' + phoneDigits.slice(2));
+    } else if (phoneDigits.startsWith('0')) {
+      phoneVariants.add(phoneDigits.slice(1));
+      phoneVariants.add('62' + phoneDigits.slice(1));
+    } else if (phoneDigits.length >= 9) {
+      phoneVariants.add('0' + phoneDigits);
+      phoneVariants.add('62' + phoneDigits);
     }
-    
-    // Find parent by phone number
+    const cleanPhone = phoneDigits;
+    const variantPlaceholders = [...phoneVariants].map(() => '?').join(',');
+
+    // Find parent by phone number (semua varian format)
     const parents = await db.query(
-      'SELECT * FROM parents WHERE REPLACE(REPLACE(no_wa, "+", ""), " ", "") = ?',
-      [cleanPhone]
+      `SELECT * FROM parents WHERE REPLACE(REPLACE(REPLACE(REPLACE(no_wa, "+", ""), " ", ""), "-", ""), ".", "") IN (${variantPlaceholders}) LIMIT 1`,
+      [...phoneVariants]
     );
 
     if (parents.length === 0) {
@@ -537,12 +548,9 @@ router.post('/parent/login', async (req, res) => {
       [parent.id]
     );
 
-    if (students.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Tidak ada siswa aktif yang terdaftar untuk nomor WhatsApp ini.'
-      });
-    }
+    // Orang tua yang baru mendaftar lewat SPMB belum punya siswa aktif —
+    // login tetap diizinkan; data SPMB-nya tampil di tab Pendaftaran SPMB portal.
+    const hasStudents = students.length > 0;
 
     // Create token payload for parent session
     const tokenPayload = {

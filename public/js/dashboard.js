@@ -2746,6 +2746,8 @@ function confirmAdminUnit() {
 // Inisialisasi
 document.addEventListener('DOMContentLoaded', () => {
     setTimeout(setupTreasurerNav, 2000);
+    // Check SPMB panitia status for button visibility
+    checkSpmbPanitia();
 });
 
 // Permission Modal functions

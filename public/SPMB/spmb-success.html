@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pendaftaran Berhasil - SPMB</title>
+  <link rel="stylesheet" href="/SPMB/css/spmb-design-system.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="spmb-page min-h-screen flex items-center justify-center p-4">
+  <main class="spmb-container" style="max-width: 640px;">
+    <section class="section-card animate-in" aria-labelledby="successTitle">
+      <div class="section-body" style="text-align:center;padding:2.5rem 1.5rem;">
+        <div style="width:84px;height:84px;margin:0 auto 1rem auto;border-radius:50%;background:var(--spmb-success-light);color:var(--spmb-success);display:flex;align-items:center;justify-content:center;font-size:2.25rem;">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        </div>
+        <h1 id="successTitle" class="text-xl font-bold" style="margin-bottom:.5rem;">Pendaftaran Berhasil Terkirim!</h1>
+        <p class="spmb-text-muted spmb-mb-4" id="successSchoolLine">Terima kasih. Pendaftaran berikut telah kami terima:</p>
+
+        <div id="successLoading" class="spmb-mb-4">
+          <div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-indigo-600 border-t-transparent mb-2"></div>
+          <p class="text-sm text-muted">Memuat ringkasan pendaftaran…</p>
+        </div>
+
+        <div id="successError" class="spmb-card spmb-p-6 spmb-mb-4" hidden role="alert" style="border-color:var(--spmb-danger);">
+          <p><i class="fa-solid fa-triangle-exclamation"></i> <span id="successErrorText">Data pendaftaran tidak dapat dimuat. Periksa kembali tautan yang Anda buka atau hubungi panitia.</span></p>
+        </div>
+
+        <div id="successSummary" hidden>
+          <div class="spmb-card spmb-p-6 spmb-mb-4" style="text-align:left;">
+            <p class="spmb-mb-2"><span class="spmb-text-muted">Nomor Pendaftaran:</span> <strong id="successRegId">-</strong></p>
+            <p class="spmb-mb-2"><span class="spmb-text-muted">Nama Siswa:</span> <strong id="successStudentName">-</strong></p>
+            <p class="spmb-mb-2"><span class="spmb-text-muted">Gelombang:</span> <strong id="successWaveName">-</strong></p>
+            <p class="spmb-mb-2"><span class="spmb-text-muted">Program:</span> <strong id="successProgramName">-</strong></p>
+            <p class="spmb-mb-2"><span class="spmb-text-muted">Biaya Pendaftaran:</span> <strong id="successBiaya">-</strong></p>
+            <p><span class="spmb-text-muted">Status:</span> <span id="successStatusBadge" class="badge badge-warning">-</span> <span id="successPaymentBadge" class="badge badge-warning">-</span></p>
+            <p id="successVaRow" hidden style="margin-top:10px;"><span class="spmb-text-muted">Virtual Account (1 VA untuk semua pembayaran anak Anda):</span><br><strong id="successVa" style="font-size:1.125rem;letter-spacing:.03em;">-</strong> <button type="button" id="successCopyVaBtn" class="spmb-btn spmb-btn-secondary spmb-btn-sm"><i class="fa-regular fa-copy"></i> Salin VA</button></p>
+          </div>
+
+          <div class="spmb-card spmb-p-6 spmb-mb-6" style="text-align:left;background:var(--spmb-primary-light);border-color:var(--spmb-primary);">
+            <p class="spmb-mb-2"><i class="fa-solid fa-key"></i> <strong>Info Login Portal Orang Tua</strong></p>
+            <p class="spmb-mb-2">Nomor WA Orang Tua: <strong id="successLoginPhone">-</strong></p>
+            <p class="form-hint spmb-mb-0">Akun portal Anda telah dibuat otomatis. Masuk di Portal Orang Tua cukup dengan nomor WA di atas (format 08…, 62…, dst. sama-sama dikenali) — tanpa kata sandi. Di sana Anda dapat memantau status pendaftaran dan pembayaran anak Anda, termasuk saat masih dalam tahap SPMB.</p>
+          </div>
+        </div>
+
+        <div class="flex spmb-flex-wrap spmb-justify-center spmb-gap-2">
+          <a id="successPortalBtn" href="/anakku-portal.html" class="spmb-btn spmb-btn-primary spmb-btn-lg"><i class="fa-solid fa-people-group"></i> Buka Portal Orang Tua</a>
+          <a id="successStatusBtn" href="/SPMB/spmb-student-status.html" class="spmb-btn spmb-btn-secondary spmb-btn-lg"><i class="fa-solid fa-magnifying-glass"></i> Cek Status</a>
+          <a id="successHomeBtn" href="/SPMB/spmb-public.html" class="spmb-btn spmb-btn-ghost spmb-btn-lg"><i class="fa-solid fa-house"></i> Halaman Utama</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="spmb-footer">
+    <div class="spmb-container">
+      <p>&copy; <span id="year"></span> SPMB - Sistem Penerimaan Murid Baru. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    function fmtRp(n) {
+      const num = Number(n || 0);
+      return num > 0 ? 'Rp ' + num.toLocaleString('id-ID') : '-';
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('year').textContent = new Date().getFullYear();
+      const params = new URLSearchParams(window.location.search);
+      const regId = params.get('id');
+      const phone = params.get('phone') || '';
+      const tenantId = params.get('tenant') || '';
+
+      const portalBtn = document.getElementById('successPortalBtn');
+      if (portalBtn && phone) {
+        portalBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          try {
+            const lr = await fetch('/api/parent/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phoneNumber: phone }) });
+            const ld = await lr.json().catch(() => ({}));
+            if (ld.success && ld.token) {
+              localStorage.setItem('parentToken', ld.token);
+              localStorage.setItem('parentData', JSON.stringify(ld.parent || {}));
+              window.location.href = '/anakku-portal.html';
+              return;
+            }
+          } catch (err) { /* jatuh ke halaman login dengan nomor terisi */ }
+          window.location.href = '/parent-login.html?phone=' + encodeURIComponent(phone);
+        });
+      }
+      if (portalBtn) portalBtn.href = '/parent-login.html' + (phone ? '?phone=' + encodeURIComponent(phone) : '');
+      const statusBtn = document.getElementById('successStatusBtn');
+      if (statusBtn) statusBtn.href = '/SPMB/spmb-student-status.html' + (tenantId ? '?tenant=' + encodeURIComponent(tenantId) : '');
+      const homeBtn = document.getElementById('successHomeBtn');
+      if (homeBtn) homeBtn.href = '/SPMB/spmb-public.html' + (tenantId ? '?tenant=' + encodeURIComponent(tenantId) : '');
+      if (phone) document.getElementById('successLoginPhone').textContent = phone;
+
+      if (!regId) {
+        document.getElementById('successLoading').hidden = true;
+        document.getElementById('successError').hidden = false;
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/spmb/student/status/' + encodeURIComponent(regId) + (phone ? '?phone=' + encodeURIComponent(phone) : ''));
+        const d = await res.json();
+        document.getElementById('successLoading').hidden = true;
+        if (!d.success || !d.data) {
+          document.getElementById('successError').hidden = false;
+          document.getElementById('successErrorText').textContent = d.message || 'Data pendaftaran tidak dapat dimuat.';
+          return;
+        }
+        const a = d.data;
+        document.getElementById('successSummary').hidden = false;
+        document.getElementById('successRegId').textContent = '#' + a.id;
+        document.getElementById('successStudentName').textContent = a.nama || '-';
+        document.getElementById('successWaveName').textContent = [a.tahun_ajaran ? 'TA ' + a.tahun_ajaran : '', a.wave_name].filter(Boolean).join(' — ') || '-';
+        document.getElementById('successProgramName').textContent = a.program_name || '-';
+        document.getElementById('successBiaya').textContent = fmtRp(a.biaya_pendaftaran);
+        if (a.va_number) {
+          document.getElementById('successVaRow').hidden = false;
+          document.getElementById('successVa').textContent = a.va_number;
+          const copyBtn = document.getElementById('successCopyVaBtn');
+          if (copyBtn) copyBtn.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(String(a.va_number).replace(/\D/g, '')); } catch (e) {}
+          });
+        }
+        const statusLabels = { pending: 'Menunggu Verifikasi', verified: 'Terverifikasi', accepted: 'Diterima', enrolled: 'Siswa Aktif', rejected: 'Ditolak' };
+        const payLabels = { unpaid: 'Belum Bayar', partial: 'Terbayar Sebagian', verified: 'Pembayaran Terverifikasi', paid: 'Lunas' };
+        const sb = document.getElementById('successStatusBadge');
+        sb.textContent = statusLabels[a.status] || a.status || '-';
+        const pb = document.getElementById('successPaymentBadge');
+        pb.textContent = payLabels[a.payment_status] || a.payment_status || '-';
+
+        if (tenantId) {
+          try {
+            const lr = await fetch('/api/spmb/landing/' + encodeURIComponent(tenantId));
+            const ld = await lr.json();
+            if (ld.success && ld.data && ld.data.school && ld.data.school.name) {
+              document.getElementById('successSchoolLine').textContent = 'Terima kasih. Pendaftaran di ' + ld.data.school.name + ' telah kami terima:';
+            }
+          } catch (e) { /* baris default tetap dipakai */ }
+        }
+      } catch (e) {
+        document.getElementById('successLoading').hidden = true;
+        document.getElementById('successError').hidden = false;
+      }
+    });
+  </script>
+</body>
+</html>

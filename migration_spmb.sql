@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS `spmb_waves` (
   `tenant_id` VARCHAR(50) NOT NULL,
   `wave_number` INT DEFAULT NULL,
   `wave_name` VARCHAR(255) DEFAULT NULL,
+  `tahun_ajaran` VARCHAR(20) DEFAULT NULL,
   `registration_start` DATE DEFAULT NULL,
   `registration_end` DATE DEFAULT NULL,
   `max_participants` INT DEFAULT 0,

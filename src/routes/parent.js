@@ -27,11 +27,26 @@ router.get('/students', authenticateToken, async (req, res) => {
       });
     }
     
-    // Return students from token (already fetched during login)
-    res.json({
-      success: true,
-      data: req.user.students || []
-    });
+    // Query segar dari DB (bukan snapshot token saat login) agar siswa hasil penerimaan SPMB
+    // langsung terbaca tanpa harus login ulang. Fallback ke data token bila query gagal.
+    try {
+      const rows = await db.query(
+        `SELECT s.*, t.nama_sekolah, c.nama_kelas, c.tingkatan
+         FROM students s
+         LEFT JOIN tenants t ON t.tenant_id = s.tenant_id
+         LEFT JOIN classes c ON c.id = s.class_id
+         WHERE s.parent_id = ? AND s.status = 'aktif'
+         ORDER BY s.nama_siswa ASC`,
+        [req.user.id]
+      );
+      return res.json({ success: true, data: Array.isArray(rows) ? rows : [] });
+    } catch (e) {
+      console.error('Get parent students fresh query failed, fallback to token:', e.message);
+      return res.json({
+        success: true,
+        data: req.user.students || []
+      });
+    }
   } catch (error) {
     console.error('Get parent students error:', error.message);
     res.status(500).json({ 

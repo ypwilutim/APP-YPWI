@@ -256,18 +256,16 @@ if (process.env.WHATSAPP_ENABLED === 'true') {
 
 app.use('/api', absensiRoutes);
 app.use('/api', authRoutes);
-app.use('/api', require('./src/routes/parent'));
+app.use('/api/parent', require('./src/routes/parent'));
 app.use('/api', scannerRoutes);
 app.use('/api', adminRoutes);
 app.use('/api/pundi-sedekah', pundiSedekahRoutes);
-app.use('/api', pundiSedekahRoutes);
 app.use('/api', spmbRoutes);
 app.use('/api', tahunAjaranRoutes);
 app.use('/api', require('./src/routes/employment-rules'));
 app.use('/api/idcard', idcardRoutes);
 app.use('/api', chatRoutes);
 app.use('/api', notificationsRoutes);
-app.use('/api', skGuruRoutes);
 app.use('/api/sk-guru', skGuruRoutes);
 app.use('/api/admqu', require('./src/routes/admqu'));
 app.use('/api', kafalahRoutes);
@@ -1297,6 +1295,7 @@ await ensureColumn('sk_guru', 'drive_uploaded_at', 'DATETIME DEFAULT NULL AFTER 
       CREATE TABLE IF NOT EXISTS spmb_programs (
         id INT AUTO_INCREMENT PRIMARY KEY,
         tenant_id VARCHAR(50) NOT NULL,
+        wave_id INT DEFAULT NULL,
         program_name VARCHAR(255) DEFAULT NULL,
         description TEXT DEFAULT NULL,
         quota INT DEFAULT 0,
@@ -1314,14 +1313,33 @@ await ensureColumn('sk_guru', 'drive_uploaded_at', 'DATETIME DEFAULT NULL AFTER 
         tenant_id VARCHAR(50) NOT NULL,
         wave_number INT DEFAULT NULL,
         wave_name VARCHAR(255) DEFAULT NULL,
+        tahun_ajaran VARCHAR(20) DEFAULT NULL,
+        tahun_ajaran_id INT DEFAULT NULL,
         registration_start DATE DEFAULT NULL,
         registration_end DATE DEFAULT NULL,
         max_participants INT DEFAULT 0,
+        biaya_pendaftaran DECIMAL(14,2) DEFAULT NULL,
+        rincian_biaya TEXT DEFAULT NULL,
+        persyaratan TEXT DEFAULT NULL,
+        jadwal_kegiatan TEXT DEFAULT NULL,
+        contact_person VARCHAR(255) DEFAULT NULL,
         is_active TINYINT(1) DEFAULT 1,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY idx_spmb_waves_tenant (tenant_id)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `, 'spmb_waves');
+
+    await ensureTable(`
+      CREATE TABLE IF NOT EXISTS spmb_tahun_ajaran (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tenant_id VARCHAR(50) NOT NULL,
+        tahun_ajaran VARCHAR(20) NOT NULL,
+        is_active TINYINT(1) DEFAULT 0,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_spmb_ta_tenant (tenant_id),
+        KEY idx_spmb_ta_tenant_active (tenant_id, is_active)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `, 'spmb_tahun_ajaran');
 
     await ensureTable(`
       CREATE TABLE IF NOT EXISTS spmb_faqs (
@@ -1434,8 +1452,23 @@ await ensureColumn('sk_guru', 'drive_uploaded_at', 'DATETIME DEFAULT NULL AFTER 
        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
      `, 'spmb_student_applications');
 
-     await ensureColumn('spmb_waves', 'registration_fee', 'DECIMAL(14,2) DEFAULT 0');
-     await ensureColumn('spmb_transactions', 'application_id', 'INT DEFAULT NULL');
+    await ensureColumn('spmb_waves', 'registration_fee', 'DECIMAL(14,2) DEFAULT 0');
+    await ensureColumn('spmb_waves', 'tahun_ajaran_id', 'INT DEFAULT NULL');
+    await ensureColumn('spmb_waves', 'biaya_pendaftaran', 'DECIMAL(14,2) DEFAULT NULL');
+    await ensureColumn('spmb_waves', 'rincian_biaya', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_waves', 'persyaratan', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_waves', 'jadwal_kegiatan', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_waves', 'contact_person', 'VARCHAR(255) DEFAULT NULL');
+    await ensureColumn('spmb_programs', 'wave_id', 'INT DEFAULT NULL');
+    await ensureColumn('spmb_student_applications', 'bukti_pembayaran_path', 'VARCHAR(500) DEFAULT NULL');
+    await ensureColumn('spmb_student_applications', 'biaya_pendaftaran', 'DECIMAL(14,2) DEFAULT NULL');
+    await ensureColumn('students', 'nik', 'VARCHAR(20) DEFAULT NULL');
+    await ensureColumn('spmb_student_applications', 'source_student_id', 'INT DEFAULT NULL');
+    await ensureColumn('spmb_student_applications', 'va_number', 'VARCHAR(32) DEFAULT NULL');
+    await ensureColumn('spmb_student_applications', 'va_distributed_at', 'DATETIME DEFAULT NULL');
+    await ensureColumn('spmb_waves', 'tahun_ajaran', 'VARCHAR(20) DEFAULT NULL');
+    await ensureColumn('spmb_transactions', 'application_id', 'INT DEFAULT NULL');
+    await ensureColumn('spmb_committees', 'nama', 'VARCHAR(255) DEFAULT NULL');
 
 
     // --- Kafalah tables ---

@@ -16,6 +16,50 @@
       background-color: #059669;
       color: white;
     }
+
+    /* ===== Redesign modal: overlay blur + panel konsisten (semua modal portal bendahara) ===== */
+    @keyframes modalFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes modalZoomIn {
+      from { opacity: 0; transform: translateY(10px) scale(.985); }
+      to { opacity: 1; transform: none; }
+    }
+
+    div[class*="fixed"][class*="inset-0"][class*="bg-black"] {
+      background: rgba(15, 23, 42, .55) !important;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      animation: modalFadeIn .18s ease;
+    }
+
+    div[class*="fixed"][class*="inset-0"][class*="bg-black"] > div {
+      border-radius: 20px !important;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, .35) !important;
+      animation: modalZoomIn .18s ease;
+    }
+
+    div[class*="fixed"][class*="inset-0"][class*="bg-black"] button {
+      border-radius: 12px;
+    }
+
+    div[class*="fixed"][class*="inset-0"][class*="bg-black"] input:focus,
+    div[class*="fixed"][class*="inset-0"][class*="bg-black"] select:focus,
+    div[class*="fixed"][class*="inset-0"][class*="bg-black"] textarea:focus {
+      outline: none;
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, .15);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      div[class*="fixed"][class*="inset-0"][class*="bg-black"],
+      div[class*="fixed"][class*="inset-0"][class*="bg-black"] > div {
+        animation: none;
+      }
+    }
   </style>
 </head>
 
@@ -371,6 +415,33 @@
                 <i class="fas fa-undo mr-1"></i>Gunakan Global
               </button>
               <span id="psSavedInfo" class="text-sm text-gray-500"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border p-6 mb-4">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold"><i class="fas fa-building-columns mr-2 text-emerald-600"></i>Informasi Rekening Sekolah</h3>
+            <span id="rekStatus" class="text-xs text-gray-500"></span>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mb-4 text-sm text-emerald-800">
+            <i class="fas fa-info-circle mr-1"></i>
+            Nomor rekening ini tampil di <strong>langkah Pembayaran formulir pendaftaran siswa baru</strong> dan dapat disalin pendaftar. Tersimpan di data tenant sekolah ini saja.
+          </div>
+          <form id="rekeningForm" onsubmit="saveRekeningSekolah(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Nomor Rekening <span class="text-red-500">*</span></label>
+              <input type="text" id="rekNomor" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="cth: 7354990096">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Atas Nama (Pemilik Rekening)</label>
+              <input type="text" id="rekNama" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="cth: INDUK YPWI LUWU TIMUR">
+            </div>
+            <div class="md:col-span-2 flex items-center gap-3">
+              <button type="submit" class="px-5 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium">
+                <i class="fas fa-save mr-1"></i>Simpan Informasi Rekening
+              </button>
+              <span id="rekSavedInfo" class="text-sm text-gray-500"></span>
             </div>
           </form>
         </div>
@@ -1171,6 +1242,7 @@
           }
           if (btn.dataset.tab === 'payrollSettings') {
             kafalahOnSettingsContextChange();
+            loadRekeningSekolah();
           }
           if (btn.dataset.tab === 'spp') {
             pagination.spp.page = 1;
@@ -3195,6 +3267,45 @@
       const total = finSkItems.reduce((sum, it) => sum + ((it.qty || 1) * (it.harga || 0)), 0);
       document.getElementById('finItemsTotalSk').textContent = fmtRp(total);
       if (total > 0) document.getElementById('finNominalSk').value = Math.round(total);
+    }
+
+    async function loadRekeningSekolah() {
+      try {
+        const res = await fetch(`/api/treasurer/financial/account-info?tenant_id=${encodeURIComponent(currentTenantId || '')}`, { headers: getAuthHeader() });
+        const d = await res.json();
+        if (d.success && d.data) {
+          const numEl = document.getElementById('rekNomor');
+          const nameEl = document.getElementById('rekNama');
+          const statusEl = document.getElementById('rekStatus');
+          if (numEl) numEl.value = d.data.bank_account_number || d.data.nomor_rekening || '';
+          if (nameEl) nameEl.value = d.data.bank_account_name || '';
+          if (statusEl) statusEl.textContent = numEl && numEl.value ? 'Rekening tersimpan' : 'Belum ada rekening';
+        }
+      } catch (e) { /* rekening form stays empty */ }
+    }
+
+    async function saveRekeningSekolah(event) {
+      event.preventDefault();
+      const num = document.getElementById('rekNomor').value.replace(/\s+/g, '').trim();
+      if (!num) { showToast('Nomor rekening wajib diisi', 'error'); return; }
+      try {
+        const res = await fetch('/api/treasurer/financial/account-info', {
+          method: 'PUT',
+          headers: { ...getAuthHeader(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tenant_id: currentTenantId, bank_account_number: num, bank_account_name: document.getElementById('rekNama').value.trim() })
+        });
+        const d = await res.json();
+        if (d.success) {
+          showToast('Informasi rekening sekolah tersimpan', 'success');
+          document.getElementById('rekStatus').textContent = 'Rekening tersimpan';
+          document.getElementById('rekSavedInfo').textContent = 'Terakhir disimpan ' + new Date().toLocaleTimeString('id-ID');
+          loadFinancialAccountInfoSk();
+        } else {
+          showToast(d.message || 'Gagal menyimpan informasi rekening', 'error');
+        }
+      } catch (e) {
+        showToast('Gagal: ' + e.message, 'error');
+      }
     }
 
      async function loadFinancialAccountInfoSk() {

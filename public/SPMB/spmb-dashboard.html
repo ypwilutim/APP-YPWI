@@ -4,117 +4,175 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard SPMB</title>
-  <link rel="stylesheet" href="/SPMB/css/tailwind.css">
-  <link rel="stylesheet" href="/SPMB/css/spmb-theme.css">
+  <link rel="stylesheet" href="/SPMB/css/spmb-design-system.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="spmb-page min-h-screen flex flex-col">
-  <header class="spmb-header">
+<body class="spmb-page">
+  <!-- ===== HEADER ===== -->
+  <header class="spmb-header" role="banner">
     <div class="spmb-container spmb-header-inner">
-      <a href="/SPMB/spmb-public.html" class="spmb-logo">
-        <div class="spmb-logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+      <a href="/SPMB/spmb-public.html" class="spmb-logo" aria-label="SPMB Home">
+        <div class="spmb-logo-icon" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></div>
         <span>SPMB</span>
       </a>
-      <div class="spmb-user-menu">
-        <div class="spmb-user-avatar" id="userAvatar"></div>
-        <span id="userName" class="spmb-font-medium text-slate-700 hidden sm:block">Memuat...</span>
-        <button onclick="logout()" class="spmb-btn spmb-btn-ghost spmb-btn-sm">
-          <i class="fa-solid fa-right-from-bracket"></i> Keluar
+      <div class="spmb-user-menu" role="navigation" aria-label="User menu">
+        <div class="spmb-user-avatar" id="userAvatar" aria-hidden="true"></div>
+        <span id="userName" class="spmb-user-name">Memuat...</span>
+        <span id="userRole" class="spmb-user-role" aria-label="Peran">-</span>
+        <div class="spmb-division-badges" id="userDivisions" aria-label="Divisi" hidden></div>
+        <select id="tenantSwitcher" class="spmb-select" style="width:auto;max-width:240px;padding:6px 10px;font-size:12px;" hidden aria-label="Pilih tenant SPMB"></select>
+        <button onclick="logout()" class="spmb-btn spmb-btn-ghost spmb-btn-sm" aria-label="Keluar">
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+          <span>Keluar</span>
         </button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main class="spmb-container spmb-flex-1 spmb-py-8">
-    <div class="spmb-flex spmb-items-center spmb-justify-between spmb-mb-6">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Dashboard Panitia</h1>
-        <p class="spmb-text-muted spmb-mt-1">Kelola aktivitas panitia SPMB Anda</p>
-      </div>
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="spmb-container" role="main" style="padding: 2rem 1.5rem; max-width: 1120px; width: 100%; margin: 0 auto;">
+    
+    <!-- Page Header -->
+    <header class="page-header animate-in">
+      <h1 class="page-title">Dashboard Panitia</h1>
+      <p class="page-subtitle">Kelola aktivitas panitia SPMB Anda</p>
+    </header>
+
+    <!-- Stat Cards -->
+    <div class="stats-grid" role="region" aria-label="Ringkasan statistik">
+      <article class="stat-card animate-in delay-1">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Panitia Aktif</p>
+          <p id="activeCommittees" class="stat-value break-words">-</p>
+        </div>
+        <div class="stat-icon primary" aria-hidden="true"><i class="fa-solid fa-users"></i></div>
+      </article>
+      <article class="stat-card animate-in delay-2">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Divisi Saya</p>
+          <div id="userDivisionsDisplay" class="spmb-division-badges" aria-label="Daftar divisi" role="list"></div>
+        </div>
+        <div class="stat-icon success" aria-hidden="true"><i class="fa-solid fa-user-tag"></i></div>
+      </article>
+      <article class="stat-card animate-in delay-3">
+        <div class="stat-content min-w-0">
+          <p class="stat-label">Sekolah</p>
+          <p id="userSchool" class="stat-value break-words truncate">-</p>
+        </div>
+        <div class="stat-icon info" aria-hidden="true"><i class="fa-solid fa-school"></i></div>
+      </article>
     </div>
 
-    <div class="spmb-flex spmb-flex-wrap spmb-gap-4 spmb-mb-6" id="statsGrid">
-      <div class="spmb-card spmb-flex-1 spmb-min-w-[150px] spmb-p-6">
-        <div class="spmb-flex spmb-items-center spmb-justify-between">
-          <div>
-            <p class="spmb-text-sm spmb-text-muted">Panitia Saya</p>
-            <p id="activeCommittees" class="text-2xl font-bold text-slate-900 spmb-mt-1">-</p>
-          </div>
-          <div class="spmb-p-3 spmb-rounded-lg" style="background: var(--spmb-primary-light); color: var(--spmb-primary);">
-            <i class="fa-solid fa-users text-xl"></i>
-          </div>
+    <!-- Menu Kerja Section -->
+    <section class="section-card animate-in delay-4" aria-labelledby="menuKerjaTitle">
+      <header class="section-header">
+        <h2 id="menuKerjaTitle" class="section-title">Menu Kerja</h2>
+      </header>
+      <div class="section-body" id="menuSectionBody">
+        <!-- Menu Grid -->
+        <div class="menu-grid" id="quickActions" role="list" aria-label="Menu kerja sesuai divisi"></div>
+        
+        <!-- Empty State -->
+        <div id="noDivisionsMsg" class="empty-state" hidden role="status" aria-live="polite">
+          <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-user-shield"></i></div>
+          <p class="empty-title">Belum Ada Divisi</p>
+          <p class="empty-desc">Anda belum memiliki divisi yang ditugaskan. Hubungi admin sekolah untuk mendapatkan tugas divisi.</p>
         </div>
       </div>
-      <div class="spmb-card spmb-flex-1 spmb-min-w-[150px] spmb-p-6">
-        <div class="spmb-flex spmb-items-center spmb-justify-between">
-          <div>
-            <p class="spmb-text-sm spmb-text-muted">Jabatan</p>
-            <p id="userRole" class="text-2xl font-bold text-slate-900 spmb-mt-1">-</p>
-          </div>
-          <div class="spmb-p-3 spmb-rounded-lg" style="background: #dcfce7; color: var(--spmb-success);">
-            <i class="fa-solid fa-user-tag text-xl"></i>
-          </div>
-        </div>
-      </div>
-      <div class="spmb-card spmb-flex-1 spmb-min-w-[150px] spmb-p-6">
-        <div class="spmb-flex spmb-items-center spmb-justify-between">
-          <div>
-            <p class="spmb-text-sm spmb-text-muted">Sekolah</p>
-            <p id="userSchool" class="text-2xl font-bold text-slate-900 spmb-mt-1">-</p>
-          </div>
-          <div class="spmb-p-3 spmb-rounded-lg" style="background: #e0e7ff; color: var(--spmb-primary);">
-            <i class="fa-solid fa-school text-xl"></i>
-          </div>
-        </div>
-      </div>
-    </div>
+    </section>
 
-    <div class="spmb-card spmb-p-6">
-      <h3 class="text-lg font-semibold spmb-mb-4">Aksi Cepat</h3>
-      <div class="spmb-flex spmb-flex-wrap spmb-gap-4">
-        <a href="/SPMB/spmb-public.html" class="spmb-btn spmb-btn-secondary spmb-flex-1 spmb-min-w-[180px] spmb-flex-col spmb-items-center spmb-gap-2 spmb-py-6">
-          <i class="fa-solid fa-eye text-2xl" style="color: var(--spmb-primary);"></i>
-          <p class="spmb-font-medium" style="color: var(--spmb-primary);">Lihat Halaman Publik</p>
-        </a>
-        <a href="/SPMB/spmb-applicants.html" class="spmb-btn spmb-btn-secondary spmb-flex-1 spmb-min-w-[180px] spmb-flex-col spmb-items-center spmb-gap-2 spmb-py-6">
-          <i class="fa-solid fa-user-group text-2xl" style="color: var(--spmb-success);"></i>
-          <p class="spmb-font-medium" style="color: var(--spmb-success);">Kelola Pendaftar Siswa</p>
-        </a>
-        <a href="/SPMB/spmb-landing-manager.html" class="spmb-btn spmb-btn-secondary spmb-flex-1 spmb-min-w-[180px] spmb-flex-col spmb-items-center spmb-gap-2 spmb-py-6">
-          <i class="fa-solid fa-palette text-2xl" style="color: var(--spmb-accent);"></i>
-          <p class="spmb-font-medium" style="color: var(--spmb-accent);">Kelola Landing Page</p>
-        </a>
-      </div>
-    </div>
-
-    <div class="spmb-card spmb-p-6 spmb-mt-6">
-      <h3 class="text-lg font-semibold spmb-mb-4">Profil Panitia</h3>
-      <div class="spmb-flex spmb-flex-col sm:spmb-flex-row spmb-gap-6">
-        <div class="spmb-flex-1">
-          <div class="spmb-flex spmb-items-center spmb-gap-4 spmb-mb-4">
-            <div id="userAvatarLarge" class="spmb-w-[80px] spmb-h-[80px] spmb-rounded-full spmb-flex spmb-items-center spmb-justify-center spmb-font-bold text-xl" style="background: var(--spmb-primary-light); color: var(--spmb-primary);"></div>
-            <div>
-              <h4 id="profileName" class="text-xl font-bold text-slate-900">-</h4>
-              <p id="profileRole" class="spmb-text-muted">-</p>
+    <!-- Profil Panitia Section -->
+    <section class="section-card animate-in" style="margin-top: 1.5rem;" aria-labelledby="profilTitle">
+      <header class="section-header">
+        <h2 id="profilTitle" class="section-title">Profil Panitia</h2>
+      </header>
+      <div class="section-body">
+        <div class="profile-card">
+          <div class="profile-avatar" id="userAvatarLarge" aria-hidden="true"></div>
+          <div>
+            <h3 id="profileName" class="profile-name">-</h3>
+            <p id="profileRole" class="profile-role">-</p>
+            <div class="profile-meta" id="profileMeta" aria-label="Informasi profil">
+              <span class="meta-item"><i class="fa-solid fa-school" aria-hidden="true"></i> <span id="profileSchool">-</span></span>
+              <span class="meta-item"><i class="fa-solid fa-user-tag" aria-hidden="true"></i> <span id="profileJabatan">-</span></span>
+              <span class="meta-item"><i class="fa-solid fa-id-card" aria-hidden="true"></i> <span id="profileTenant">-</span></span>
+              <div class="spmb-division-badges" id="profileDivisions" role="list" aria-label="Divisi panitia"></div>
             </div>
           </div>
-          <div class="spmb-flex spmb-flex-wrap spmb-gap-2 spmb-text-sm spmb-text-muted">
-            <div class="spmb-flex spmb-items-center spmb-gap-1"><i class="fa-solid fa-school"></i> <span id="profileSchool">-</span></div>
-            <div class="spmb-flex spmb-items-center spmb-gap-1"><i class="fa-solid fa-user-tag"></i> <span id="profileJabatan">-</span></div>
-            <div class="spmb-flex spmb-items-center spmb-gap-1"><i class="fa-solid fa-id-card"></i> <span id="profileTenant">-</span></div>
-          </div>
         </div>
       </div>
-    </div>
+    </section>
+
   </main>
 
-  <footer class="spmb-footer">
+  <!-- ===== FOOTER ===== -->
+  <footer class="spmb-footer" role="contentinfo">
     <div class="spmb-container">
-      <p>&copy; <span id="year"></span> SPMB - Sistem Penerimaan Murid Baru. All rights reserved.</p>
+      <p class="footer-text">&copy; <span id="year"></span> SPMB - Sistem Penerimaan Murid Baru. All rights reserved.</p>
     </div>
   </footer>
 
+  <!-- ===== SCRIPTS ===== -->
   <script>
+    // ==================== HELPER: NORMALISASI DIVISI ====================
+    /**
+     * Normalisasi divisi dari berbagai format input menjadi array standar lowercase
+     * Output: ["ketua", "media", "bendahara", "verifikator"]
+     */
+    function normalizeDivisions(input) {
+      if (!input) return [];
+      if (Array.isArray(input)) {
+        return input.map(d => String(d).trim().toLowerCase()).filter(d => d && ['ketua','media','bendahara','verifikator'].includes(d));
+      }
+      if (typeof input === 'string') {
+        return input.split(',').map(d => d.trim().toLowerCase()).filter(d => d && ['ketua','media','bendahara','verifikator'].includes(d));
+      }
+      if (typeof input === 'object') {
+        return Object.keys(input).map(k => k.trim().toLowerCase()).filter(k => input[k] && ['ketua','media','bendahara','verifikator'].includes(k));
+      }
+      return [];
+    }
+
+    // ==================== KONFIGURASI MENU PER DIVISI ====================
+    const divisionMenus = {
+      media: {
+        href: '/SPMB/spmb-landing-manager.html',
+        icon: 'fa-palette',
+        colorClass: 'accent',
+        label: 'Kelola Landing Page',
+        desc: 'Program, Gelombang, FAQ, Statistik, Branding'
+      },
+      verifikator: {
+        href: '/SPMB/spmb-applicants.html',
+        icon: 'fa-user-group',
+        colorClass: 'success',
+        label: 'Kelola Pendaftar Siswa',
+        desc: 'Verifikasi, Terima, Tolak Pendaftar'
+      },
+      bendahara: {
+        href: '/SPMB/spmb-finance.html',
+        icon: 'fa-money-bill-wave',
+        colorClass: 'warning',
+        label: 'Keuangan SPMB',
+        desc: 'Konfirmasi Bayar, Rekap Tagihan, Kwitansi'
+      },
+      ketua: {
+        href: '/SPMB/spmb-monitoring.html',
+        icon: 'fa-chart-line',
+        colorClass: 'primary',
+        label: 'Monitoring SPMB',
+        desc: 'Statistik, Tren, Export Laporan'
+      }
+    };
+
+    // Badge class mapping
+    const divisionBadgeClass = {
+      ketua: 'ketua',
+      media: 'media',
+      bendahara: 'bendahara',
+      verifikator: 'verifikator'
+    };
+
+    // ==================== INISIALISASI ====================
     const urlParams = new URLSearchParams(window.location.search);
     const tokenParam = urlParams.get('token');
     if (tokenParam) {
@@ -130,7 +188,13 @@
       } catch (e) {}
     }
     const token = localStorage.getItem('spmb_token');
-    const user = JSON.parse(localStorage.getItem('spmb_user') || '{}');
+    let user = JSON.parse(localStorage.getItem('spmb_user') || '{}');
+
+    // Normalisasi divisi dari localStorage saat load awal
+    if (user.divisions) {
+      user.divisions = normalizeDivisions(user.divisions);
+      localStorage.setItem('spmb_user', JSON.stringify(user));
+    }
 
     if (!token) {
       window.location.href = '/SPMB/spmb-login.html';
@@ -144,25 +208,143 @@
       }
     }
 
-    document.getElementById('userName').textContent = user.nama || 'Pengguna SPMB';
-    document.getElementById('userRole').textContent = user.jabatan_di_unit || '-';
-    document.getElementById('userSchool').textContent = user.tenant_name || user.tenant_id || '-';
-    
-    initAvatar(user.nama, 'userAvatar');
-    initAvatar(user.nama, 'userAvatarLarge');
-    document.getElementById('profileName').textContent = user.nama || '-';
-    document.getElementById('profileRole').textContent = user.jabatan_di_unit || '-';
-    document.getElementById('profileSchool').textContent = user.tenant_name || user.tenant_id || '-';
-    document.getElementById('profileJabatan').textContent = user.jabatan_di_unit || '-';
-    document.getElementById('profileTenant').textContent = user.tenant_id || '-';
-    document.getElementById('year').textContent = new Date().getFullYear();
+    // Render division badges
+    function renderDivisionBadges(containerId, divisions) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      if (divisions.length === 0) {
+        container.hidden = true;
+        container.innerHTML = '';
+        return;
+      }
+      container.hidden = false;
+      container.innerHTML = divisions.map(d => 
+        `<span class="spmb-division-badge ${divisionBadgeClass[d] || ''}" role="listitem">${d.charAt(0).toUpperCase() + d.slice(1)}</span>`
+      ).join('');
+    }
 
+    // ==================== LOAD USER PROFILE ====================
+    async function loadUserProfile() {
+      if (!token) return;
+      try {
+        const selectedTenant = localStorage.getItem('spmb_selected_tenant');
+        const meUrl = '/api/spmb/me' + (selectedTenant ? '?tenant_id=' + encodeURIComponent(selectedTenant) : '');
+        const res = await fetch(meUrl, { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+        if (data.success && data.data) {
+          const freshData = { ...data.data };
+          freshData.divisions = normalizeDivisions(data.data.divisions);
+          user = { ...user, ...freshData };
+          localStorage.setItem('spmb_user', JSON.stringify(user));
+          renderUI();
+        } else {
+          console.error('Failed to load profile:', data.message);
+          renderUI();
+        }
+      } catch (e) {
+        console.error('[SPMB DASHBOARD] Load profile error:', e);
+        renderUI();
+      }
+    }
+
+    // ==================== TENANT SWITCHER (multi-tenant panitia) ====================
+    function renderTenantSwitcher() {
+      const sel = document.getElementById('tenantSwitcher');
+      if (!sel) return;
+      const memberships = Array.isArray(user.memberships) ? user.memberships : [];
+      if (memberships.length <= 1) { sel.hidden = true; sel.innerHTML = ''; return; }
+      sel.hidden = false;
+      sel.innerHTML = memberships.map(mb => {
+        const divLabel = (mb.divisions && mb.divisions.length) ? mb.divisions.map(d => d.charAt(0).toUpperCase() + d.slice(1)).join(', ') : 'Tanpa divisi';
+        return `<option value="${mb.tenant_id}">${mb.tenant_name || mb.tenant_id} — ${divLabel}</option>`;
+      }).join('');
+      sel.value = String(user.tenant_id || '');
+      sel.onchange = () => {
+        localStorage.setItem('spmb_selected_tenant', sel.value);
+        window.location.reload();
+      };
+    }
+
+    // ==================== RENDER UI ====================
+    function renderUI() {
+      renderTenantSwitcher();
+      const divisions = normalizeDivisions(user.divisions);
+      user.divisions = divisions;
+      localStorage.setItem('spmb_user', JSON.stringify(user));
+
+      const divDisplay = divisions.length > 0 
+        ? divisions.map(d => d.charAt(0).toUpperCase() + d.slice(1)).join(', ') 
+        : 'Belum ada divisi';
+
+      // Header
+      document.getElementById('userName').textContent = user.nama || 'Pengguna SPMB';
+      document.getElementById('userRole').textContent = user.jabatan_di_unit || '-';
+      document.getElementById('userSchool').textContent = user.tenant_name || user.tenant_id || '-';
+      
+      // Header division badges
+      renderDivisionBadges('userDivisions', divisions);
+
+      // Stat cards
+      document.getElementById('userDivisionsDisplay').innerHTML = '';
+      renderDivisionBadges('userDivisionsDisplay', divisions);
+      document.getElementById('userSchool').textContent = user.tenant_name || user.tenant_id || '-';
+
+      // Avatar
+      initAvatar(user.nama, 'userAvatar');
+      initAvatar(user.nama, 'userAvatarLarge');
+
+      // Profile
+      document.getElementById('profileName').textContent = user.nama || '-';
+      document.getElementById('profileRole').textContent = user.jabatan_di_unit || '-';
+      document.getElementById('profileSchool').textContent = user.tenant_name || user.tenant_id || '-';
+      document.getElementById('profileJabatan').textContent = user.jabatan_di_unit || '-';
+      document.getElementById('profileTenant').textContent = user.tenant_id || '-';
+      renderDivisionBadges('profileDivisions', divisions);
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      initAvatar(user.nama, 'userAvatar');
+      initAvatar(user.nama, 'userAvatarLarge');
+
+      // Render Menu Kerja
+      renderMenuKerja(divisions);
+    }
+
+    function renderMenuKerja(divisions) {
+      const actionsContainer = document.getElementById('quickActions');
+      const noDivMsg = document.getElementById('noDivisionsMsg');
+
+      if (divisions.length === 0) {
+        actionsContainer.innerHTML = '';
+        noDivMsg.hidden = false;
+        return;
+      }
+
+      noDivMsg.hidden = true;
+      // Build tenant query string if available
+      const tenantQuery = user.tenant_id ? `?tenant=${encodeURIComponent(user.tenant_id)}` : '';
+      actionsContainer.innerHTML = divisions.map((div, idx) => {
+        const menu = divisionMenus[div];
+        if (!menu) return '';
+        const delayClass = idx < 4 ? `delay-${idx + 1}` : '';
+        return `
+          <a href="${menu.href}${tenantQuery}" class="menu-card ${menu.colorClass} animate-in ${delayClass}" role="listitem" aria-label="${menu.label}">
+            <div class="menu-icon" aria-hidden="true"><i class="fa-solid ${menu.icon}"></i></div>
+            <h3 class="menu-title">${menu.label}</h3>
+            <p class="menu-desc">${menu.desc}</p>
+          </a>
+        `;
+      }).join('');
+    }
+
+    // ==================== LOAD DASHBOARD STATS ====================
     async function loadDashboard() {
       if (!token) return;
       try {
-        const res = await fetch('/api/spmb/committees/active', {
-          headers: { 'Authorization': 'Bearer ' + token },
-        });
+        const tenantId = user.tenant_id;
+        const url = tenantId 
+          ? `/api/spmb/committees/active?tenant_id=${encodeURIComponent(tenantId)}`
+          : '/api/spmb/committees/active';
+        const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
         const data = await res.json();
         if (data.success) {
           document.getElementById('activeCommittees').textContent = data.data.length || 0;
@@ -178,6 +360,16 @@
       window.location.href = '/SPMB/spmb-login.html';
     }
 
+    function initAvatar(name, elementId) {
+      const el = document.getElementById(elementId);
+      if (el && name) {
+        const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+        el.textContent = initials;
+      }
+    }
+
+    // Inisialisasi
+    loadUserProfile();
     loadDashboard();
   </script>
 </body>

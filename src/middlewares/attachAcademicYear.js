@@ -2,8 +2,17 @@ const db = require('../../db');
 
 async function attachAcademicYear(req, res, next) {
   try {
-    const tenantId = req.user?.tenant_id || null;
-    const [rows] = await db.query(`
+    let tenantId = req.user?.tenant_id || null;
+    if (!tenantId) {
+      try {
+        const authHeader = req.headers.authorization || '';
+        if (authHeader.startsWith('Bearer ')) {
+          const payload = JSON.parse(Buffer.from(authHeader.slice(7).split('.')[1], 'base64url').toString('utf8'));
+          tenantId = payload.tenant_id || null;
+        }
+      } catch (e) { /* abaikan: tenant tetap null, query hanya cocokkan TA global */ }
+    }
+    const rows = await db.query(`
       SELECT * FROM tahun_ajaran
       WHERE (tenant_id IS NULL OR tenant_id = ?)
         AND is_active = 1

@@ -1198,7 +1198,7 @@ CREATE TABLE IF NOT EXISTS `sk_sequence` (
 CREATE TABLE IF NOT EXISTS `spmb_committees` (
   `id` int NOT NULL AUTO_INCREMENT,
   `tenant_id` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `teacher_id` int NOT NULL,
+  `teacher_id` int DEFAULT NULL,
   `spmb_role` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
@@ -1206,7 +1206,19 @@ CREATE TABLE IF NOT EXISTS `spmb_committees` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_tenant_teacher` (`tenant_id`,`teacher_id`,`is_active`),
   KEY `idx_tenant` (`tenant_id`),
-  KEY `idx_teacher` (`teacher_id`)
+  KEY `idx_teacher` (`teacher_id`),
+  KEY `idx_teacher_tenant` (`teacher_id`,`tenant_id`),
+  CONSTRAINT `fk_spmb_committees_teacher` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `spmb_committee_divisions` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `committee_id` int NOT NULL,
+  `division` enum('ketua','media','bendahara','verifikator') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_committee_division` (`committee_id`,`division`),
+  CONSTRAINT `fk_spmb_committee_divisions_committee` FOREIGN KEY (`committee_id`) REFERENCES `spmb_committees` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `spmb_configs` (
@@ -1345,7 +1357,6 @@ CREATE TABLE IF NOT EXISTS `spmb_registrations` (
   `jurusan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `nama_sekolah_pendidikan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `tahun_angkatan` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `tenant_id_sekolah` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `jabatan_di_unit` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `status` enum('pending','approved','rejected') COLLATE utf8mb4_unicode_ci DEFAULT 'pending',
   `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -1356,7 +1367,9 @@ CREATE TABLE IF NOT EXISTS `spmb_registrations` (
   `ijazah_path` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `user_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `idx_spmb_registrations_tenant` (`tenant_id`)
+  KEY `idx_spmb_registrations_tenant` (`tenant_id`),
+  KEY `idx_spmb_registrations_email` (`email`),
+  KEY `idx_spmb_registrations_nik` (`nik`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `spmb_settings` (
@@ -1713,7 +1726,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `role` enum('admin','guru') COLLATE utf8mb4_unicode_ci NOT NULL,
   `guru_id` int DEFAULT NULL,
-  `tenant_id` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tenant_id` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_profile_complete` tinyint(1) DEFAULT '0',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

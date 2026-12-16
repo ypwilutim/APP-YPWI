@@ -1,0 +1,41 @@
+-- Migration: Create spmb_student_applications table
+-- This table stores student applications for SPMB (Penerimaan Siswa Baru)
+-- Referenced in src/routes/spmb.js for student registration flow
+
+CREATE TABLE IF NOT EXISTS spmb_student_applications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id VARCHAR(50) NOT NULL,
+  program_id INT,
+  wave_id INT,
+  nama VARCHAR(255) NOT NULL,
+  nik VARCHAR(20),
+  nisn VARCHAR(50),
+  tempat_lahir VARCHAR(255),
+  tanggal_lahir DATE,
+  jenis_kelamin ENUM('L','P'),
+  alamat TEXT,
+  nama_orang_tua VARCHAR(255),
+  no_wa_ortu VARCHAR(20),
+  email_ortu VARCHAR(255),
+  pendidikan_terakhir VARCHAR(100),
+  nama_sekolah_asal VARCHAR(255),
+  tahun_lulus VARCHAR(10),
+  payment_amount DECIMAL(14,2) DEFAULT 0,
+  status ENUM('pending','verified','accepted','enrolled','rejected') DEFAULT 'pending',
+  payment_status ENUM('unpaid','partial','verified','paid') DEFAULT 'unpaid',
+  foto_path VARCHAR(500),
+  kk_path VARCHAR(500),
+  akta_path VARCHAR(500),
+  ijazah_path VARCHAR(500),
+  rapor_path VARCHAR(500),
+  student_id INT,
+  reviewed_by INT,
+  reviewed_at DATETIME,
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_tenant (tenant_id),
+  INDEX idx_status (status),
+  INDEX idx_nisn (nisn),
+  INDEX idx_program (program_id),
+  INDEX idx_wave (wave_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
