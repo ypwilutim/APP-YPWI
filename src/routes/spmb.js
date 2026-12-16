@@ -1280,7 +1280,19 @@ router.post('/spmb/student/apply', spmbStudentUpload, async (req, res) => {
 
     res.json({ success: true, message: 'Pendaftaran siswa berhasil dikirim', data: { id: result.insertId, va_number: vaNumber } });
   } catch (error) {
-    console.error('SPMB student apply error:', error.message, error.stack);
+    // Handle Multer errors (file size limit, wrong file type) → 400 Bad Request
+    if (error instanceof multer.MulterError) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    // Log detail error lengkap untuk debugging di production/hosting
+    console.error('SPMB student apply error:', {
+      message: error.message,
+      code: error.code,
+      errno: error.errno,
+      sqlMessage: error.sqlMessage,
+      sqlState: error.sqlState,
+      stack: error.stack
+    });
     res.status(500).json({ success: false, message: 'Terjadi kesalahan internal: ' + error.message });
   }
 });
