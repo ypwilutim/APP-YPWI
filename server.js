@@ -1485,6 +1485,7 @@ await ensureColumn('sk_guru', 'drive_uploaded_at', 'DATETIME DEFAULT NULL AFTER 
     await ensureColumn('spmb_settings', 'flyer_file_id', 'VARCHAR(255) DEFAULT NULL');
     await ensureColumn('spmb_settings', 'dokumen_persyaratan', 'TEXT DEFAULT NULL');
     await ensureColumn('spmb_student_applications', 'dokumen_lainnya', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'whatsapp_group_link', 'TEXT DEFAULT NULL');
     await ensureColumn('spmb_waves', 'tahun_ajaran', 'VARCHAR(20) DEFAULT NULL');
     await ensureColumn('spmb_transactions', 'application_id', 'INT DEFAULT NULL');
     await ensureColumn('spmb_committees', 'nama', 'VARCHAR(255) DEFAULT NULL');
