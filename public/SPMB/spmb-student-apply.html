@@ -120,6 +120,16 @@
       <form id="applyForm" novalidate>
         <input type="hidden" name="tenant_id" id="tenant_id">
 
+        <!-- Draft Save Button -->
+        <div style="text-align: right; margin-bottom: 1rem;">
+          <button type="button" id="saveDraftBtn" class="spmb-btn spmb-btn-secondary spmb-btn-sm" style="display: inline-flex; gap: 0.5rem; margin-right: 0.5rem;" aria-label="Simpan Draft ke localStorage">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Draft
+          </button>
+          <button type="button" id="clearDraftBtn" class="spmb-btn spmb-btn-outline spmb-btn-sm" style="display: inline-flex; gap: 0.5rem;" aria-label="Hapus draft yang tersimpan">
+            <i class="fa-solid fa-trash"></i> Hapus Draft
+          </button>
+        </div>
+
         <!-- Step 1: Pembayaran Biaya Pendaftaran (WAJIB sebelum lanjut) -->
         <div class="step-content active" id="step1" data-step="1" role="tabpanel" aria-labelledby="step1-title">
           <header class="section-header">
@@ -413,14 +423,26 @@
         if (step < 1 || step > totalSteps) return;
         currentStep = step;
         updateStepper();
+        updateStepCompletion();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
-      // ==================== LOCALSTORAGE PERSISTENCE ====================
+      // ==================== LOCALSTORAGE PERSISTENCE (with file support via base64) ====================
       const STORAGE_KEY = 'spmb_student_form_data';
+      const FILE_STORAGE_KEY = 'spmb_student_form_files';
 
-      function saveFormData() {
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function saveFormData() {
         const formData = {};
+        const fileData = {};
         const form = document.getElementById('applyForm');
         if (!form) return;
         
@@ -431,17 +453,32 @@
             }
           });
         
+        // Save files as base64
+        const fileInputs = form.querySelectorAll('input[type="file"]');
+        for (const input of fileInputs) {
+          if (input.files && input.files[0]) {
+            try {
+              fileData[input.name] = await fileToBase64(input.files[0]);
+            } catch (e) {
+              console.warn('Failed to save file:', input.name, e);
+            }
+          }
+        }
+        
         const tenantId = document.getElementById('tenant_id').value;
         if (tenantId) formData.tenant_id = tenantId;
         
         localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+        localStorage.setItem(FILE_STORAGE_KEY, JSON.stringify(fileData));
       }
 
-      function loadFormData() {
+      async function loadFormData() {
         try {
           const saved = localStorage.getItem(STORAGE_KEY);
+          const savedFiles = localStorage.getItem(FILE_STORAGE_KEY);
           if (!saved) return;
           const formData = JSON.parse(saved);
+          const fileData = savedFiles ? JSON.parse(savedFiles) : {};
           
           Object.keys(formData).forEach(name => {
             const el = document.querySelector(`[name="${name}"]`);
@@ -449,6 +486,41 @@
               el.value = formData[name];
             }
           });
+          
+          // Restore files
+          const form = document.getElementById('applyForm');
+          if (form && Object.keys(fileData).length > 0) {
+            for (const [name, base64] of Object.entries(fileData)) {
+              const input = form.querySelector(`input[name="${name}"][type="file"]`);
+              if (input) {
+                try {
+                  const res = await fetch(base64);
+                  const blob = await res.blob();
+                  const file = new File([blob], 'restored-file', { type: blob.type });
+                  const dt = new DataTransfer();
+                  dt.items.add(file);
+                  input.files = dt.files;
+                  // Update file list display
+                  const list = document.getElementById(input.id + '-file-list');
+                  if (list) {
+                    const sizeMB = (file.size / 1024 / 1024).toFixed(2);
+                    list.innerHTML = `
+                      <div class="file-item">
+                        <div class="file-info">
+                          <i class="fa-solid fa-file"></i>
+                          <span class="file-name">${file.name} (dipulihkan)</span>
+                          <span class="file-size">(${sizeMB} MB)</span>
+                        </div>
+                        <button type="button" class="file-remove" onclick="removeFile(this, '${input.id}')">Hapus</button>
+                      </div>
+                    `;
+                  }
+                } catch (e) {
+                  console.warn('Failed to restore file:', name, e);
+                }
+              }
+            }
+          }
           
           if (formData.tenant_id) {
             document.getElementById('tenant_id').value = formData.tenant_id;
@@ -460,6 +532,7 @@
 
       function clearFormData() {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(FILE_STORAGE_KEY);
       }
 
       // Save on any input change (debounced)
@@ -709,13 +782,60 @@
       }
 
       // ==================== NAVIGATION ====================
+      function debugValidation() {
+        console.log('Step 1 (Pembayaran):', validateStepPembayaran());
+        console.log('Step 2 (Data Diri):', validateStepDataDiri());
+        console.log('Step 3 (Orang Tua):', validateStepOrangTua());
+        console.log('Step 4 (Dokumen):', validateStepDokumen());
+      }
+
+      function updateStepCompletion() {
+        // Mark steps as completed if they pass validation
+        const step1Valid = validateStepPembayaran();
+        const step2Valid = validateStepDataDiri();
+        const step3Valid = validateStepOrangTua();
+        const step4Valid = validateStepDokumen();
+        
+        // We don't want to show errors while checking, so we use a silent check
+        // Just update visual indicators
+        const stepIndicators = document.querySelectorAll('.stepper .step');
+        const validations = [step1Valid, step2Valid, step3Valid, step4Valid];
+        
+        validations.forEach((valid, idx) => {
+          const stepEl = stepIndicators[idx];
+          if (valid && idx + 1 < currentStep) {
+            stepEl.classList.add('completed');
+          }
+        });
+      }
+
+      document.getElementById('saveDraftBtn')?.addEventListener('click', async () => {
+        await saveFormData();
+        showToast('Draft tersimpan ke browser. Anda bisa melanjutkan nanti.', 'success');
+      });
+
+      document.getElementById('clearDraftBtn')?.addEventListener('click', () => {
+        if (confirm('Yakin ingin menghapus draft yang tersimpan? Tindakan ini tidak bisa dibatalkan.')) {
+          clearFormData();
+          const form = document.getElementById('applyForm');
+          if (form) {
+            form.reset();
+            document.querySelectorAll('.file-list').forEach(el => el.innerHTML = '');
+          }
+          showToast('Draft dihapus. Formulir dikosongkan.', 'info');
+        }
+      });
+
       document.getElementById('next1').addEventListener('click', () => {
+        debugValidation();
         if (validateStepPembayaran()) goToStep(2);
       });
       document.getElementById('next2').addEventListener('click', () => {
+        debugValidation();
         if (validateStepDataDiri()) goToStep(3);
       });
       document.getElementById('next3').addEventListener('click', () => {
+        debugValidation();
         if (validateStepOrangTua()) goToStep(4);
       });
       document.getElementById('prev2').addEventListener('click', () => goToStep(1));
@@ -778,9 +898,13 @@
           if (e.dataTransfer.files.length) {
             input.files = e.dataTransfer.files;
             updateFileList(input, list);
+            saveFormData(); // Save file immediately
           }
         });
-        input.addEventListener('change', () => updateFileList(input, list));
+        input.addEventListener('change', () => {
+          updateFileList(input, list);
+          saveFormData(); // Save file immediately
+        });
       });
       }
       bindDropzones();
@@ -814,6 +938,8 @@
       document.getElementById('applyForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!validateStepPembayaran()) { goToStep(1); return; }
+        if (!validateStepDataDiri()) { goToStep(2); return; }
+        if (!validateStepOrangTua()) { goToStep(3); return; }
         if (!validateStepDokumen()) return;
 
         const form = e.target;
@@ -931,7 +1057,12 @@
             renderDocsConfig(normalizeDocConfig(data.data.school && data.data.school.dokumen_persyaratan));
             landingRekening = (data.data.school && data.data.school.rekening_sekolah) || '';
             updateBiayaInfo();
-            if (!getActiveWave()) showToast('Belum ada gelombang pendaftaran yang sedang dibuka', 'warning');
+            if (!getActiveWave()) {
+              showToast('Belum ada gelombang pendaftaran yang sedang dibuka', 'warning');
+              showNoActiveWaveBanner();
+            } else {
+              hideNoActiveWaveBanner();
+            }
           } else {
             showToast(data.message || 'Gagal memuat program/gelombang', 'error');
           }
@@ -939,6 +1070,34 @@
           console.error(e);
           showToast('Gagal terhubung ke server', 'error');
         }
+      }
+
+      function showNoActiveWaveBanner() {
+        let banner = document.getElementById('noWaveBanner');
+        if (!banner) {
+          banner = document.createElement('div');
+          banner.id = 'noWaveBanner';
+          banner.className = 'spmb-card spmb-p-4 spmb-mb-4';
+          banner.style.borderColor = 'var(--spmb-warning)';
+          banner.style.background = 'rgba(245, 158, 11, 0.1)';
+          banner.innerHTML = `
+            <div class="spmb-flex spmb-items-center spmb-gap-3">
+              <i class="fa-solid fa-triangle-exclamation" style="color: var(--spmb-warning); font-size: 1.5rem;"></i>
+              <div class="spmb-flex-1">
+                <p class="font-semibold" style="color: var(--spmb-warning);">Pendaftaran Saat Ini Ditutup</p>
+                <p class="text-sm" style="color: var(--spmb-text-muted); margin-top: 0.25rem;">Belum ada gelombang pendaftaran yang sedang dibuka. Silakan periksa jadwal penerimaan di halaman landing atau hubungi panitia sekolah.</p>
+              </div>
+            </div>`;
+          const step1Content = document.getElementById('step1')?.querySelector('.section-body');
+          if (step1Content) {
+            step1Content.insertBefore(banner, step1Content.firstChild);
+          }
+        }
+      }
+
+      function hideNoActiveWaveBanner() {
+        const banner = document.getElementById('noWaveBanner');
+        if (banner) banner.remove();
       }
       document.getElementById('tenant_id').addEventListener('change', loadOptions);
       renderDocsConfig(DEFAULT_DOC_SLOTS);
