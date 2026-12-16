@@ -1285,6 +1285,11 @@ await ensureColumn('sk_guru', 'drive_uploaded_at', 'DATETIME DEFAULT NULL AFTER 
         accent_color VARCHAR(7) DEFAULT '#f59e0b',
         school_name VARCHAR(255) DEFAULT NULL,
         school_tagline VARCHAR(255) DEFAULT NULL,
+        dokumen_persyaratan TEXT DEFAULT NULL,
+        logo_url TEXT DEFAULT NULL,
+        logo_file_id VARCHAR(255) DEFAULT NULL,
+        flyer_url TEXT DEFAULT NULL,
+        flyer_file_id VARCHAR(255) DEFAULT NULL,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         UNIQUE KEY uk_spmb_tenant (tenant_id)
@@ -1467,7 +1472,19 @@ await ensureColumn('sk_guru', 'drive_uploaded_at', 'DATETIME DEFAULT NULL AFTER 
     await ensureColumn('spmb_student_applications', 'va_number', 'VARCHAR(32) DEFAULT NULL');
     await ensureColumn('spmb_student_applications', 'va_distributed_at', 'DATETIME DEFAULT NULL');
     await ensureColumn('spmb_student_applications', 'jadwal_kehadiran', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'judul_flyer', 'VARCHAR(255) DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'keterangan_flyer', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'no_wa', 'VARCHAR(20) DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'primary_color', "VARCHAR(7) DEFAULT '#066e3a'");
+    await ensureColumn('spmb_settings', 'accent_color', "VARCHAR(7) DEFAULT '#f59e0b'");
+    await ensureColumn('spmb_settings', 'school_name', 'VARCHAR(255) DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'school_tagline', 'VARCHAR(255) DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'logo_url', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'logo_file_id', 'VARCHAR(255) DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'flyer_url', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_settings', 'flyer_file_id', 'VARCHAR(255) DEFAULT NULL');
     await ensureColumn('spmb_settings', 'dokumen_persyaratan', 'TEXT DEFAULT NULL');
+    await ensureColumn('spmb_student_applications', 'dokumen_lainnya', 'TEXT DEFAULT NULL');
     await ensureColumn('spmb_waves', 'tahun_ajaran', 'VARCHAR(20) DEFAULT NULL');
     await ensureColumn('spmb_transactions', 'application_id', 'INT DEFAULT NULL');
     await ensureColumn('spmb_committees', 'nama', 'VARCHAR(255) DEFAULT NULL');
