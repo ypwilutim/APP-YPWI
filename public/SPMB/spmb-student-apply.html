@@ -654,9 +654,17 @@
         let parsed = null;
         try { parsed = typeof raw === 'string' ? JSON.parse(raw || '') : raw; } catch (e) { parsed = null; }
         if (!Array.isArray(parsed) || !parsed.length) return DEFAULT_DOC_SLOTS;
-        return DEFAULT_DOC_SLOTS.map(def => {
-          const cur = parsed.find(x => x.key === def.key);
-          return cur ? { ...def, label: cur.label || def.label, required: !!cur.required } : def;
+        const byKey = {};
+        DEFAULT_DOC_SLOTS.forEach(d => { byKey[d.key] = d; });
+        return parsed.filter(x => x && x.key).map(cur => {
+          const def = byKey[cur.key] || {};
+          return {
+            key: cur.key,
+            label: cur.label || def.label || cur.key,
+            required: !!cur.required,
+            icon: def.icon || 'fa-file-lines',
+            accept: def.accept || 'image/*,.pdf'
+          };
         });
       }
 

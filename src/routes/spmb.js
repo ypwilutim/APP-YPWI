@@ -131,7 +131,7 @@ const spmbUpload = multer({
   storage: spmbStorage,
   limits: {
     fileSize: 5 * 1024 * 1024,
-    files: 6
+    files: 12
   },
   fileFilter: (req, file, cb) => {
     if (!file.mimetype.startsWith('image/') && file.mimetype !== 'application/pdf') {
@@ -1123,20 +1123,21 @@ router.post('/admin/spmb/registrations/:id/reject', authenticateSpmbAdmin, async
   }
 });
 
-const spmbStudentUpload = spmbUpload.fields([
-  { name: 'foto', maxCount: 1 },
-  { name: 'kk', maxCount: 1 },
-  { name: 'akta', maxCount: 1 },
-  { name: 'ijazah', maxCount: 1 },
-  { name: 'rapor', maxCount: 1 },
-  { name: 'bukti_pembayaran', maxCount: 1 }
-]);
+const spmbStudentUpload = spmbUpload.any();
 
 // POST /api/spmb/student/apply - public student application
 router.post('/spmb/student/apply', spmbStudentUpload, async (req, res) => {
   try {
     const body = req.body || {};
-    const files = req.files || {};
+    const files = {};
+    if (Array.isArray(req.files)) {
+      for (const f of req.files) {
+        if (!files[f.fieldname]) files[f.fieldname] = [];
+        files[f.fieldname].push(f);
+      }
+    } else if (req.files && typeof req.files === 'object') {
+      Object.assign(files, req.files);
+    }
     const tenantId = body.tenant_id;
     if (!tenantId) return res.status(400).json({ success: false, message: 'tenant_id wajib diisi' });
     if (!body.nama) return res.status(400).json({ success: false, message: 'Nama wajib diisi' });
@@ -1162,6 +1163,16 @@ router.post('/spmb/student/apply', spmbStudentUpload, async (req, res) => {
       }
     }
     if (!files.bukti_pembayaran || !files.bukti_pembayaran[0]) return res.status(400).json({ success: false, message: 'Bukti pembayaran pendaftaran wajib diunggah' });
+
+    // Dokumen kustom dari konfigurasi admin (di luar 5 slot tetap) -> disimpan sebagai JSON {key:{label,path}}.
+    const FIXED_DOC_KEYS = ['foto', 'kk', 'akta', 'ijazah', 'rapor', 'bukti_pembayaran'];
+    const dokumenLainnya = {};
+    docConfig.forEach(doc => {
+      if (FIXED_DOC_KEYS.includes(doc.key)) return;
+      const f = files[doc.key] && files[doc.key][0];
+      if (f) dokumenLainnya[doc.key] = { label: doc.label || doc.key, path: f.path.replace(/\\/g, '/') };
+    });
+    const dokumenLainnyaJson = Object.keys(dokumenLainnya).length ? JSON.stringify(dokumenLainnya) : null;
 
     // Check if registration is open (config.is_open OR active wave)
     const settings = await getSettings(tenantId);
@@ -1205,9 +1216,9 @@ router.post('/spmb/student/apply', spmbStudentUpload, async (req, res) => {
     }
 
     const result = await db.query(
-      `INSERT INTO spmb_student_applications (tenant_id, program_id, wave_id, nama, nik, nisn, tempat_lahir, tanggal_lahir, jenis_kelamin, alamat, nama_orang_tua, no_wa_ortu, email_ortu, pendidikan_terakhir, nama_sekolah_asal, tahun_lulus, payment_amount, foto_path, kk_path, akta_path, ijazah_path, rapor_path, bukti_pembayaran_path, biaya_pendaftaran, source_student_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [tenantId, body.program_id || null, effectiveWaveId, body.nama, body.nik || null, body.nisn || null, body.tempat_lahir || null, body.tanggal_lahir || null, body.jenis_kelamin || null, body.alamat || null, body.nama_orang_tua || null, body.no_wa_ortu || null, body.email_ortu || null, body.pendidikan_terakhir || null, body.nama_sekolah_asal || null, body.tahun_lulus || null, body.payment_amount || 0, fotoPath, kkPath, aktaPath, ijazahPath, raporPath, buktiPath, biayaPendaftaran, (body.source_student_id ? parseInt(body.source_student_id, 10) || null : null)]
+      `INSERT INTO spmb_student_applications (tenant_id, program_id, wave_id, nama, nik, nisn, tempat_lahir, tanggal_lahir, jenis_kelamin, alamat, nama_orang_tua, no_wa_ortu, email_ortu, pendidikan_terakhir, nama_sekolah_asal, tahun_lulus, payment_amount, foto_path, kk_path, akta_path, ijazah_path, rapor_path, bukti_pembayaran_path, biaya_pendaftaran, source_student_id, dokumen_lainnya)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [tenantId, body.program_id || null, effectiveWaveId, body.nama, body.nik || null, body.nisn || null, body.tempat_lahir || null, body.tanggal_lahir || null, body.jenis_kelamin || null, body.alamat || null, body.nama_orang_tua || null, body.no_wa_ortu || null, body.email_ortu || null, body.pendidikan_terakhir || null, body.nama_sekolah_asal || null, body.tahun_lulus || null, body.payment_amount || 0, fotoPath, kkPath, aktaPath, ijazahPath, raporPath, buktiPath, biayaPendaftaran, (body.source_student_id ? parseInt(body.source_student_id, 10) || null : null), dokumenLainnyaJson]
     );
     // Akun portal orang tua dibuat otomatis dari pendaftaran ini (login cukup pakai No WA).
     try {

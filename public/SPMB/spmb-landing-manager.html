@@ -235,7 +235,8 @@
               <div class="space-y-1.5 md:col-span-2">
                 <span class="spmb-label">Dokumen Persyaratan Pendaftaran</span>
                 <div id="dokumenConfigList" class="space-y-2"></div>
-                <p class="form-hint">Label dan status wajib tiap dokumen saat orang tua mendaftar. Default: Foto Siswa, KK, Ijazah &amp; Akta wajib; Rapor opsional.</p>
+                <button type="button" class="spmb-btn spmb-btn-secondary spmb-btn-sm" onclick="addDokumenRow()"><i class="fa-solid fa-plus"></i> Tambah Dokumen</button>
+                <p class="form-hint">Label dan status wajib tiap dokumen saat orang tua mendaftar — dokumen dapat ditambah atau dikurangi. Default: Foto Siswa, KK, Ijazah &amp; Akta wajib; Rapor opsional.</p>
               </div>
               <div class="space-y-1.5">
                 <label class="spmb-label">Logo Sekolah (Upload)</label>
@@ -958,31 +959,56 @@
       { key: 'rapor', label: 'Rapor', required: false }
     ];
 
+    function dokumenRowHtml(key, label, required) {
+      return `<div class="flex spmb-items-center gap-2 dokumen-row" data-key="${key}">
+        <input type="text" class="spmb-input flex-1 doc-label-input" value="${String(label || '').replace(/"/g, '&quot;')}" placeholder="Nama dokumen, cth: Surat Keterangan Sehat" aria-label="Label dokumen">
+        <label class="text-sm" style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><input type="checkbox" class="doc-req-input" ${required ? 'checked' : ''}> Wajib</label>
+        <button type="button" class="spmb-btn spmb-btn-icon spmb-btn-delete" onclick="removeDokumenRow(this)" aria-label="Hapus dokumen"><i class="fa-solid fa-trash-can"></i></button>
+      </div>`;
+    }
+
     function renderDokumenConfig(savedRaw) {
       let saved = [];
       try {
         const parsed = typeof savedRaw === 'string' ? JSON.parse(savedRaw || '') : savedRaw;
-        if (Array.isArray(parsed)) saved = parsed;
+        if (Array.isArray(parsed) && parsed.length) saved = parsed;
       } catch (e) { saved = []; }
       const box = $('dokumenConfigList');
       if (!box) return;
-      box.innerHTML = DOC_SLOTS.map(def => {
-        const cur = saved.find(x => x.key === def.key);
-        const label = cur && cur.label ? cur.label : def.label;
-        const req = cur ? !!cur.required : def.required;
-        return `<div class="flex spmb-items-center gap-2">
-          <input type="text" id="docLabel_${def.key}" class="spmb-input flex-1" value="${label.replace(/"/g, '&quot;')}" aria-label="Label dokumen ${def.key}">
-          <label class="text-sm" style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><input type="checkbox" id="docReq_${def.key}" ${req ? 'checked' : ''}> Wajib</label>
-        </div>`;
-      }).join('');
+      const rows = saved.length
+        ? saved.map(x => ({ key: x.key, label: x.label || x.key, required: !!x.required }))
+        : DOC_SLOTS.map(d => ({ ...d }));
+      box.innerHTML = rows.map(r => dokumenRowHtml(r.key, r.label, r.required)).join('');
+    }
+
+    function addDokumenRow() {
+      const box = $('dokumenConfigList');
+      if (!box) return;
+      const key = 'custom_' + Date.now();
+      box.insertAdjacentHTML('beforeend', dokumenRowHtml(key, '', true));
+      const input = box.lastElementChild?.querySelector('.doc-label-input');
+      if (input) input.focus();
+    }
+
+    function removeDokumenRow(btn) {
+      const box = $('dokumenConfigList');
+      const row = btn.closest('.dokumen-row');
+      if (!box || !row) return;
+      if (box.querySelectorAll('.dokumen-row').length <= 1) {
+        showToast('Minimal satu dokumen persyaratan harus ada.', 'warning');
+        return;
+      }
+      row.remove();
     }
 
     function readDokumenConfig() {
-      return DOC_SLOTS.map(def => ({
-        key: def.key,
-        label: (document.getElementById('docLabel_' + def.key)?.value || def.label).trim() || def.label,
-        required: !!document.getElementById('docReq_' + def.key)?.checked
-      }));
+      const box = $('dokumenConfigList');
+      if (!box) return DOC_SLOTS;
+      return [...box.querySelectorAll('.dokumen-row')].map(row => ({
+        key: row.dataset.key,
+        label: row.querySelector('.doc-label-input')?.value.trim() || row.dataset.key,
+        required: !!row.querySelector('.doc-req-input')?.checked
+      })).filter(x => x.label);
     }
 
     function populateForm() {

@@ -566,6 +566,7 @@
           ${docItem('Ijazah', a.ijazah_path, 'fa-graduation-cap')}
           ${docItem('Rapor', a.rapor_path, 'fa-file-lines')}
           ${docItem('Bukti Pembayaran', a.bukti_pembayaran_path, 'fa-money-bill-wave')}
+          ${(function(){ try { const j = JSON.parse(a.dokumen_lainnya || '{}'); return Object.entries(j || {}).map(([k, v]) => docItem((v && v.label) || k, (v && v.path) || '', 'fa-file-lines')).join(''); } catch (e) { return ''; } })()}
         </div>
       `;
       document.getElementById('applicantDetailModal').hidden = false;
