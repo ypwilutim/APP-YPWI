@@ -783,7 +783,7 @@
       ];
       
       stats.forEach(function(stat) {
-        html += '<article class="stat-card-enhanced" style="background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.2s ease, box-shadow 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">';
+        html += '<article class="stat-card-enhanced" style="background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.2s ease, box-shadow 0.2s ease;" onmouseover="this.style.transform=\"translateY(-2px)\";this.style.boxShadow=\"0 4px 12px rgba(0,0,0,0.1)\"" onmouseout="this.style.transform=\"\";this.style.boxShadow=\"\"">';
         html += '  <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem;">';
         html += '    <div>';
         html += '      <p style="margin: 0 0 0.25rem; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">' + stat.label + '</p>';
@@ -825,7 +825,7 @@
       ];
       
       overviewStats.forEach(function(stat) {
-        html += '<article class="stat-card-enhanced" style="background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.2s ease, box-shadow 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">';
+        html += '<article class="stat-card-enhanced" style="background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.2s ease, box-shadow 0.2s ease;" onmouseover="this.style.transform=\"translateY(-2px)\";this.style.boxShadow=\"0 4px 12px rgba(0,0,0,0.1)\"" onmouseout="this.style.transform=\"\";this.style.boxShadow=\"\"">';
         html += '    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem;">';
         html += '      <div>';
         html += '        <p style="margin: 0 0 0.25rem; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">' + stat.label + '</p>';
@@ -865,7 +865,7 @@
         
         s.per_wave.forEach(function(w) {
           const totalMasukWave = (w.total_lunas || 0) + (w.total_cicilan || 0) + (w.total_verifikasi || 0);
-          html += '      <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background='var(--spmb-bg)'" onmouseout="this.style.background=''">';
+          html += '      <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background=\"var(--spmb-bg)\"" onmouseout="this.style.background=\"">';
           html += '        <td style="padding: 0.75rem 1rem;"><strong>' + w.wave_name + '</strong></td>';
           html += '        <td style="padding: 0.75rem 1rem; text-align: center;">' + formatRupiahLocal(w.registration_fee) + '</td>';
           html += '        <td style="padding: 0.75rem 1rem; text-align: center;">' + w.total_pendaftar + '</td>';
@@ -922,7 +922,7 @@
         
         s.per_program.forEach(function(p) {
           const totalMasukProg = (p.total_lunas || 0) + (p.total_cicilan || 0) + (p.total_verifikasi || 0);
-          html += '      <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background='var(--spmb-bg)'" onmouseout="this.style.background=''">';
+          html += '      <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background=\"var(--spmb-bg)\"" onmouseout="this.style.background=\"">';
           html += '        <td style="padding: 0.75rem 1rem;"><strong>' + p.program_name + '</strong></td>';
           html += '        <td style="padding: 0.75rem 1rem; text-align: center;">' + p.total_pendaftar + '</td>';
           html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success); font-weight: 600;">' + formatRupiahLocal(p.total_lunas) + '</td>';
@@ -960,7 +960,7 @@
       if (s.transactions && s.transactions.length > 0) {
         html += '  <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">';
         html += '    <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--spmb-text);">Riwayat Transaksi Penerimaan (' + s.transactions.length + ' Terakhir)</h3>';
-        html += '    <button onclick="exportTransactionsCSV()" style="padding: 0.5rem 1rem; border: none; background: var(--spmb-primary); color: white; border-radius: 8px; font-weight: 600; font-size: 0.8125rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: transform 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform=''"><i class="fa-solid fa-file-csv"></i> Export CSV</button>';
+        html += '    <button onclick="exportTransactionsCSV()" style="padding: 0.5rem 1rem; border: none; background: var(--spmb-primary); color: white; border-radius: 8px; font-weight: 600; font-size: 0.8125rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: transform 0.15s ease;" onmouseover="this.style.transform=\"translateY(-1px)\"" onmouseout="this.style.transform=\""><i class="fa-solid fa-file-csv"></i> Export CSV</button>';
         html += '  </div>';
         html += '  <div style="border: 1px solid var(--spmb-border); border-radius: 12px; overflow: hidden; background: var(--spmb-card-bg);">';
         html += '    <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem;">';
@@ -977,7 +977,7 @@
         html += '      <tbody>';
         
         s.transactions.forEach(function(t) {
-          html += '        <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background='var(--spmb-primary-light)'" onmouseout="this.style.background=''">';
+          html += '        <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background=\"var(--spmb-primary-light)\"" onmouseout="this.style.background=\"">';
           html += '          <td style="padding: 0.75rem 1rem;">' + new Date(t.transaction_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + '</td>';
           html += '          <td style="padding: 0.75rem 1rem; font-weight: 500;">' + (t.pendaftar_nama || '-') + '</td>';
           html += '          <td style="padding: 0.75rem 1rem;">' + (t.wave_name || '-') + '</td>';
