@@ -754,7 +754,7 @@
               </div>
               <p style="margin: 0; font-size: 0.875rem; opacity: 0.9;">
                 <strong>${formatRupiah(totalMasuk)}</strong> dari <strong>${formatRupiah(s.total_tagihan || 0)}</strong> masuk kas
-                ${s.sisa_tagihan > 0 ? ` · Sisa <strong>${formatRupiah(s.sisa_tagihan)}</strong>` : ''}
+                ${s.sisa_tagihan > 0 ? " · Sisa <strong>" + formatRupiah(s.sisa_tagihan) + "</strong>" : ""}
               </p>
             </div>
             <div style="text-align: right; min-width: 160px;">
