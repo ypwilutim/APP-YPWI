@@ -336,9 +336,6 @@
           <select id="waveFilter" class="spmb-select spmb-min-w-[180px]" aria-label="Filter gelombang">
             <option value="">Semua Gelombang</option>
           </select>
-          <button onclick="loadData()" class="spmb-btn spmb-btn-primary spmb-btn-lg" aria-label="Muat Data">
-            <i class="fa-solid fa-refresh"></i> Muat Data
-          </button>
         </div>
         <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-text-sm spmb-text-muted" id="statsContainer" role="status" aria-live="polite" aria-label="Statistik pembayaran">
           <span class="badge badge-muted" id="statsTotal">Total: 0</span>
@@ -373,7 +370,7 @@
             </thead>
             <tbody id="tbody" role="rowgroup">
               <tr role="row">
-                <td colspan="9" class="text-center py-8 text-muted" role="cell">Klik "Muat Data" untuk menampilkan daftar</td>
+                <td colspan="9" class="text-center py-8 text-muted" role="cell">Memuat data...</td>
               </tr>
             </tbody>
           </table>
@@ -551,6 +548,7 @@
         document.getElementById('currentTenantName').textContent = currentTenantId;
       }
       loadWaves();
+      loadData();
     }
 
     init();

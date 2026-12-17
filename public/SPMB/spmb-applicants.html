@@ -32,7 +32,7 @@
       <div class="section-body">
         <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-mb-4">
           <span class="spmb-flex spmb-items-center spmb-text-sm spmb-text-muted">Tenant: <strong id="currentTenantName">-</strong></span>
-          <select id="statusFilter" class="spmb-select spmb-min-w-[180px]" aria-label="Filter status">
+          <select id="statusFilter" class="spmb-select spmb-min-w-[180px]" aria-label="Filter status" onchange="loadData()">
             <option value="">Semua Status</option>
             <option value="pending">Pending</option>
             <option value="verified">Verified</option>
@@ -40,9 +40,6 @@
             <option value="rejected">Rejected</option>
             <option value="enrolled">Enrolled</option>
           </select>
-          <button onclick="loadData()" class="spmb-btn spmb-btn-primary spmb-btn-lg" aria-label="Muat Data Pendaftar">
-            <i class="fa-solid fa-refresh"></i> Muat Data
-          </button>
         </div>
         <div class="spmb-flex spmb-flex-wrap spmb-gap-3 spmb-text-sm spmb-text-muted" id="statsContainer" role="status" aria-live="polite" aria-label="Statistik pendaftar">
           <span class="badge badge-muted">Total: <span id="statsTotal">0</span></span>
