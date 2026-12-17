@@ -724,7 +724,7 @@
       showSummaryModal(s);
     }
 
-            function showSummaryModal(s) {
+            >function showSummaryModal(s) {
       const content = document.getElementById('summaryContent');
       const totalMasuk = s.total_masuk || 0;
       const persenMasuk = s.total_tagihan > 0 ? ((totalMasuk / s.total_tagihan) * 100).toFixed(1) : 0;
@@ -1031,6 +1031,7 @@
       
       document.getElementById('summaryModal').hidden = false;
     }
+    }
 function closeSummaryModal() {
       document.getElementById('summaryModal').hidden = true;
     }
@@ -1318,6 +1319,9 @@ function closeSummaryModal() {
     document.getElementById('paymentForm').addEventListener('submit', savePayment);
     
     loadWaves();
-  </script>
+  
+    }
+</script>
 </body>
-</html>
+</html
+
