@@ -724,7 +724,7 @@
       showSummaryModal(s);
     }
 
-        function showSummaryModal(s) {
+            function showSummaryModal(s) {
       const content = document.getElementById('summaryContent');
       const totalMasuk = s.total_masuk || 0;
       const persenMasuk = s.total_tagihan > 0 ? ((totalMasuk / s.total_tagihan) * 100).toFixed(1) : 0;
@@ -739,241 +739,282 @@
       else if (persenMasuk >= 50) { overallStatus = 'Proses Sedang Berjalan'; statusColor = 'var(--spmb-warning)'; }
       else if (persenMasuk > 0) { overallStatus = 'Mulai Menerima'; statusColor = 'var(--spmb-info)'; }
       
-      content.innerHTML = `
-        <!-- Header Progress Card -->
-        <div class="summary-progress-card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, var(--spmb-primary) 0%, var(--spmb-primary-dark) 100%); border-radius: 16px; padding: 1.5rem 2rem; color: white; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);">
-          <div style="display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center;">
-            <div>
-              <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
-                <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.8;">Progress Penerimaan</span>
-                <span style="font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; background: rgba(255,255,255,0.2);">${persenMasuk}%</span>
-                <span style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 9999px; background: ${statusColor}; color: white;">${overallStatus}</span>
-              </div>
-              <div style="height: 10px; background: rgba(255,255,255,0.2); border-radius: 9999px; overflow: hidden; margin-bottom: 0.5rem;">
-                <div style="width: ${Math.min(persenMasuk, 100)}%; height: 100%; background: linear-gradient(90deg, #fff, #a7f3d0); border-radius: 9999px; transition: width 0.8s ease;"></div>
-              </div>
-              <p style="margin: 0; font-size: 0.875rem; opacity: 0.9;">
-                <strong>${formatRupiah(totalMasuk)}</strong> dari <strong>${formatRupiah(s.total_tagihan || 0)}</strong> masuk kas
-                ${s.sisa_tagihan > 0 ? " · Sisa <strong>" + formatRupiah(s.sisa_tagihan) + "</strong>" : ""}
-              </p>
-            </div>
-            <div style="text-align: right; min-width: 160px;">
-              <p style="margin: 0 0 0.5rem; font-size: 0.75rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.05em;">Total Tagihan</p>
-              <p style="margin: 0; font-size: 2rem; font-weight: 800;">${formatRupiah(s.total_tagihan || 0)}</p>
-            </div>
-          </div>
-        </div>
+      // Build HTML parts to avoid nested template literals
+      const formatRupiahLocal = formatRupiah;
+      
+      // Progress card
+      let html = '';
+      html += '<div class="summary-progress-card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, var(--spmb-primary) 0%, var(--spmb-primary-dark) 100%); border-radius: 16px; padding: 1.5rem 2rem; color: white; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);">';
+      html += '  <div style="display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center;">';
+      html += '    <div>';
+      html += '      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; flex-wrap: wrap;">';
+      html += '        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.8;">Progress Penerimaan</span>';
+      html += '        <span style="font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; background: rgba(255,255,255,0.2);">' + persenMasuk + '%</span>';
+      html += '        <span style="font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 9999px; background: ' + statusColor + '; color: white;">' + overallStatus + '</span>';
+      html += '      </div>';
+      html += '      <div style="height: 10px; background: rgba(255,255,255,0.2); border-radius: 9999px; overflow: hidden; margin-bottom: 0.5rem;">';
+      html += '        <div style="width: ' + Math.min(persenMasuk, 100) + '%; height: 100%; background: linear-gradient(90deg, #fff, #a7f3d0); border-radius: 9999px; transition: width 0.8s ease;"></div>';
+      html += '      </div>';
+      html += '      <p style="margin: 0; font-size: 0.875rem; opacity: 0.9;">';
+      html += '        <strong>' + formatRupiahLocal(totalMasuk) + '</strong> dari <strong>' + formatRupiahLocal(s.total_tagihan || 0) + '</strong> masuk kas';
+      if (s.sisa_tagihan > 0) {
+        html += ' · Sisa <strong>' + formatRupiahLocal(s.sisa_tagihan) + '</strong>';
+      }
+      html += '      </p>';
+      html += '    </div>';
+      html += '    <div style="text-align: right; min-width: 160px;">';
+      html += '      <p style="margin: 0 0 0.5rem; font-size: 0.75rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.05em;">Total Tagihan</p>';
+      html += '      <p style="margin: 0; font-size: 2rem; font-weight: 800;">' + formatRupiahLocal(s.total_tagihan || 0) + '</p>';
+      html += '    </div>';
+      html += '  </div>';
+      html += '</div>';
 
-        <!-- Quick Stats Grid -->
-        <div class="summary-stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
-          ${[
-            { label: 'Total Masuk Kas', value: formatRupiah(s.total_masuk), icon: 'fa-hand-holding-dollar', color: 'success', sub: `${persenMasuk}% dari tagihan`, trend: 'positive' },
-            { label: 'Lunas (Paid)', value: formatRupiah(s.total_lunas), icon: 'fa-check-circle', color: 'success', sub: 'Pembayaran penuh terkonfirmasi' },
-            { label: 'Cicilan (Partial)', value: formatRupiah(s.total_cicilan), icon: 'fa-clock', color: 'warning', sub: 'Pembayaran bertahap' },
-            { label: 'Verifikasi (Bukti OK)', value: formatRupiah(s.total_verifikasi), icon: 'fa-shield-check', color: 'info', sub: 'Menunggu finalisasi' },
-            { label: 'Belum Bayar', value: formatRupiah(s.total_belum_bayar), icon: 'fa-exclamation-triangle', color: 'danger', sub: 'Pendaftar yang belum membayar' },
-            { label: 'Sisa Tagihan', value: formatRupiah(s.sisa_tagihan), icon: 'fa-exclamation-triangle', color: 'danger', sub: 'Tagihan - Total Masuk' },
-            { label: 'Total Pendaftar', value: s.total_pendaftar || 0, icon: 'fa-users', color: 'primary', sub: 'Kecuali rejected', isNumber: true }
-          ].map(stat => `
-            <article class="stat-card-enhanced" style="background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.2s ease, box-shadow 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-              <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem;">
-                <div>
-                  <p style="margin: 0 0 0.25rem; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">${stat.label}</p>
-                  <p style="margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--spmb-text); line-height: 1.2;">${stat.value}</p>
-                </div>
-                <div style="width: 40px; height: 40px; border-radius: 10px; background: var(--spmb-${stat.color}-light); color: var(--spmb-${stat.color}); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.125rem;">
-                  <i class="fa-solid ${stat.icon}"></i>
-                </div>
-              </div>
-              <p style="margin: 0; font-size: 0.75rem; color: var(--spmb-text-muted); display: flex; align-items: center; gap: 0.375rem;">
-                ${stat.sub ? `<span>${stat.sub}</span>` : ''}
-              </p>
-            </article>
-          `).join('')}
-        </div>
+      // Stats grid
+      html += '<div class="summary-stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">';
+      
+      const stats = [
+        { label: 'Total Masuk Kas', value: formatRupiahLocal(s.total_masuk), icon: 'fa-hand-holding-dollar', color: 'success', sub: persenMasuk + '% dari tagihan' },
+        { label: 'Lunas (Paid)', value: formatRupiahLocal(s.total_lunas), icon: 'fa-check-circle', color: 'success', sub: 'Pembayaran penuh terkonfirmasi' },
+        { label: 'Cicilan (Partial)', value: formatRupiahLocal(s.total_cicilan), icon: 'fa-clock', color: 'warning', sub: 'Pembayaran bertahap' },
+        { label: 'Verifikasi (Bukti OK)', value: formatRupiahLocal(s.total_verifikasi), icon: 'fa-shield-check', color: 'info', sub: 'Menunggu finalisasi' },
+        { label: 'Belum Bayar', value: formatRupiahLocal(s.total_belum_bayar), icon: 'fa-exclamation-triangle', color: 'danger', sub: 'Pendaftar yang belum membayar' },
+        { label: 'Sisa Tagihan', value: formatRupiahLocal(s.sisa_tagihan), icon: 'fa-exclamation-triangle', color: 'danger', sub: 'Tagihan - Total Masuk' },
+        { label: 'Total Pendaftar', value: s.total_pendaftar || 0, icon: 'fa-users', color: 'primary', sub: 'Kecuali rejected' }
+      ];
+      
+      stats.forEach(function(stat) {
+        html += '<article class="stat-card-enhanced" style="background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.2s ease, box-shadow 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">';
+        html += '  <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem;">';
+        html += '    <div>';
+        html += '      <p style="margin: 0 0 0.25rem; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">' + stat.label + '</p>';
+        html += '      <p style="margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--spmb-text); line-height: 1.2;">' + stat.value + '</p>';
+        html += '    </div>';
+        html += '    <div style="width: 40px; height: 40px; border-radius: 10px; background: var(--spmb-' + stat.color + '-light); color: var(--spmb-' + stat.color + '); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.125rem;">';
+        html += '      <i class="fa-solid ' + stat.icon + '"></i>';
+        html += '    </div>';
+        html += '  </div>';
+        html += '  <p style="margin: 0; font-size: 0.75rem; color: var(--spmb-text-muted); display: flex; align-items: center; gap: 0.375rem;">';
+        html += '    <span>' + stat.sub + '</span>';
+        html += '  </p>';
+        html += '</article>';
+      });
+      
+      html += '</div>';
 
-        <!-- Tabs -->
-        <div class="summary-tabs" role="tablist" style="display: flex; gap: 0.25rem; background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 0.25rem; margin-bottom: 1.5rem;">
-          <button class="summary-tab active" data-tab="overview" role="tab" aria-selected="true" style="padding: 0.625rem 1.25rem; border: none; background: transparent; font-size: 0.8125rem; font-weight: 600; color: var(--spmb-text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-chart-pie"></i> Overview</button>
-          <button class="summary-tab" data-tab="perwave" role="tab" aria-selected="false" style="padding: 0.625rem 1.25rem; border: none; background: transparent; font-size: 0.8125rem; font-weight: 600; color: var(--spmb-text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-layer-group"></i> Per Gelombang</button>
-          <button class="summary-tab" data-tab="perprogram" role="tab" aria-selected="false" style="padding: 0.625rem 1.25rem; border: none; background: transparent; font-size: 0.8125rem; font-weight: 600; color: var(--spmb-text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-graduation-cap"></i> Per Program</button>
-          <button class="summary-tab" data-tab="transactions" role="tab" aria-selected="false" style="padding: 0.625rem 1.25rem; border: none; background: transparent; font-size: 0.8125rem; font-weight: 600; color: var(--spmb-text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-receipt"></i> Riwayat Transaksi</button>
-        </div>
+      // Tabs
+      html += '<div class="summary-tabs" role="tablist" style="display: flex; gap: 0.25rem; background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 0.25rem; margin-bottom: 1.5rem;">';
+      html += '  <button class="summary-tab active" data-tab="overview" role="tab" aria-selected="true" style="padding: 0.625rem 1.25rem; border: none; background: transparent; font-size: 0.8125rem; font-weight: 600; color: var(--spmb-text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-chart-pie"></i> Overview</button>';
+      html += '  <button class="summary-tab" data-tab="perwave" role="tab" aria-selected="false" style="padding: 0.625rem 1.25rem; border: none; background: transparent; font-size: 0.8125rem; font-weight: 600; color: var(--spmb-text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-layer-group"></i> Per Gelombang</button>';
+      html += '  <button class="summary-tab" data-tab="perprogram" role="tab" aria-selected="false" style="padding: 0.625rem 1.25rem; border: none; background: transparent; font-size: 0.8125rem; font-weight: 600; color: var(--spmb-text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-graduation-cap"></i> Per Program</button>';
+      html += '  <button class="summary-tab" data-tab="transactions" role="tab" aria-selected="false" style="padding: 0.625rem 1.25rem; border: none; background: transparent; font-size: 0.8125rem; font-weight: 600; color: var(--spmb-text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-receipt"></i> Riwayat Transaksi</button>';
+      html += '</div>';
 
-        <!-- Overview Tab -->
-        <div class="summary-tab-panel active" id="tabOverview" role="tabpanel" style="display: block; animation: fadeIn 0.2s ease;">
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
-            ${[
-              { label: 'Total Tagihan', value: formatRupiah(s.total_tagihan), icon: 'fa-money-bill-wave', color: 'primary', sub: 'Total yang seharusnya dibayar pendaftar' },
-              { label: 'Total Masuk Kas', value: formatRupiah(s.total_masuk), icon: 'fa-hand-holding-dollar', color: 'success', sub: `${persenMasuk}% dari tagihan`, trend: 'positive' },
-              { label: 'Lunas (Paid)', value: formatRupiah(s.total_lunas), icon: 'fa-check-circle', color: 'success', sub: 'Pembayaran penuh terkonfirmasi' },
-              { label: 'Cicilan (Partial)', value: formatRupiah(s.total_cicilan), icon: 'fa-clock', color: 'warning', sub: 'Pembayaran bertahap' },
-              { label: 'Verifikasi (Bukti OK)', value: formatRupiah(s.total_verifikasi), icon: 'fa-shield-check', color: 'info', sub: 'Menunggu finalisasi' },
-              { label: 'Belum Bayar', value: formatRupiah(s.total_belum_bayar), icon: 'fa-exclamation-triangle', color: 'danger', sub: 'Pendaftar yang belum membayar' },
-              { label: 'Sisa Tagihan', value: formatRupiah(s.sisa_tagihan), icon: 'fa-exclamation-triangle', color: 'danger', sub: 'Tagihan - Total Masuk' },
-              { label: 'Total Pendaftar', value: s.total_pendaftar || 0, icon: 'fa-users', color: 'primary', sub: 'Kecuali rejected', isNumber: true }
-            ].map(stat => `
-              <article class="stat-card-enhanced" style="background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.2s ease, box-shadow 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem;">
-                  <div>
-                    <p style="margin: 0 0 0.25rem; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">${stat.label}</p>
-                    <p style="margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--spmb-text); line-height: 1.2;">${stat.value}</p>
-                  </div>
-                  <div style="width: 40px; height: 40px; border-radius: 10px; background: var(--spmb-${stat.color}-light); color: var(--spmb-${stat.color}); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.125rem;">
-                    <i class="fa-solid ${stat.icon}"></i>
-                  </div>
-                </div>
-                <p style="margin: 0; font-size: 0.75rem; color: var(--spmb-text-muted); display: flex; align-items: center; gap: 0.375rem;">
-                  ${stat.sub ? `<span>${stat.sub}</span>` : ''}
-                </p>
-              </article>
-            `).join('')}
-          </div>
-        </div>
+      // Overview Tab
+      html += '<div class="summary-tab-panel active" id="tabOverview" role="tabpanel" style="display: block; animation: fadeIn 0.2s ease;">';
+      html += '  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">';
+      
+      const overviewStats = [
+        { label: 'Total Tagihan', value: formatRupiahLocal(s.total_tagihan), icon: 'fa-money-bill-wave', color: 'primary', sub: 'Total yang seharusnya dibayar pendaftar' },
+        { label: 'Total Masuk Kas', value: formatRupiahLocal(s.total_masuk), icon: 'fa-hand-holding-dollar', color: 'success', sub: persenMasuk + '% dari tagihan' },
+        { label: 'Lunas (Paid)', value: formatRupiahLocal(s.total_lunas), icon: 'fa-check-circle', color: 'success', sub: 'Pembayaran penuh terkonfirmasi' },
+        { label: 'Cicilan (Partial)', value: formatRupiahLocal(s.total_cicilan), icon: 'fa-clock', color: 'warning', sub: 'Pembayaran bertahap' },
+        { label: 'Verifikasi (Bukti OK)', value: formatRupiahLocal(s.total_verifikasi), icon: 'fa-shield-check', color: 'info', sub: 'Menunggu finalisasi' },
+        { label: 'Belum Bayar', value: formatRupiahLocal(s.total_belum_bayar), icon: 'fa-exclamation-triangle', color: 'danger', sub: 'Pendaftar yang belum membayar' },
+        { label: 'Sisa Tagihan', value: formatRupiahLocal(s.sisa_tagihan), icon: 'fa-exclamation-triangle', color: 'danger', sub: 'Tagihan - Total Masuk' },
+        { label: 'Total Pendaftar', value: s.total_pendaftar || 0, icon: 'fa-users', color: 'primary', sub: 'Kecuali rejected' }
+      ];
+      
+      overviewStats.forEach(function(stat) {
+        html += '<article class="stat-card-enhanced" style="background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: transform 0.2s ease, box-shadow 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">';
+        html += '    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem;">';
+        html += '      <div>';
+        html += '        <p style="margin: 0 0 0.25rem; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">' + stat.label + '</p>';
+        html += '        <p style="margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--spmb-text); line-height: 1.2;">' + stat.value + '</p>';
+        html += '      </div>';
+        html += '      <div style="width: 40px; height: 40px; border-radius: 10px; background: var(--spmb-' + stat.color + '-light); color: var(--spmb-' + stat.color + '); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.125rem;">';
+        html += '        <i class="fa-solid ' + stat.icon + '"></i>';
+        html += '      </div>';
+        html += '    </div>';
+        html += '    <p style="margin: 0; font-size: 0.75rem; color: var(--spmb-text-muted); display: flex; align-items: center; gap: 0.375rem;">';
+        html += '      <span>' + stat.sub + '</span>';
+        html += '    </p>';
+        html += '  </article>';
+      });
+      
+      html += '  </div>';
+      html += '</div>';
 
-        <!-- Per Gelombang Tab -->
-        <div class="summary-tab-panel" id="tabPerwave" role="tabpanel" style="display: none;">
-          ${s.per_wave && s.per_wave.length > 0 ? `
-            <div class="finance-table-container" style="border: 1px solid var(--spmb-border); border-radius: 12px; overflow: hidden; background: var(--spmb-card-bg);">
-              <table class="finance-table" style="width: 100%; border-collapse: collapse; font-size: 0.8125rem;">
-                <thead>
-                  <tr style="background: var(--spmb-bg); border-bottom: 2px solid var(--spmb-border);">
-                    <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Gelombang</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Biaya</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Pendaftar</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Lunas</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Cicilan</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Verifikasi</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Belum Bayar</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Total Masuk</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${s.per_wave.map(w => {
-                    const totalMasukWave = (w.total_lunas || 0) + (w.total_cicilan || 0) + (w.total_verifikasi || 0);
-                    return `
-                      <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background='var(--spmb-bg)'" onmouseout="this.style.background=''">
-                        <td style="padding: 0.75rem 1rem;"><strong>${w.wave_name}</strong></td>
-                        <td style="padding: 0.75rem 1rem; text-align: center;">${formatRupiah(w.registration_fee)}</td>
-                        <td style="padding: 0.75rem 1rem; text-align: center;">${w.total_pendaftar}</td>
-                        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success); font-weight: 600;">${formatRupiah(w.total_lunas)}</td>
-                        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-warning); font-weight: 600;">${formatRupiah(w.total_cicilan)}</td>
-                        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-info); font-weight: 600;">${formatRupiah(w.total_verifikasi)}</td>
-                        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-danger); font-weight: 600;">${formatRupiah(w.total_belum_bayar)}</td>
-                        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-primary); font-weight: 700;">${formatRupiah(totalMasukWave)}</td>
-                      </tr>
-                    `;
-                  }).join('')}
-                  <tr style="background: var(--spmb-primary-light); font-weight: 700; border-top: 2px solid var(--spmb-primary);">
-                    <td style="padding: 0.75rem 1rem;"><strong>TOTAL</strong></td>
-                    <td style="padding: 0.75rem 1rem; text-align: center;">-</td>
-                    <td style="padding: 0.75rem 1rem; text-align: center;"><strong>${s.per_wave.reduce((sum, w) => sum + (w.total_pendaftar || 0), 0)}</strong></td>
-                    <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success);"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_lunas || 0), 0))}</strong></td>
-                    <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-warning);"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_cicilan || 0), 0))}</strong></td>
-                    <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-info);"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_verifikasi || 0), 0))}</strong></td>
-                    <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-danger);"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_belum_bayar || 0), 0))}</strong></td>
-                    <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-primary);"><strong>${formatRupiah(s.per_wave.reduce((sum, w) => sum + (w.total_lunas || 0) + (w.total_cicilan || 0) + (w.total_verifikasi || 0), 0))}</strong></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          ` : '<div style="padding: 3rem; text-align: center; color: var(--spmb-text-muted);"><i class="fa-solid fa-layer-group" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i><p style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">Belum Ada Data Gelombang</p><p>Buat gelombang di tab "Gelombang & Jadwal"</p></div>'}
-        </div>
+      // Per Gelombang Tab
+      html += '<div class="summary-tab-panel" id="tabPerwave" role="tabpanel" style="display: none;">';
+      if (s.per_wave && s.per_wave.length > 0) {
+        html += '<div class="finance-table-container" style="border: 1px solid var(--spmb-border); border-radius: 12px; overflow: hidden; background: var(--spmb-card-bg);">';
+        html += '  <table class="finance-table" style="width: 100%; border-collapse: collapse; font-size: 0.8125rem;">';
+        html += '    <thead>';
+        html += '      <tr style="background: var(--spmb-bg); border-bottom: 2px solid var(--spmb-border);">';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Gelombang</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Biaya</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Pendaftar</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Lunas</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Cicilan</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Verifikasi</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Belum Bayar</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Total Masuk</th>';
+        html += '      </tr>';
+        html += '    </thead>';
+        html += '    <tbody>';
+        
+        s.per_wave.forEach(function(w) {
+          const totalMasukWave = (w.total_lunas || 0) + (w.total_cicilan || 0) + (w.total_verifikasi || 0);
+          html += '      <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background='var(--spmb-bg)'" onmouseout="this.style.background=''">';
+          html += '        <td style="padding: 0.75rem 1rem;"><strong>' + w.wave_name + '</strong></td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center;">' + formatRupiahLocal(w.registration_fee) + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center;">' + w.total_pendaftar + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success); font-weight: 600;">' + formatRupiahLocal(w.total_lunas) + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-warning); font-weight: 600;">' + formatRupiahLocal(w.total_cicilan) + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-info); font-weight: 600;">' + formatRupiahLocal(w.total_verifikasi) + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-danger); font-weight: 600;">' + formatRupiahLocal(w.total_belum_bayar) + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-primary); font-weight: 700;">' + formatRupiahLocal(totalMasukWave) + '</td>';
+          html += '      </tr>';
+        });
+        
+        // Total row
+        let totalPendaftar = s.per_wave.reduce((sum, w) => sum + (w.total_pendaftar || 0), 0);
+        let totalLunas = s.per_wave.reduce((sum, w) => sum + (w.total_lunas || 0), 0);
+        let totalCicilan = s.per_wave.reduce((sum, w) => sum + (w.total_cicilan || 0), 0);
+        let totalVerifikasi = s.per_wave.reduce((sum, w) => sum + (w.total_verifikasi || 0), 0);
+        let totalBelumBayar = s.per_wave.reduce((sum, w) => sum + (w.total_belum_bayar || 0), 0);
+        let totalMasukWaveAll = s.per_wave.reduce((sum, w) => sum + (w.total_lunas || 0) + (w.total_cicilan || 0) + (w.total_verifikasi || 0), 0);
+        
+        html += '      <tr style="background: var(--spmb-primary-light); font-weight: 700; border-top: 2px solid var(--spmb-primary);">';
+        html += '        <td style="padding: 0.75rem 1rem;"><strong>TOTAL</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center;">-</td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center;"><strong>' + totalPendaftar + '</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success);"><strong>' + formatRupiahLocal(totalLunas) + '</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-warning);"><strong>' + formatRupiahLocal(totalCicilan) + '</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-info);"><strong>' + formatRupiahLocal(totalVerifikasi) + '</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-danger);"><strong>' + formatRupiahLocal(totalBelumBayar) + '</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-primary);"><strong>' + formatRupiahLocal(totalMasukWaveAll) + '</strong></td>';
+        html += '      </tr>';
+        
+        html += '    </tbody>';
+        html += '  </table>';
+        html += '</div>';
+      } else {
+        html += '<div style="padding: 3rem; text-align: center; color: var(--spmb-text-muted);"><i class="fa-solid fa-layer-group" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i><p style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">Belum Ada Data Gelombang</p><p>Buat gelombang di tab "Gelombang & Jadwal"</p></div>';
+      }
+      html += '</div>';
 
-        <!-- Per Program Tab -->
-        <div class="summary-tab-panel" id="tabPerprogram" role="tabpanel" style="display: none;">
-          ${s.per_program && s.per_program.length > 0 ? `
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem; background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; overflow: hidden;">
-              <thead>
-                <tr style="background: var(--spmb-bg); border-bottom: 2px solid var(--spmb-border);">
-                  <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Program</th>
-                  <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Pendaftar</th>
-                  <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Lunas</th>
-                  <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Cicilan</th>
-                  <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Verifikasi</th>
-                  <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Total Masuk</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${s.per_program.map(p => {
-                  const totalMasukProg = (p.total_lunas || 0) + (p.total_cicilan || 0) + (p.total_verifikasi || 0);
-                  return `
-                    <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background='var(--spmb-bg)'" onmouseout="this.style.background=''">
-                      <td style="padding: 0.75rem 1rem;"><strong>${p.program_name}</strong></td>
-                      <td style="padding: 0.75rem 1rem; text-align: center;">${p.total_pendaftar}</td>
-                      <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success); font-weight: 600;">${formatRupiah(p.total_lunas)}</td>
-                      <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-warning); font-weight: 600;">${formatRupiah(p.total_cicilan)}</td>
-                      <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-info); font-weight: 600;">${formatRupiah(p.total_verifikasi)}</td>
-                      <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-primary); font-weight: 700;">${formatRupiah(totalMasukProg)}</td>
-                    </tr>
-                  `;
-                }).join('')}
-                <tr style="background: var(--spmb-primary-light); font-weight: 700; border-top: 2px solid var(--spmb-primary);">
-                  <td style="padding: 0.75rem 1rem;"><strong>TOTAL</strong></td>
-                  <td style="padding: 0.75rem 1rem; text-align: center;"><strong>${s.per_program.reduce((sum, p) => sum + (p.total_pendaftar || 0), 0)}</strong></td>
-                  <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success);"><strong>${formatRupiah(s.per_program.reduce((sum, p) => sum + (p.total_lunas || 0), 0))}</strong></td>
-                  <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-warning);"><strong>${formatRupiah(s.per_program.reduce((sum, p) => sum + (p.total_cicilan || 0), 0))}</strong></td>
-                  <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-info);"><strong>${formatRupiah(s.per_program.reduce((sum, p) => sum + (p.total_verifikasi || 0), 0))}</strong></td>
-                  <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-primary);"><strong>${formatRupiah(s.per_program.reduce((sum, p) => sum + (p.total_lunas || 0) + (p.total_cicilan || 0) + (p.total_verifikasi || 0), 0))}</strong></td>
-                </tr>
-              </tbody>
-            </table>
-          ` : '<div style="padding: 3rem; text-align: center; color: var(--spmb-text-muted);"><i class="fa-solid fa-graduation-cap" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i><p style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">Belum Ada Data Program</p><p>Buat program di tab "Detail & Program"</p></div>'}
-        </div>
+      // Per Program Tab
+      html += '<div class="summary-tab-panel" id="tabPerprogram" role="tabpanel" style="display: none;">';
+      if (s.per_program && s.per_program.length > 0) {
+        html += '  <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem; background: var(--spmb-card-bg); border: 1px solid var(--spmb-border); border-radius: 12px; overflow: hidden;">';
+        html += '    <thead>';
+        html += '      <tr style="background: var(--spmb-bg); border-bottom: 2px solid var(--spmb-border);">';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Program</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Pendaftar</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Lunas</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Cicilan</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Verifikasi</th>';
+        html += '        <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Total Masuk</th>';
+        html += '      </tr>';
+        html += '    </thead>';
+        html += '    <tbody>';
+        
+        s.per_program.forEach(function(p) {
+          const totalMasukProg = (p.total_lunas || 0) + (p.total_cicilan || 0) + (p.total_verifikasi || 0);
+          html += '      <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background='var(--spmb-bg)'" onmouseout="this.style.background=''">';
+          html += '        <td style="padding: 0.75rem 1rem;"><strong>' + p.program_name + '</strong></td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center;">' + p.total_pendaftar + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success); font-weight: 600;">' + formatRupiahLocal(p.total_lunas) + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-warning); font-weight: 600;">' + formatRupiahLocal(p.total_cicilan) + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-info); font-weight: 600;">' + formatRupiahLocal(p.total_verifikasi) + '</td>';
+          html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-primary); font-weight: 700;">' + formatRupiahLocal(totalMasukProg) + '</td>';
+          html += '      </tr>';
+        });
+        
+        // Total row
+        let totalPendaftarProg = s.per_program.reduce((sum, p) => sum + (p.total_pendaftar || 0), 0);
+        let totalLunasProg = s.per_program.reduce((sum, p) => sum + (p.total_lunas || 0), 0);
+        let totalCicilanProg = s.per_program.reduce((sum, p) => sum + (p.total_cicilan || 0), 0);
+        let totalVerifikasiProg = s.per_program.reduce((sum, p) => sum + (p.total_verifikasi || 0), 0);
+        let totalMasukProgAll = s.per_program.reduce((sum, p) => sum + (p.total_lunas || 0) + (p.total_cicilan || 0) + (p.total_verifikasi || 0), 0);
+        
+        html += '      <tr style="background: var(--spmb-primary-light); font-weight: 700; border-top: 2px solid var(--spmb-primary);">';
+        html += '        <td style="padding: 0.75rem 1rem;"><strong>TOTAL</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center;"><strong>' + totalPendaftarProg + '</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success);"><strong>' + formatRupiahLocal(totalLunasProg) + '</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-warning);"><strong>' + formatRupiahLocal(totalCicilanProg) + '</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-info);"><strong>' + formatRupiahLocal(totalVerifikasiProg) + '</strong></td>';
+        html += '        <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-primary);"><strong>' + formatRupiahLocal(totalMasukProgAll) + '</strong></td>';
+        html += '      </tr>';
+        
+        html += '    </tbody>';
+        html += '  </table>';
+      } else {
+        html += '<div style="padding: 3rem; text-align: center; color: var(--spmb-text-muted);"><i class="fa-solid fa-graduation-cap" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i><p style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">Belum Ada Data Program</p><p>Buat program di tab "Detail & Program"</p></div>';
+      }
+      html += '</div>';
 
-        <!-- Riwayat Transaksi Tab -->
-        <div class="summary-tab-panel" id="tabTransactions" role="tabpanel" style="display: none;">
-          ${s.transactions && s.transactions.length > 0 ? `
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
-              <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--spmb-text);">Riwayat Transaksi Penerimaan (${s.transactions.length} Terakhir)</h3>
-              <button onclick="exportTransactionsCSV()" style="padding: 0.5rem 1rem; border: none; background: var(--spmb-primary); color: white; border-radius: 8px; font-weight: 600; font-size: 0.8125rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: transform 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform=''"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
-            </div>
-            <div style="border: 1px solid var(--spmb-border); border-radius: 12px; overflow: hidden; background: var(--spmb-card-bg);">
-              <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem;">
-                <thead>
-                  <tr style="background: var(--spmb-bg); border-bottom: 2px solid var(--spmb-border);">
-                    <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Tanggal</th>
-                    <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Pendaftar</th>
-                    <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Gelombang</th>
-                    <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Jumlah</th>
-                    <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Kategori</th>
-                    <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Deskripsi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${s.transactions.map(t => `
-                    <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background='var(--spmb-primary-light)'" onmouseout="this.style.background=''">
-                      <td style="padding: 0.75rem 1rem;">${new Date(t.transaction_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-                      <td style="padding: 0.75rem 1rem; font-weight: 500;">${t.pendaftar_nama || '-'}</td>
-                      <td style="padding: 0.75rem 1rem;">${t.wave_name || '-'}</td>
-                      <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success); font-weight: 700;">${formatRupiah(t.amount)}</td>
-                      <td style="padding: 0.75rem 1rem;"><span style="display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border-radius: 9999px; font-size: 0.625rem; font-weight: 700; background: var(--spmb-primary-light); color: var(--spmb-primary);">${t.category || 'pendaftaran'}</span></td>
-                      <td style="padding: 0.75rem 1rem; color: var(--spmb-text-muted);">${t.description || '-'}</td>
-                    </tr>
-                  `).join('')}
-                  <tr style="background: var(--spmb-primary-light); font-weight: 700; border-top: 2px solid var(--spmb-primary);">
-                    <td colspan="3" style="padding: 0.75rem 1rem;"><strong>TOTAL PENERIMAAN</strong></td>
-                    <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success); font-weight: 800;">${formatRupiah(s.transactions.reduce((sum, t) => sum + (t.amount || 0), 0))}</td>
-                    <td colspan="2" style="padding: 0.75rem 1rem;"></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          ` : '<div style="padding: 3rem; text-align: center; color: var(--spmb-text-muted);"><i class="fa-solid fa-receipt" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i><p style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">Belum Ada Transaksi</p><p>Transaksi akan muncul setelah ada pembayaran yang dikonfirmasi</p></div>'}
-        </div>
-      `;
+      // Riwayat Transaksi Tab
+      html += '<div class="summary-tab-panel" id="tabTransactions" role="tabpanel" style="display: none;">';
+      if (s.transactions && s.transactions.length > 0) {
+        html += '  <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">';
+        html += '    <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--spmb-text);">Riwayat Transaksi Penerimaan (' + s.transactions.length + ' Terakhir)</h3>';
+        html += '    <button onclick="exportTransactionsCSV()" style="padding: 0.5rem 1rem; border: none; background: var(--spmb-primary); color: white; border-radius: 8px; font-weight: 600; font-size: 0.8125rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: transform 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform=''"><i class="fa-solid fa-file-csv"></i> Export CSV</button>';
+        html += '  </div>';
+        html += '  <div style="border: 1px solid var(--spmb-border); border-radius: 12px; overflow: hidden; background: var(--spmb-card-bg);">';
+        html += '    <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem;">';
+        html += '      <thead>';
+        html += '        <tr style="background: var(--spmb-bg); border-bottom: 2px solid var(--spmb-border);">';
+        html += '          <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Tanggal</th>';
+        html += '          <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Pendaftar</th>';
+        html += '          <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Gelombang</th>';
+        html += '          <th style="padding: 0.75rem 1rem; text-align: center; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Jumlah</th>';
+        html += '          <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Kategori</th>';
+        html += '          <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--spmb-text-muted);">Deskripsi</th>';
+        html += '        </tr>';
+        html += '      </thead>';
+        html += '      <tbody>';
+        
+        s.transactions.forEach(function(t) {
+          html += '        <tr style="border-bottom: 1px solid var(--spmb-border); transition: background 0.15s ease;" onmouseover="this.style.background='var(--spmb-primary-light)'" onmouseout="this.style.background=''">';
+          html += '          <td style="padding: 0.75rem 1rem;">' + new Date(t.transaction_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + '</td>';
+          html += '          <td style="padding: 0.75rem 1rem; font-weight: 500;">' + (t.pendaftar_nama || '-') + '</td>';
+          html += '          <td style="padding: 0.75rem 1rem;">' + (t.wave_name || '-') + '</td>';
+          html += '          <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success); font-weight: 700;">' + formatRupiahLocal(t.amount) + '</td>';
+          html += '          <td style="padding: 0.75rem 1rem;"><span style="display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border-radius: 9999px; font-size: 0.625rem; font-weight: 700; background: var(--spmb-primary-light); color: var(--spmb-primary);">' + (t.category || 'pendaftaran') + '</span></td>';
+          html += '          <td style="padding: 0.75rem 1rem; color: var(--spmb-text-muted);">' + (t.description || '-') + '</td>';
+          html += '        </tr>';
+        });
+        
+        let totalTrans = s.transactions.reduce((sum, t) => sum + (t.amount || 0), 0);
+        html += '        <tr style="background: var(--spmb-primary-light); font-weight: 700; border-top: 2px solid var(--spmb-primary);">';
+        html += '          <td colspan="3" style="padding: 0.75rem 1rem;"><strong>TOTAL PENERIMAAN</strong></td>';
+        html += '          <td style="padding: 0.75rem 1rem; text-align: center; color: var(--spmb-success); font-weight: 800;">' + formatRupiahLocal(totalTrans) + '</td>';
+        html += '          <td colspan="2" style="padding: 0.75rem 1rem;"></td>';
+        html += '        </tr>';
+        
+        html += '      </tbody>';
+        html += '    </table>';
+        html += '  </div>';
+      } else {
+        html += '<div style="padding: 3rem; text-align: center; color: var(--spmb-text-muted);"><i class="fa-solid fa-receipt" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i><p style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">Belum Ada Transaksi</p><p>Transaksi akan muncul setelah ada pembayaran yang dikonfirmasi</p></div>';
+      }
+      html += '</div>';
+
+      content.innerHTML = html;
 
       // Setup tab switching
-      setTimeout(() => {
-        document.querySelectorAll('.summary-tab').forEach(btn => {
-          btn.onclick = () => {
-            document.querySelectorAll('.summary-tab').forEach(b => { 
+      setTimeout(function() {
+        document.querySelectorAll('.summary-tab').forEach(function(btn) {
+          btn.onclick = function() {
+            document.querySelectorAll('.summary-tab').forEach(function(b) { 
               b.classList.remove('active'); 
               b.setAttribute('aria-selected', 'false'); 
               b.style.background = 'transparent';
               b.style.color = 'var(--spmb-text-muted)';
             });
-            document.querySelectorAll('.summary-tab-panel').forEach(p => p.style.display = 'none');
+            document.querySelectorAll('.summary-tab-panel').forEach(function(p) { p.style.display = 'none'; });
             btn.classList.add('active');
             btn.setAttribute('aria-selected', 'true');
             btn.style.background = 'var(--spmb-primary)';
@@ -989,8 +1030,7 @@
         }, 0);
       
       document.getElementById('summaryModal').hidden = false;
-    }
-    function closeSummaryModal() {
+    }function closeSummaryModal() {
       document.getElementById('summaryModal').hidden = true;
     }
 
