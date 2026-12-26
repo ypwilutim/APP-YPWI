@@ -19,6 +19,15 @@ const {
   SECRET_KEY
 } = require('../middleware/auth');
 const { createDriveClient, ensureFolderPath, uploadBuffer } = require('../utils/googleDrive');
+const {
+  resolveStorageTarget,
+  isGarageDoc,
+  buildObjectKey,
+  uploadToGarage,
+  deleteFromGarage,
+  getGaragePresignedUrl,
+  buildStorageMeta,
+} = require('../utils/storage');
 
 const router = express.Router();
 
@@ -137,14 +146,19 @@ const spmbUpload = multer({
     if (!file.mimetype.startsWith('image/') && file.mimetype !== 'application/pdf') {
       return cb(new Error('Hanya file gambar (JPG, PNG, GIF) atau PDF yang diperbolehkan'));
     }
-    const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.pdf'];
+    const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.pdf', '.doc', '.docx', '.txt', '.rtf'];
     const fileExtension = path.extname(file.originalname).toLowerCase();
     if (!allowedExtensions.includes(fileExtension)) {
-      return cb(new Error('Format file tidak didukung. Gunakan JPG, PNG, GIF, atau PDF'));
+      return cb(new Error('Format file tidak didukung. Gunakan: JPG, PNG, GIF, PDF, DOC, DOCX, TXT, atau RTF'));
     }
     cb(null, true);
   }
 });
+
+// Server upload configuration
+const SERVER_UPLOAD_ENABLED = false;  // false = hanya lokal, semua file simpan di lokal
+const SERVER_BASE_PATH = 'http://physicall-server/SPMB/uploads/';
+const LOCAL_EXCEPTIONS = ['foto', 'bukti_pembayaran'];  // Field names that stay local (profile photo, transfer proof) - not used when SERVER_UPLOAD_ENABLED is false
 
 const spmbRegistrationUpload = spmbUpload.fields([
   { name: 'foto', maxCount: 1 },
@@ -256,13 +270,13 @@ router.get('/admin/spmb/committees/active', authenticateSpmbAdmin, async (req, r
       return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
     }
 
-    let query = 'SELECT sc.*, t.nama as nama_guru FROM spmb_committees sc LEFT JOIN teachers t ON sc.teacher_id = t.id WHERE sc.tenant_id = ?';
+    let query = 'SELECT sc.*, t.nama as nama_guru FROM spmb_committees sc LEFT JOIN teachers t ON sc.teacher_id = t.id WHERE sc.tenant_id = ? AND sc.is_active = 1';
     const params = [tenantId];
     if (teacherId) {
       query += ' AND sc.teacher_id = ?';
       params.push(teacherId);
     }
-    query += ' ORDER BY sc.is_active DESC, sc.created_at DESC LIMIT 100';
+    query += ' ORDER BY sc.created_at DESC LIMIT 100';
 
     const committeesResult = await db.query(query, params);
     res.json({ success: true, data: committeesResult });
@@ -391,6 +405,7 @@ router.put('/admin/spmb/landing/:tenantId', authenticateSpmbAdmin, requireSpmbDi
       judul_flyer: data.judul_flyer,
       keterangan_flyer: data.keterangan_flyer,
       no_wa: data.no_wa,
+      dokumen_persyaratan: school.dokumen_persyaratan || null,
       school_name: school.name || data.school_name,
       school_tagline: school.tagline || data.school_tagline,
       primary_color: school.primary_color || data.primary_color,
@@ -741,10 +756,22 @@ router.post('/spmb/register', spmbRegistrationUpload, async (req, res) => {
     const missingFiles = requiredFiles.filter(f => !files[f] || !files[f][0]);
     if (missingFiles.length) return res.status(400).json({ success: false, message: 'File wajib diupload: ' + missingFiles.join(', ') });
 
-    const fotoPath = files.foto ? files.foto[0].path.replace(/\\/g, '/') : null;
-    const ktpPath = files.ktp ? files.ktp[0].path.replace(/\\/g, '/') : null;
-    const kkPath = files.kk ? files.kk[0].path.replace(/\\/g, '/') : null;
-    const ijazahPath = files.ijazah ? files.ijazah[0].path.replace(/\\/g, '/') : null;
+    // Determinasi path penyimpanan (server vs lokal)
+    const determinePath = (fileField, fieldName) => {
+      if (!files[fileField] || !files[fileField][0]) return null;
+      const localPath = files[fileField][0].path.replace(/\\/g, '/');
+      
+      // Keep profile photo and transfer proof local, upload others to server
+      if (SERVER_UPLOAD_ENABLED && !LOCAL_EXCEPTIONS.includes(fieldName)) {
+        return SERVER_BASE_PATH + 'spmb-' + Date.now() + path.extname(files[fileField][0].originalname);
+      }
+      return localPath;
+    };
+
+    const fotoPath = determinePath('foto', 'foto');
+    const ktpPath = determinePath('ktp', 'ktp');
+    const kkPath = determinePath('kk', 'kk');
+    const ijazahPath = determinePath('ijazah', 'ijazah');
 
     const passwordHash = body.password ? bcrypt.hashSync(body.password, 10) : null;
 
@@ -1032,7 +1059,7 @@ router.get('/spmb/committees/active', authenticateToken, async (req, res) => {
       return res.status(400).json({ success: false, message: 'teacher_id tidak ditemukan di token.' });
     }
 
-    const query = 'SELECT sc.*, t.nama as nama_guru FROM spmb_committees sc LEFT JOIN teachers t ON sc.teacher_id = t.id WHERE sc.tenant_id = ? AND sc.teacher_id = ? ORDER BY sc.is_active DESC, sc.created_at DESC LIMIT 100';
+    const query = 'SELECT sc.*, t.nama as nama_guru FROM spmb_committees sc LEFT JOIN teachers t ON sc.teacher_id = t.id WHERE sc.tenant_id = ? AND sc.teacher_id = ? AND sc.is_active = 1 ORDER BY sc.created_at DESC LIMIT 100';
     const params = [tenantId, teacherId];
 
     const committeesResult = await db.query(query, params);
@@ -1148,13 +1175,9 @@ router.post('/spmb/student/apply', spmbStudentUpload, async (req, res) => {
     const tenantId = body.tenant_id;
     if (!tenantId) return res.status(400).json({ success: false, message: 'tenant_id wajib diisi' });
     if (!body.nama) return res.status(400).json({ success: false, message: 'Nama wajib diisi' });
-    // Dokumen wajib mengikuti konfigurasi admin (default: foto, KK, ijazah wajib).
+    // Dokumen wajib mengikuti konfigurasi admin (default: foto saja).
     const defaultDocConfig = [
-      { key: 'foto', label: 'Foto Siswa', required: true },
-      { key: 'kk', label: 'Kartu Keluarga', required: true },
-      { key: 'akta', label: 'Akta Kelahiran', required: true },
-      { key: 'ijazah', label: 'Ijazah', required: true },
-      { key: 'rapor', label: 'Rapor', required: false }
+      { key: 'foto', label: 'Foto Siswa', required: true }
     ];
     let docConfig = defaultDocConfig;
     try {
@@ -1199,15 +1222,7 @@ router.post('/spmb/student/apply', spmbStudentUpload, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Pendaftaran saat ini ditutup. Silakan hubungi sekolah.' });
     }
 
-    const fotoPath = files.foto[0].path.replace(/\\/g, '/');
-    const kkPath = files.kk[0].path.replace(/\\/g, '/');
-    const aktaPath = files.akta && files.akta[0] ? files.akta[0].path.replace(/\\/g, '/') : null;
-    const ijazahPath = files.ijazah[0].path.replace(/\\/g, '/');
-    const raporPath = files.rapor && files.rapor[0] ? files.rapor[0].path.replace(/\\/g, '/') : null;
-    const buktiPath = files.bukti_pembayaran[0].path.replace(/\\/g, '/');
-
     // Snapshot nominal biaya pendaftaran dari gelombang otomatis (tidak mempercayai nominal dari klien).
-    // Tagihan yang diverifikasi bendahara SPMB adalah BIAYA PENDAFTARAN gelombang (bukan rincian biaya masuk).
     let biayaPendaftaran = assignedWave ? assignedWave.biaya_pendaftaran : null;
     if (biayaPendaftaran === null && body.wave_id && !assignedWave) {
       const waveRows = await db.query('SELECT biaya_pendaftaran FROM spmb_waves WHERE id = ? AND tenant_id = ? LIMIT 1', [body.wave_id, tenantId]);
@@ -1222,11 +1237,154 @@ router.post('/spmb/student/apply', spmbStudentUpload, async (req, res) => {
       }
     }
 
+    const applicationYear = body.tahun_ajaran || new Date().getFullYear();
+    const dokumenStorage = {};
+
+    // Simpan dulu dengan path kosong (diupdate setelah insertId); dokumen_storage default NULL
     const result = await db.query(
-      `INSERT INTO spmb_student_applications (tenant_id, program_id, wave_id, nama, nik, nisn, tempat_lahir, tanggal_lahir, jenis_kelamin, alamat, nama_orang_tua, no_wa_ortu, email_ortu, pendidikan_terakhir, nama_sekolah_asal, tahun_lulus, payment_amount, foto_path, kk_path, akta_path, ijazah_path, rapor_path, bukti_pembayaran_path, biaya_pendaftaran, source_student_id, dokumen_lainnya)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [tenantId, body.program_id || null, effectiveWaveId, body.nama, body.nik || null, body.nisn || null, body.tempat_lahir || null, body.tanggal_lahir || null, body.jenis_kelamin || null, body.alamat || null, body.nama_orang_tua || null, body.no_wa_ortu || null, body.email_ortu || null, body.pendidikan_terakhir || null, body.nama_sekolah_asal || null, body.tahun_lulus || null, body.payment_amount || 0, fotoPath, kkPath, aktaPath, ijazahPath, raporPath, buktiPath, biayaPendaftaran, (body.source_student_id ? parseInt(body.source_student_id, 10) || null : null), dokumenLainnyaJson]
+      `INSERT INTO spmb_student_applications (tenant_id, program_id, wave_id, nama, nik, nisn, tempat_lahir, tanggal_lahir, jenis_kelamin, alamat, nama_orang_tua, no_wa_ortu, email_ortu, pendidikan_terakhir, nama_sekolah_asal, tahun_lulus, payment_amount, biaya_pendaftaran, source_student_id, dokumen_lainnya)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [tenantId, body.program_id || null, effectiveWaveId, body.nama, body.nik || null, body.nisn || null, body.tempat_lahir || null, body.tanggal_lahir || null, body.jenis_kelamin || null, body.alamat || null, body.nama_orang_tua || null, body.no_wa_ortu || null, body.email_ortu || null, body.pendidikan_terakhir || null, body.nama_sekolah_asal || null, body.tahun_lulus || null, body.payment_amount || 0, biayaPendaftaran, (body.source_student_id ? parseInt(body.source_student_id, 10) || null : null), dokumenLainnyaJson]
     );
+    const applicationId = result.insertId;
+
+    // Proses setiap berkas: cloud (foto/bukti) tetap lokal, garage (kk/akta/ijazah/rapor/ktp + custom) ke S3
+    const fixedDocKeys = ['foto', 'ktp', 'kk', 'akta', 'ijazah', 'rapor', 'bukti_pembayaran'];
+    const pathColumnMap = {
+      foto: 'foto_path',
+      ktp: 'ktp_path',
+      kk: 'kk_path',
+      akta: 'akta_path',
+      ijazah: 'ijazah_path',
+      rapor: 'rapor_path',
+      bukti_pembayaran: 'bukti_pembayaran_path',
+    };
+
+    const updates = [];
+    const updateParams = [];
+
+    for (const fieldName of fixedDocKeys) {
+      const f = files[fieldName] && files[fieldName][0];
+      if (!f) continue;
+      const target = resolveStorageTarget(fieldName);
+      const localPath = f.path.replace(/\\/g, '/');
+      if (target.provider === 'garage') {
+        try {
+          const buffer = fs.readFileSync(localPath);
+          const objectKey = buildObjectKey(applicationYear, applicationId, fieldName, f.originalname);
+          const uploaded = await uploadToGarage({
+            buffer,
+            objectKey,
+            mimeType: f.mimetype,
+          });
+          // Hapus berkas temp lokal setelah sukses ke Garage
+          try { fs.unlinkSync(localPath); } catch (_) {}
+          updates.push(`${pathColumnMap[fieldName]} = ?`);
+          updateParams.push(uploaded.object_key);
+          dokumenStorage[fieldName] = buildStorageMeta({
+            provider: 'garage',
+            bucket: uploaded.bucket,
+            object_key: uploaded.object_key,
+            url: null,
+            mime_type: f.mimetype,
+            size: f.size,
+          });
+        } catch (err) {
+          console.error(`[SPMB] Garage upload gagal untuk ${fieldName}:`, {
+            code: err.code,
+            name: err.name,
+            message: err.message,
+            httpStatusCode: err.$metadata && err.$metadata.httpStatusCode,
+            requestId: err.$metadata && err.$metadata.requestId,
+            causeCode: err.cause && err.cause.code,
+            causeErrno: err.cause && err.cause.errno,
+            stack: err.stack,
+          });
+          throw new Error(`Upload dokumen ${fieldName} ke penyimpanan Garage gagal: ${err.message}`);
+        }
+      } else {
+        // cloud / lokal: simpan path lokal seperti sebelumnya
+        updates.push(`${pathColumnMap[fieldName]} = ?`);
+        updateParams.push(localPath);
+        dokumenStorage[fieldName] = buildStorageMeta({
+          provider: 'cloud',
+          bucket: null,
+          object_key: null,
+          url: localPath,
+          mime_type: f.mimetype,
+          size: f.size,
+        });
+      }
+    }
+
+    // Dokumen custom (bukan fixed slot) -> selalu Garage
+    const customDocKeys = Object.keys(dokumenLainnya || {});
+    for (const key of customDocKeys) {
+      if (fixedDocKeys.includes(key)) continue;
+      const f = files[key] && files[key][0];
+      if (!f) continue;
+      const target = resolveStorageTarget(key);
+      const localPath = f.path.replace(/\\/g, '/');
+      if (target.provider === 'garage') {
+        try {
+          const buffer = fs.readFileSync(localPath);
+          const objectKey = buildObjectKey(applicationYear, applicationId, key, f.originalname);
+          const uploaded = await uploadToGarage({
+            buffer,
+            objectKey,
+            mimeType: f.mimetype,
+          });
+          try { fs.unlinkSync(localPath); } catch (_) {}
+          dokumenStorage[key] = buildStorageMeta({
+            provider: 'garage',
+            bucket: uploaded.bucket,
+            object_key: uploaded.object_key,
+            url: null,
+            mime_type: f.mimetype,
+            size: f.size,
+          });
+        } catch (err) {
+          console.error(`[SPMB] Garage upload gagal untuk custom ${key}:`, {
+            code: err.code,
+            name: err.name,
+            message: err.message,
+            httpStatusCode: err.$metadata && err.$metadata.httpStatusCode,
+            requestId: err.$metadata && err.$metadata.requestId,
+            causeCode: err.cause && err.cause.code,
+            causeErrno: err.cause && err.cause.errno,
+            stack: err.stack,
+          });
+          throw new Error(`Upload dokumen ${key} ke penyimpanan Garage gagal: ${err.message}`);
+        }
+      } else {
+        dokumenLainnya[key] = dokumenLainnya[key] || {};
+        dokumenLainnya[key].path = localPath;
+        dokumenStorage[key] = buildStorageMeta({
+          provider: 'cloud',
+          bucket: null,
+          object_key: null,
+          url: localPath,
+          mime_type: f.mimetype,
+          size: f.size,
+        });
+      }
+    }
+
+    if (updates.length > 0) {
+      updateParams.push(applicationId);
+      await db.query(`UPDATE spmb_student_applications SET ${updates.join(', ')} WHERE id = ?`, updateParams);
+    }
+
+    // Persist dokumen_lainnya (custom docs) dengan path terbaru
+    const dokumenLainnyaJsonFinal = Object.keys(dokumenLainnya || {}).length ? JSON.stringify(dokumenLainnya) : null;
+    if (dokumenLainnyaJsonFinal) {
+      await db.query('UPDATE spmb_student_applications SET dokumen_lainnya = ? WHERE id = ?', [dokumenLainnyaJsonFinal, applicationId]);
+    }
+
+    const dokumenStorageJson = Object.keys(dokumenStorage).length ? JSON.stringify(dokumenStorage) : null;
+    if (dokumenStorageJson) {
+      await db.query('UPDATE spmb_student_applications SET dokumen_storage = ? WHERE id = ?', [dokumenStorageJson, applicationId]);
+    }
     // Akun portal orang tua dibuat otomatis dari pendaftaran ini (login cukup pakai No WA).
     try {
       const parentWaDigits = String(body.no_wa_ortu || body.no_wa || '').replace(/\D/g, '');
@@ -1328,6 +1486,232 @@ router.get('/spmb/student/status/:id', async (req, res) => {
     if (!app.va_distributed_at) app.va_number = null;
     delete app.va_distributed_at;
     res.json({ success: true, data: app });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Ambil metadata dokumen aplikasi (untuk preview daftar berkas)
+router.get('/spmb/documents/:applicationId/meta', authenticateToken, async (req, res) => {
+  try {
+    const tenantId = req.query.tenant_id || (req.user?.tenant_id);
+    const rows = await db.query(
+      'SELECT id, tenant_id, nama, no_wa_ortu, dokumen_storage FROM spmb_student_applications WHERE id = ? LIMIT 1',
+      [req.params.applicationId]
+    );
+    const app = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    if (!app) return res.status(404).json({ success: false, message: 'Pendaftaran tidak ditemukan' });
+    if (tenantId && app.tenant_id !== tenantId) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+    }
+    let dokumenStorage = {};
+    const rawStorage = app.dokumen_storage;
+    if (rawStorage !== null && rawStorage !== undefined) {
+      if (typeof rawStorage === 'object') {
+        dokumenStorage = rawStorage;
+      } else {
+        try { dokumenStorage = JSON.parse(String(rawStorage) || '{}'); } catch (_) { dokumenStorage = {}; }
+      }
+    }
+
+    // Fallback untuk record lama tanpa dokumen_storage: bangun dari kolom *._path
+    const PATH_COLS = {
+      foto_path: 'foto', kk_path: 'kk', akta_path: 'akta',
+      ijazah_path: 'ijazah', rapor_path: 'rapor',
+      bukti_pembayaran_path: 'bukti_pembayaran',
+    };
+    const GARAGE_DOC_TYPES_BACKEND = ['kk', 'akta', 'ijazah', 'rapor', 'ktp'];
+    if (Object.keys(dokumenStorage).length === 0) {
+      for (const [col, docType] of Object.entries(PATH_COLS)) {
+        const val = app[col];
+        if (val) {
+          const provider = GARAGE_DOC_TYPES_BACKEND.includes(docType) ? 'garage' : 'cloud';
+          dokumenStorage[docType] = {
+            storage_provider: provider,
+            bucket: provider === 'garage' ? (process.env.S3_BUCKET || 'spmb-ypwi') : null,
+            object_key: provider === 'garage' ? val : null,
+            url: provider === 'cloud' ? val : null,
+            mime_type: null,
+            size: null,
+            uploaded_at: null,
+          };
+        }
+      }
+    }
+
+    const list = Object.entries(dokumenStorage).map(([docType, meta]) => ({
+      doc_type: docType,
+      storage_provider: meta?.storage_provider || 'cloud',
+      bucket: meta?.bucket || null,
+      object_key: meta?.object_key || null,
+      url: meta?.url || null,
+      mime_type: meta?.mime_type || null,
+      size: meta?.size || null,
+      uploaded_at: meta?.uploaded_at || null,
+    }));
+    res.json({ success: true, data: { application_id: app.id, dokumen: list } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Preview/unduh satu dokumen: cek hak akses ketat, lalu presigned URL (Garage) atau path lokal (cloud)
+// Akses diizinkan jika (a) pemilik via phone cocok no_wa_ortu, atau (b) terautentikasi JWT dengan tenant yang cocok / admin.
+router.get('/spmb/documents/:applicationId/:docType', async (req, res) => {
+  try {
+    const { applicationId, docType } = req.params;
+    const phone = req.query.phone;
+
+    // Verifikasi token JWT jika tersedia (opsional; tidak memblokir orang tua via phone)
+    let authUser = null;
+    const authHeader = req.headers['authorization'];
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        authUser = jwt.verify(authHeader.split(' ')[1], SECRET_KEY);
+      } catch (_) {
+        authUser = null;
+      }
+    }
+
+    const rows = await db.query(
+      'SELECT id, tenant_id, nama, no_wa_ortu, dokumen_storage FROM spmb_student_applications WHERE id = ? LIMIT 1',
+      [applicationId]
+    );
+    const app = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    if (!app) return res.status(404).json({ success: false, message: 'Pendaftaran tidak ditemukan' });
+
+    // Hak akses: pemilik via no_wa_ortu (phone) ATAU terautentikasi dengan tenant yang cocok / admin
+    let isOwner = false;
+    if (phone) {
+      const canonical = (v) => {
+        const d = String(v || '').replace(/\D/g, '');
+        if (d.startsWith('62')) return '0' + d.slice(2);
+        if (d.startsWith('0')) return d;
+        return d ? '0' + d : d;
+      };
+      isOwner = canonical(phone) === canonical(app.no_wa_ortu);
+    }
+
+    let isTenantAccess = false;
+    if (authUser) {
+      const userTenant = authUser.tenant_id || (authUser.assignments && authUser.assignments[0] && authUser.assignments[0].tenant_id);
+      if (userTenant === app.tenant_id) isTenantAccess = true;
+      if (authUser.role === 'admin') isTenantAccess = true;
+    }
+    if (!isOwner && !isTenantAccess) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak ke dokumen ini' });
+    }
+
+    let dokumenStorage = {};
+    const rawStorage2 = app.dokumen_storage;
+    if (rawStorage2 !== null && rawStorage2 !== undefined) {
+      if (typeof rawStorage2 === 'object') {
+        dokumenStorage = rawStorage2;
+      } else {
+        try { dokumenStorage = JSON.parse(String(rawStorage2) || '{}'); } catch (_) { dokumenStorage = {}; }
+      }
+    }
+    const meta = dokumenStorage[docType];
+    if (!meta) return res.status(404).json({ success: false, message: 'Dokumen tidak ditemukan' });
+
+    const provider = meta.storage_provider || 'cloud';
+    if (provider === 'garage') {
+      if (!meta.object_key) {
+        return res.status(500).json({ success: false, message: 'Object key dokumen Garage kosong' });
+      }
+      try {
+        const presignedUrl = await getGaragePresignedUrl(meta.object_key, 300);
+        return res.json({
+          success: true,
+          data: {
+            doc_type: docType,
+            storage_provider: 'garage',
+            bucket: meta.bucket,
+            object_key: meta.object_key,
+            url: presignedUrl,
+            expires_in: 300,
+            mime_type: meta.mime_type,
+            size: meta.size,
+          },
+        });
+      } catch (err) {
+        console.error('[SPMB] Presigned URL gagal:', err.message);
+        return res.status(500).json({ success: false, message: 'Gagal menghasilkan URL unduhan dokumen Garage' });
+      }
+    }
+
+    // cloud / lokal
+    return res.json({
+      success: true,
+      data: {
+        doc_type: docType,
+        storage_provider: 'cloud',
+        bucket: null,
+        object_key: null,
+        url: meta.url || null,
+        mime_type: meta.mime_type,
+        size: meta.size,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Hapus satu dokumen aplikasi mengikuti storage_provider yang tersimpan di DB
+router.delete('/spmb/documents/:applicationId/:docType', authenticateToken, async (req, res) => {
+  try {
+    const { applicationId, docType } = req.params;
+    const tenantId = req.query.tenant_id || (req.user?.tenant_id);
+    if (!tenantId) return res.status(400).json({ success: false, message: 'tenant_id wajib diisi' });
+
+    const rows = await db.query(
+      'SELECT id, tenant_id, dokumen_storage FROM spmb_student_applications WHERE id = ? LIMIT 1',
+      [applicationId]
+    );
+    const app = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    if (!app) return res.status(404).json({ success: false, message: 'Pendaftaran tidak ditemukan' });
+    if (app.tenant_id !== tenantId) {
+      return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+    }
+
+    let dokumenStorage = {};
+    try { dokumenStorage = JSON.parse(app.dokumen_storage || '{}'); } catch (_) { dokumenStorage = {}; }
+    const meta = dokumenStorage[docType];
+    if (!meta) return res.status(404).json({ success: false, message: 'Dokumen tidak ditemukan' });
+
+    const provider = meta.storage_provider || 'cloud';
+    if (provider === 'garage' && meta.object_key) {
+      try {
+        await deleteFromGarage(meta.object_key);
+      } catch (err) {
+        console.error('[SPMB] Hapus dokumen Garage gagal:', err.message);
+        return res.status(500).json({ success: false, message: 'Gagal menghapus dokumen di Garage: ' + err.message });
+      }
+    } else if (provider === 'cloud' && meta.url) {
+      try {
+        const fs = require('fs');
+        const localPath = meta.url;
+        if (fs.existsSync(localPath)) fs.unlinkSync(localPath);
+      } catch (err) {
+        console.error('[SPMB] Hapus dokumen lokal gagal:', err.message);
+        return res.status(500).json({ success: false, message: 'Gagal menghapus dokumen lokal: ' + err.message });
+      }
+    }
+
+    delete dokumenStorage[docType];
+    // Hapus juga kolom path terstruktur bila ada
+    const pathColumnMap = {
+      foto: 'foto_path', ktp: 'ktp_path', kk: 'kk_path', akta: 'akta_path',
+      ijazah: 'ijazah_path', rapor: 'rapor_path', bukti_pembayaran: 'bukti_pembayaran_path',
+    };
+    if (pathColumnMap[docType]) {
+      await db.query(`UPDATE spmb_student_applications SET ${pathColumnMap[docType]} = NULL WHERE id = ?`, [applicationId]);
+    }
+    const dokumenStorageJson = Object.keys(dokumenStorage).length ? JSON.stringify(dokumenStorage) : null;
+    await db.query('UPDATE spmb_student_applications SET dokumen_storage = ? WHERE id = ?', [dokumenStorageJson, applicationId]);
+
+    res.json({ success: true, message: `Dokumen ${docType} dihapus`, data: { doc_type: docType, storage_provider: provider } });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -1874,7 +2258,7 @@ router.put('/admin/spmb/committees/:id/divisions', authenticateSpmbAdmin, async 
     
     const allowedTenants = getSpmbAdminTenants(req);
     if (allowedTenants !== null && !allowedTenants.includes(committee.tenant_id)) {
-      return res.status(43).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+      return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
     }
     
     // Validate divisions
@@ -2041,30 +2425,30 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
       SELECT 
         COALESCE(SUM(CASE 
           WHEN sa.payment_amount > 0 THEN sa.payment_amount
-          ELSE COALESCE(w.registration_fee, 0)
+          ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0)
         END), 0) as total_tagihan,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'paid' THEN 
           CASE 
             WHEN sa.payment_amount > 0 THEN sa.payment_amount
-            ELSE COALESCE(w.registration_fee, 0)
+            ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0)
           END
         ELSE 0 END), 0) as total_lunas,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'partial' THEN 
           CASE 
             WHEN sa.payment_amount > 0 THEN sa.payment_amount
-            ELSE COALESCE(w.registration_fee, 0)
+            ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0)
           END
         ELSE 0 END), 0) as total_cicilan,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'verified' THEN 
           CASE 
             WHEN sa.payment_amount > 0 THEN sa.payment_amount
-            ELSE COALESCE(w.registration_fee, 0)
+            ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0)
           END
         ELSE 0 END), 0) as total_verifikasi,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'unpaid' THEN 
           CASE 
             WHEN sa.payment_amount > 0 THEN sa.payment_amount
-            ELSE COALESCE(w.registration_fee, 0)
+            ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0)
           END
         ELSE 0 END), 0) as total_belum_bayar,
         COUNT(sa.id) as total_pendaftar
@@ -2081,16 +2465,16 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
         w.registration_fee,
         COUNT(sa.id) as total_pendaftar,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'paid' THEN 
-          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE w.registration_fee END
+          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0) END
         ELSE 0 END), 0) as total_lunas,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'partial' THEN 
-          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE w.registration_fee END
+          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0) END
         ELSE 0 END), 0) as total_cicilan,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'verified' THEN 
-          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE w.registration_fee END
+          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0) END
         ELSE 0 END), 0) as total_verifikasi,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'unpaid' THEN 
-          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE w.registration_fee END
+          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0) END
         ELSE 0 END), 0) as total_belum_bayar
       FROM spmb_waves w
       LEFT JOIN spmb_student_applications sa ON sa.wave_id = w.id AND sa.tenant_id = ? AND sa.status IN ('pending', 'verified', 'accepted', 'enrolled')
@@ -2106,13 +2490,13 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
         p.program_name,
         COUNT(sa.id) as total_pendaftar,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'paid' THEN 
-          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(w.registration_fee, 0) END
+          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0) END
         ELSE 0 END), 0) as total_lunas,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'partial' THEN 
-          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(w.registration_fee, 0) END
+          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0) END
         ELSE 0 END), 0) as total_cicilan,
         COALESCE(SUM(CASE WHEN sa.payment_status = 'verified' THEN 
-          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(w.registration_fee, 0) END
+          CASE WHEN sa.payment_amount > 0 THEN sa.payment_amount ELSE COALESCE(sa.biaya_pendaftaran, w.registration_fee, 0) END
         ELSE 0 END), 0) as total_verifikasi
       FROM spmb_programs p
       LEFT JOIN spmb_student_applications sa ON sa.program_id = p.id AND sa.tenant_id = ? AND sa.status IN ('pending', 'verified', 'accepted', 'enrolled')
@@ -2139,7 +2523,10 @@ router.get('/admin/spmb/finance/summary', authenticateSpmbAdmin, requireSpmbDivi
     const tagihan = tagihanResult[0] || { total_tagihan: 0, total_lunas: 0, total_cicilan: 0, total_verifikasi: 0, total_belum_bayar: 0, total_pendaftar: 0 };
     
     // Total masuk = lunas + cicilan + verifikasi (semua yang sudah masuk kas)
-    const total_masuk = (tagihan.total_lunas || 0) + (tagihan.total_cicilan || 0) + (tagihan.total_verifikasi || 0);
+    const total_masuk = Number(tagihan.total_lunas) + Number(tagihan.total_cicilan) + Number(tagihan.total_verifikasi);
+    
+    // Pastikan total_masuk dialokasikan ke tagihan
+    tagihan.total_masuk = total_masuk;
     
     const summary = {
       total_tagihan: tagihan.total_tagihan,
@@ -2206,8 +2593,8 @@ router.get('/admin/spmb/finance/applications/:id/receipt', authenticateSpmbAdmin
       return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
     }
     
-    // Get school settings for receipt header
-    const settingsResult = await db.query('SELECT school_name, school_tagline, logo_url, no_wa, rekening_sekolah FROM spmb_settings WHERE tenant_id = ? LIMIT 1', [tenantId]);
+    // Get school settings for receipt header (without rekening_sekolah which doesn't exist)
+    const settingsResult = await db.query('SELECT school_name, school_tagline, logo_url, no_wa FROM spmb_settings WHERE tenant_id = ? LIMIT 1', [tenantId]);
     const settings = Array.isArray(settingsResult) && settingsResult.length > 0 ? settingsResult[0] : null;
     
     // Get latest transaction for this application
@@ -2231,7 +2618,7 @@ router.get('/admin/spmb/finance/applications/:id/receipt', authenticateSpmbAdmin
         tagline: settings?.school_tagline || 'Sistem Penerimaan Murid Baru',
         logo: settings?.logo_url || '',
         phone: settings?.no_wa || '',
-        rekening: settings?.rekening_sekolah || ''
+        rekening: app.nomor_rekening || app.bank_account_number || ''
       },
       
       // Student info

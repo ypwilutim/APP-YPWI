@@ -63,6 +63,13 @@
             <strong id="bulkSelectedCount">0 terpilih</strong>
             <select id="bulkScheduleActivity" class="spmb-select" style="width: auto; min-width: 220px; max-width: 100%;" aria-label="Pilih kegiatan jadwal"></select>
             <button type="button" class="spmb-btn spmb-btn-primary spmb-btn-sm" onclick="bulkMarkAttendance()"><i class="fa-solid fa-check-double"></i> Tandai Hadir Terpilih</button>
+            <select id="bulkActionSelect" class="spmb-select" style="width: auto; min-width: 160px; max-width: 100%; margin-left: 10px;">
+              <option value="">Pilih aksi…</option>
+              <option value="verify">Verifikasi</option>
+              <option value="accept">Terima</option>
+              <option value="reject">Tolak</option>
+            </select>
+            <button type="button" class="spmb-btn spmb-btn-primary spmb-btn-sm" onclick="bulkAction()"><i class="fa-solid fa-check"></i> Jalankan Aksi Terpilih</button>
             <button type="button" class="spmb-btn spmb-btn-ghost spmb-btn-sm" onclick="clearApplicantSelection()">Bersihkan</button>
           </div>
           <p class="form-hint" style="margin-top: 6px;">Kegiatan diambil dari jadwal gelombang para pendaftar terpilih.</p>
@@ -323,6 +330,33 @@
       clearApplicantSelection();
     }
 
+    async function bulkAction() {
+      const sel = document.getElementById('bulkActionSelect');
+      const action = sel ? sel.value : '';
+      if (!action) { showToast('Pilih aksi terlebih dahulu', 'warning'); return; }
+      const ids = [...selectedApplicantIds];
+      if (!ids.length) return;
+      const labelMap = { verify: 'Verifikasi', accept: 'Terima', reject: 'Tolak' };
+      if (!window.confirm(`Yakin ${action === 'reject' ? 'menolak' : 'mengubah status menjadi ' + labelMap[action]} untuk ${ids.length} pendaftar terpilih?`)) return;
+      const tenantParam = currentTenantId || user.tenant_id || '';
+      let ok = 0, fail = 0;
+      for (const id of ids) {
+        try {
+          const path = '/api/admin/spmb/students/' + id + '/' + action + '?tenant_id=' + encodeURIComponent(tenantParam);
+          const opts = { method: 'POST' };
+          if (action === 'reject') {
+            opts.headers = { 'Content-Type': 'application/json' };
+            opts.body = JSON.stringify({ notes: 'Ditolak via bulk action' });
+          }
+          const data = await api(path, opts);
+          if (data.success) { ok++; } else fail++;
+        } catch (e) { fail++; }
+      }
+      showToast(`Selesai: ${ok} berhasil` + (fail ? `, ${fail} gagal` : ''), fail ? 'warning' : 'success');
+      if (typeof loadData === 'function') loadData();
+      clearApplicantSelection();
+    }
+
     async function loadData() {
       // Use currentTenantId (set from URL param or user.tenant_id)
       let tenant = currentTenantId;
@@ -363,6 +397,10 @@
           const payClass = paymentBadgeClass[a.payment_status] || 'muted';
           const payLabel = paymentLabel[a.payment_status] || a.payment_status;
 
+          // Cek apakah foto disimpan di Garage (hindari generate URL lokal ke object key S3)
+          let dsFotoProvider = 'cloud';
+          try { dsFotoProvider = (JSON.parse(a.dokumen_storage || '{}').foto || {}).storage_provider || 'cloud'; } catch (_) {}
+
           let actions = `<button onclick="event.stopPropagation(); openApplicantDetail(${a.id})" class="spmb-btn spmb-btn-secondary spmb-btn-sm" title="Lihat Detail" aria-label="Lihat detail ${a.nama}">Detail</button>`;
           
           if (canWrite) {
@@ -377,7 +415,7 @@
             <tr role="row" style="cursor:pointer;" title="Klik untuk melihat detail" onclick="openApplicantDetail(${a.id})">
               <td class="px-3 py-2" onclick="event.stopPropagation()"><input type="checkbox" class="applicant-check" value="${a.id}" ${canWrite ? '' : 'disabled'} onchange="onApplicantCheckChange()" aria-label="Pilih ${a.nama || 'pendaftar'}"></td>
               <td class="px-3 py-2">${a.id}</td>
-              <td class="px-3 py-2 font-medium"><div class="flex spmb-items-center gap-2">${a.foto_path ? `<img src="${fileUrl(a.foto_path)}" alt="Foto ${a.nama || ''}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);flex-shrink:0;">` : `<span class="spmb-user-avatar" style="width:36px;height:36px;font-size:13px;flex-shrink:0;">${(a.nama || '?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?'}</span>`}<span>${a.nama}</span></div></td>
+              <td class="px-3 py-2 font-medium"><div class="flex spmb-items-center gap-2">${a.foto_path && dsFotoProvider !== 'garage' ? `<img src="${fileUrl(a.foto_path)}" alt="Foto ${a.nama || ''}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);flex-shrink:0;">` : `<span class="spmb-user-avatar" style="width:36px;height:36px;font-size:13px;flex-shrink:0;">${(a.nama || '?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?'}</span>`}<span>${a.nama}</span></div></td>
               <td class="px-3 py-2 text-sm">${a.nisn || '-'}</td>
               <td class="px-3 py-2 text-sm">${a.program_name || '-'}</td>
               <td class="px-3 py-2"><span class="badge badge-${statusClass}">${statusLabel[a.status] || a.status}</span></td>
@@ -401,25 +439,131 @@
 
     function fileUrl(p) {
       if (!p) return '';
+      // Jika path dimulai dengan http, ini adalah path dari server (bukan lokal)
+      if (p.startsWith('http')) return p;
       const idx = p.indexOf('public/');
       const rel = idx >= 0 ? p.slice(idx + 7) : p.replace(/^\/+/, '');
       return '/' + rel;
+    }
+
+    // Resolve URL dokumen per aplikasi: ambil metadata via /meta, lalu untuk provider garage
+    // ambil presigned URL per docType. Untuk provider cloud pakai path lokal via fileUrl.
+    async function resolveDocUrls(appId) {
+      const urlMap = new Map();
+      const tenantParam = currentTenantId || user.tenant_id || '';
+      try {
+        const meta = await api(`/api/spmb/documents/${appId}/meta?tenant_id=${encodeURIComponent(tenantParam)}`);
+        if (meta.success && meta.data && meta.data.dokumen) {
+          for (const d of meta.data.dokumen) {
+            if (d.storage_provider === 'garage') {
+              try {
+                const presigned = await api(`/api/spmb/documents/${appId}/${encodeURIComponent(d.doc_type)}?tenant_id=${encodeURIComponent(tenantParam)}`);
+                if (presigned.success && presigned.data && presigned.data.url) {
+                  urlMap.set(d.doc_type, presigned.data.url);
+                }
+              } catch (_) { /* biarkan kosong */ }
+            } else if (d.url) {
+              urlMap.set(d.doc_type, fileUrl(d.url));
+            }
+          }
+        }
+      } catch (_) { /* abaikan, fallback ke path kolom */ }
+      return urlMap;
+    }
+
+    // Ambil konfigurasi dokumen persyaratan dari spmb_settings (dokumen_persyaratan).
+    // Default ke slot foto saja jika tidak ada konfigurasi.
+    async function getDocConfig(tenantId) {
+      const defaultConfig = [
+        { key: 'foto', label: 'Foto Siswa', icon: 'fa-image' },
+        { key: 'kk', label: 'Kartu Keluarga', icon: 'fa-users' },
+        { key: 'akta', label: 'Akta Kelahiran', icon: 'fa-baby' },
+        { key: 'ijazah', label: 'Ijazah', icon: 'fa-graduation-cap' },
+        { key: 'rapor', label: 'Rapor', icon: 'fa-file-lines' },
+        { key: 'bukti_pembayaran', label: 'Bukti Pembayaran', icon: 'fa-money-bill-wave' }
+      ];
+      if (!tenantId) return defaultConfig;
+      try {
+        const settings = await api(`/api/spmb/landing/${encodeURIComponent(tenantId)}`);
+        if (settings.success && settings.data && settings.data.school && settings.data.school.dokumen_persyaratan) {
+          const parsed = JSON.parse(settings.data.school.dokumen_persyaratan);
+          if (Array.isArray(parsed) && parsed.length) {
+            const iconMap = {
+              foto: 'fa-image', kk: 'fa-users', akta: 'fa-baby',
+              ijazah: 'fa-graduation-cap', rapor: 'fa-file-lines',
+              bukti_pembayaran: 'fa-money-bill-wave'
+            };
+            return parsed.map(d => ({
+              key: d.key,
+              label: d.label || d.key,
+              icon: iconMap[d.key] || 'fa-file-lines'
+            }));
+          }
+        }
+      } catch (_) { /* fallback default */ }
+      return defaultConfig;
+    }
+
+    // Map fixed doc key -> path column on the application row
+    const FIXED_PATH_BY_KEY = {
+      foto: 'foto_path', kk: 'kk_path', akta: 'akta_path',
+      ijazah: 'ijazah_path', rapor: 'rapor_path',
+      bukti_pembayaran: 'bukti_pembayaran_path'
+    };
+
+    // Jenis dokumen yang wajib di Garage (bukan foto & bukti pembayaran).
+    // Jika presigned URL kosong, jangan pernah fallback ke /uploads/spmb/ (404).
+    const GARAGE_DOC_TYPES = ['kk', 'akta', 'ijazah', 'rapor', 'ktp'];
+
+    function isGarageDocType(key) {
+      if (GARAGE_DOC_TYPES.includes(key)) return true;
+      return String(key).startsWith('custom_');
     }
 
     function detailField(label, value) {
       return `<div><p class="text-xs font-semibold text-muted" style="text-transform:uppercase;letter-spacing:.04em;">${label}</p><p class="font-medium" style="margin-top:2px;">${value !== undefined && value !== null && value !== '' ? value : '-'}</p></div>`;
     }
 
-    function docItem(label, path, icon) {
-      if (!path) {
+    // docItem sekarang menerima url (sudah di-resolve), bukan path mentah.
+    // Jika url kosong tapi opts.docType disediakan (dokumen Garage), tampilkan
+    // tombol "Lihat" yang mengambil presigned URL secara dinamis saat diklik.
+    function docItem(label, url, icon, opts = {}) {
+      const { appId, docType } = opts;
+      const isGarage = opts.isGarage || isGarageDocType(docType || '');
+      const tenantParam = currentTenantId || user.tenant_id || '';
+      if (!url) {
+        if (isGarage && appId && docType) {
+          // Dokumen Garage: tampilkan tombol Lihat yang mengambil presigned URL saat diklik
+          return `<div class="spmb-card spmb-p-6" style="text-align:center;"><div class="text-2xl text-muted mb-2"><i class="fa-solid ${icon}"></i></div><p class="text-sm font-medium">${label}</p><button onclick="viewGarageDoc('${appId}', '${docType}', '${tenantParam}', this)" class="spmb-btn spmb-btn-secondary spmb-btn-sm" style="width:100%;"><i class="fa-solid fa-eye"></i> Lihat</button><p class="text-xs text-muted mt-1">Klik Lihat untuk memuat berkas</p></div>`;
+        }
         return `<div class="spmb-card spmb-p-6" style="text-align:center;"><div class="text-2xl text-muted mb-2"><i class="fa-solid ${icon}"></i></div><p class="text-sm font-medium">${label}</p><p class="text-xs text-muted">Tidak ada</p></div>`;
       }
-      const url = fileUrl(path);
-      const isImage = /\.(jpe?g|png|gif|webp)(\?.*)?$/i.test(path);
+      const isImage = /\.(jpe?g|png|gif|webp)(\?.*)?$/i.test(url);
       const preview = isImage
         ? `<img src="${url}" alt="${label}" class="w-full object-cover rounded-lg mb-2" style="height:120px;border:1px solid var(--spmb-border);">`
         : `<div class="text-3xl text-indigo-600 mb-2"><i class="fa-solid ${icon}"></i></div>`;
       return `<div class="spmb-card spmb-p-6" style="text-align:center;">${preview}<p class="text-sm font-medium mb-2">${label}</p><a href="${url}" target="_blank" class="spmb-btn spmb-btn-secondary spmb-btn-sm"><i class="fa-solid fa-eye"></i> Lihat</a></div>`;
+    }
+
+    // Ambil presigned URL untuk dokumen Garage secara dinamis dan buka di tab baru
+    async function viewGarageDoc(appId, docType, tenantParam, btnEl) {
+      const originalText = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Memuat…';
+      try {
+        const res = await api(`/api/spmb/documents/${appId}/${encodeURIComponent(docType)}?tenant_id=${encodeURIComponent(tenantParam)}`);
+        if (res.success && res.data && res.data.url) {
+          window.open(res.data.url, '_blank');
+          btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Dibuka';
+          setTimeout(() => { btnEl.innerHTML = originalText; btnEl.disabled = false; }, 2000);
+        } else {
+          btnEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Gagal';
+          setTimeout(() => { btnEl.innerHTML = originalText; btnEl.disabled = false; }, 2000);
+        }
+      } catch (e) {
+        btnEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Error';
+        setTimeout(() => { btnEl.innerHTML = originalText; btnEl.disabled = false; }, 2000);
+      }
     }
 
     function parseScheduleItems(text) {
@@ -437,31 +581,64 @@
       try { const j = JSON.parse(raw || ''); return (j && typeof j === 'object') ? j : {}; } catch (e) { return {}; }
     }
 
-    async function toggleScheduleAttendance(appId, el) {
-      const date = el.dataset.date || '';
-      const kegiatan = el.dataset.kegiatan || '';
-      const attended = !!el.checked;
-      try {
-        const data = await api('/api/admin/spmb/students/' + appId + '/schedule-attendance?tenant_id=' + encodeURIComponent(currentTenantId || user.tenant_id || ''), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date, kegiatan, attended })
-        });
-        if (data.success) {
-          const row = applicantsRows.find(r => r.id === appId);
-          if (row) row.jadwal_kehadiran = JSON.stringify(data.data?.jadwal_kehadiran || {});
-          showToast(data.message || 'Kehadiran tersimpan', 'success');
-        } else {
-          showToast(data.message || 'Gagal menyimpan kehadiran', 'error');
-          el.checked = !attended;
+    async function toggleScheduleOrAction(appId, checkboxEl, selectEl) {
+      const checked = checkboxEl.checked;
+      const action = selectEl ? selectEl.value : 'kehadiran';
+      const tenantParam = currentTenantId || user.tenant_id || '';
+
+      if (!checked) {
+        checkboxEl.checked = false;
+        return;
+      }
+
+      if (action === 'kehadiran') {
+        const date = checkboxEl.dataset.date || '';
+        const kegiatan = checkboxEl.dataset.kegiatan || '';
+        const attended = true;
+        try {
+          const data = await api('/api/admin/spmb/students/' + appId + '/schedule-attendance?tenant_id=' + encodeURIComponent(tenantParam), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date, kegiatan, attended })
+          });
+          if (data.success) {
+            const row = applicantsRows.find(r => r.id === appId);
+            if (row) row.jadwal_kehadiran = JSON.stringify(data.data?.jadwal_kehadiran || {});
+            showToast(data.message || 'Kehadiran tersimpan', 'success');
+          } else {
+            showToast(data.message || 'Gagal menyimpan kehadiran', 'error');
+            checkboxEl.checked = !attended;
+          }
+        } catch (e) {
+          showToast('Gagal menyimpan kehadiran', 'error');
+          checkboxEl.checked = !attended;
         }
-      } catch (e) {
-        showToast('Gagal menyimpan kehadiran', 'error');
-        el.checked = !attended;
+      } else {
+        // Aksi: verifikasi / terima / tolak (berlaku untuk seluruh pendaftaran)
+        try {
+          const path = '/api/admin/spmb/students/' + appId + '/' + action + '?tenant_id=' + encodeURIComponent(tenantParam);
+          const opts = { method: 'POST' };
+          if (action === 'reject') {
+            opts.headers = { 'Content-Type': 'application/json' };
+            opts.body = JSON.stringify({ notes: 'Ditolak admin' });
+          }
+          const data = await api(path, opts);
+          if (data.success) {
+            showToast(data.message || 'Status diperbarui', 'success');
+            if (typeof loadData === 'function') loadData();
+            checkboxEl.checked = false;
+          } else {
+            showToast(data.message || 'Gagal', 'error');
+            checkboxEl.checked = false;
+          }
+        } catch (e) {
+          showToast('Gagal memproses aksi', 'error');
+          checkboxEl.checked = false;
+        }
       }
     }
 
-    function openApplicantDetail(id) {
+    async function openApplicantDetail(id) {
       const a = applicantsRows.find(r => r.id === id);
       if (!a) return;
       const statusClass = statusBadgeClass[a.status] || 'muted';
@@ -504,15 +681,32 @@
           <span class="badge" style="background:${stateBg};color:${stateColor};">${stateLabel}</span>
           <span class="text-sm" style="flex:1;"><strong>${dateLabel}</strong> — ${it.kegiatan} ${attendedMeta}</span>
           <label class="text-xs" style="display:flex;align-items:center;gap:6px;cursor:${canWrite ? 'pointer' : 'not-allowed'};">
-            <input type="checkbox" ${attended ? 'checked' : ''} ${canWrite ? '' : 'disabled'} data-date="${it.date}" data-kegiatan="${escKegiatan}" onchange="toggleScheduleAttendance(${a.id}, this)"> Hadir
+            <input type="checkbox" ${attended ? 'checked' : ''} ${canWrite ? '' : 'disabled'} data-date="${it.date}" data-kegiatan="${escKegiatan}" onchange="toggleScheduleOrAction(${a.id}, this, this.parentElement.querySelector('select'))">
+            <select ${canWrite ? '' : 'disabled'} style="font-size:10px;padding:2px 4px;">
+              <option value="kehadiran" ${!attended ? 'selected' : ''}>Kehadiran</option>
+              <option value="verify">Verifikasi</option>
+              <option value="accept">Terima</option>
+              <option value="reject">Tolak</option>
+            </select>
           </label>
-        </div>`;
+        </div>`
       }).join('') : '<p class="text-sm text-muted">Gelombang ini belum memiliki jadwal kegiatan.</p>';
+
+      // Resolve URL dokumen: Garage via presigned API, cloud via path lokal
+      const docUrls = await resolveDocUrls(a.id);
+      // Ambil dokumen_storage untuk mengetahui provider per dokumen (agar tidak fallback ke path lokal untuk Garage)
+      let dokumenStorage = {};
+      try { dokumenStorage = JSON.parse(a.dokumen_storage || '{}'); } catch (_) {}
 
       document.getElementById('applicantDetailTitle').textContent = 'Detail Pendaftar #' + a.id;
       document.getElementById('applicantDetailBody').innerHTML = `
         <div class="flex spmb-items-center spmb-gap-4 spmb-mb-6" style="flex-wrap:wrap;">
-          ${a.foto_path ? `<img src="${fileUrl(a.foto_path)}" alt="Foto ${a.nama || ''}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);">` : `<div style="width:72px;height:72px;border-radius:50%;background:var(--spmb-primary-light);color:var(--spmb-primary);display:flex;align-items:center;justify-content:center;font-size:1.5rem;"><i class="fa-solid fa-user"></i></div>`}
+          ${(function(){
+            const fotoUrl = docUrls.get('foto');
+            if (fotoUrl) return `<img src="${fotoUrl}" alt="Foto ${a.nama || ''}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);">`;
+            if (dokumenStorage.foto && dokumenStorage.foto.storage_provider === 'garage') return `<div style="width:72px;height:72px;border-radius:50%;background:var(--spmb-primary-light);color:var(--spmb-primary);display:flex;align-items:center;justify-content:center;font-size:1.5rem;"><i class="fa-solid fa-user"></i></div>`;
+            return fileUrl(a.foto_path) ? `<img src="${fileUrl(a.foto_path)}" alt="Foto ${a.nama || ''}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--spmb-border);">` : `<div style="width:72px;height:72px;border-radius:50%;background:var(--spmb-primary-light);color:var(--spmb-primary);display:flex;align-items:center;justify-content:center;font-size:1.5rem;"><i class="fa-solid fa-user"></i></div>`;
+          })()}
           <div>
             <p class="text-lg font-bold">${a.nama || '-'}</p>
             <div class="flex gap-2" style="margin-top:6px;flex-wrap:wrap;">
@@ -556,17 +750,65 @@
         <div class="spmb-mb-6">${scheduleHtml}</div>
 
         <h4 class="section-title" style="font-size:.9375rem;margin-bottom:12px;">Dokumen</h4>
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-          ${docItem('Foto Siswa', a.foto_path, 'fa-image')}
-          ${docItem('Kartu Keluarga', a.kk_path, 'fa-users')}
-          ${docItem('Akta Kelahiran', a.akta_path, 'fa-baby')}
-          ${docItem('Ijazah', a.ijazah_path, 'fa-graduation-cap')}
-          ${docItem('Rapor', a.rapor_path, 'fa-file-lines')}
-          ${docItem('Bukti Pembayaran', a.bukti_pembayaran_path, 'fa-money-bill-wave')}
-          ${(function(){ try { const j = JSON.parse(a.dokumen_lainnya || '{}'); return Object.entries(j || {}).map(([k, v]) => docItem((v && v.label) || k, (v && v.path) || '', 'fa-file-lines')).join(''); } catch (e) { return ''; } })()}
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="applicantDokumenList">
+          <div class="spmb-card spmb-p-6" style="text-align:center;"><div class="text-2xl text-muted mb-2"><i class="fa-solid fa-circle-notch fa-spin"></i></div><p class="text-xs text-muted">Memuat dokumen…</p></div>
         </div>
       `;
       document.getElementById('applicantDetailModal').hidden = false;
+
+      // Render daftar dokumen sesuai konfigurasi dokumen_persyaratan dari admin + semua entry dokumen_lainnya / custom_* di dokumen_storage
+      try {
+        const tenantId = a.tenant_id || currentTenantId || user.tenant_id || '';
+        const docConfig = await getDocConfig(tenantId);
+        const dokumenLainnya = {};
+        try { Object.assign(dokumenLainnya, JSON.parse(a.dokumen_lainnya || '{}')); } catch (_) {}
+
+        // Kumpulkan semua key dokumen: dari config admin, dari dokumen_storage, dan dari dokumen_lainnya
+        const allDocKeys = new Set();
+        docConfig.forEach(d => allDocKeys.add(d.key));
+        Object.keys(dokumenStorage || {}).forEach(k => allDocKeys.add(k));
+        Object.keys(dokumenLainnya || {}).forEach(k => allDocKeys.add(k));
+
+        const labelByKey = {};
+        const iconByKey = {};
+        const iconMap = {
+          foto: 'fa-image', kk: 'fa-users', akta: 'fa-baby',
+          ijazah: 'fa-graduation-cap', rapor: 'fa-file-lines',
+          bukti_pembayaran: 'fa-money-bill-wave'
+        };
+        docConfig.forEach(d => {
+          labelByKey[d.key] = d.label || d.key;
+          iconByKey[d.key] = d.icon || 'fa-file-lines';
+        });
+
+        const listHtml = Array.from(allDocKeys).map(dKey => {
+          let label = labelByKey[dKey] || (dokumenLainnya[dKey] && dokumenLainnya[dKey].label) || dKey;
+          let icon = iconByKey[dKey] || 'fa-file-lines';
+
+          let url = docUrls.get(dKey) || '';
+          if (!url) {
+            const meta = dokumenStorage[dKey] || {};
+            if (meta.storage_provider === 'garage' || isGarageDocType(dKey)) {
+              // Dokumen di Garage (atau jenis yang wajib Garage): jangan pernah fallback ke path lokal (404).
+              url = '';
+            } else if (FIXED_PATH_BY_KEY[dKey]) {
+              url = fileUrl(a[FIXED_PATH_BY_KEY[dKey]] || '');
+            }
+          }
+          if (!url && dokumenLainnya[dKey]) {
+            const meta2 = dokumenStorage[dKey] || {};
+            if (meta2.storage_provider === 'garage' || isGarageDocType(dKey)) {
+              url = '';
+            } else {
+              url = fileUrl(dokumenLainnya[dKey].path || '');
+            }
+          }
+          return docItem(label, url, icon, { appId: a.id, docType: dKey });
+        }).join('');
+        document.getElementById('applicantDokumenList').innerHTML = listHtml;
+      } catch (_) {
+        document.getElementById('applicantDokumenList').innerHTML = '<p class="text-xs text-muted">Gagal memuat konfigurasi dokumen.</p>';
+      }
     }
 
     function closeApplicantDetail() {

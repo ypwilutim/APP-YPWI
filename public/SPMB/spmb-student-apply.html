@@ -496,7 +496,12 @@
                 try {
                   const res = await fetch(base64);
                   const blob = await res.blob();
-                  const file = new File([blob], 'restored-file', { type: blob.type });
+                  const extMap = {
+                    'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/png': '.png',
+                    'image/gif': '.gif', 'image/webp': '.webp', 'application/pdf': '.pdf',
+                  };
+                  const ext = extMap[blob.type] || (blob.type.startsWith('image/') ? '.jpg' : '.bin');
+                  const file = new File([blob], 'restored-file' + ext, { type: blob.type });
                   const dt = new DataTransfer();
                   dt.items.add(file);
                   input.files = dt.files;
@@ -714,11 +719,7 @@
       }
 
       const DEFAULT_DOC_SLOTS = [
-        { key: 'foto', label: 'Foto Siswa', required: true, icon: 'fa-image', accept: 'image/*' },
-        { key: 'kk', label: 'Kartu Keluarga', required: true, icon: 'fa-users', accept: 'image/*,.pdf' },
-        { key: 'akta', label: 'Akta Kelahiran', required: true, icon: 'fa-file-lines', accept: 'image/*,.pdf' },
-        { key: 'ijazah', label: 'Ijazah', required: true, icon: 'fa-graduation-cap', accept: 'image/*,.pdf' },
-        { key: 'rapor', label: 'Rapor', required: false, icon: 'fa-file-lines', accept: 'image/*,.pdf' }
+        { key: 'foto', label: 'Foto Siswa', required: true, icon: 'fa-image', accept: 'image/*' }
       ];
       let currentDocConfig = DEFAULT_DOC_SLOTS;
       let docsRenderedKey = '';
