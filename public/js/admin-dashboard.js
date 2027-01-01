@@ -4923,14 +4923,26 @@ window.saveSkAutomationSettings = async function () {
     }
 };
 
-window.loadSkGuruList = async function () {
+window.searchSkGuruList = function (value) {
+    if (typeof window.loadSkGuruList !== 'function') return;
+    if (window._skGuruSearchTimer) clearTimeout(window._skGuruSearchTimer);
+    window._skGuruSearchTimer = setTimeout(function () {
+        window.loadSkGuruList(value || '');
+    }, 300);
+};
+
+window.loadSkGuruList = async function (searchQuery) {
     const tableBody = document.getElementById('skGuruTable');
     if (!tableBody) return;
 
     tableBody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin mr-2"></i>Memuat data SK Guru...</td></tr>';
 
     try {
-        const res = await fetch('/api/sk-guru/list', { headers: skGuruAuthHdr() });
+        let listUrl = '/api/sk-guru/list';
+        if (searchQuery !== undefined && searchQuery !== null && String(searchQuery).trim() !== '') {
+            listUrl += '?q=' + encodeURIComponent(String(searchQuery).trim());
+        }
+        const res = await fetch(listUrl, { headers: skGuruAuthHdr() });
         const data = await res.json();
         if (data.success && data.data && data.data.length > 0) {
             tableBody.innerHTML = data.data.map(sk => {
