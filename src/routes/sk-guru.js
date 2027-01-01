@@ -369,20 +369,96 @@ async function getActualNextSkNumberWithLock(hijriYear, connection) {
   return nextNum;
 }
 
-function getStatusKepegawaian(status) {
-   const statusMap = {
-     'Guru Tetap Yayasan': 'GTY',
-     'Guru Tidak Tetap Yayasan': 'GTTY', 
-     'Guru Kontrak Yayasan': 'GKY',
-     'Tetap': 'GTY',
-     'Tidak Tetap': 'GTTY',
-     'Kontrak': 'GKY',
-     'GTY': 'GTY',
-     'GTTY': 'GTTY',
-     'GKY': 'GKY'
-   };
-   return statusMap[status] || (status || 'GTY');
- }
+function getStatusKepegawaian(status, tentangType) {
+  const raw = String(status || '').trim().toUpperCase();
+
+  // Normalisasi status guru ke salah satu: HONOR, GTY, PTY, GTTY, PTTY, PKY, GKY
+  const statusMap = {
+    'HONOR': 'HONOR',
+    'HONORER': 'HONOR',
+    'GURU HONOR': 'HONOR',
+    'GURU HONORER': 'HONOR',
+
+    'GTY': 'GTY',
+    'GURU TETAP YAYASAN': 'GTY',
+    'TETAP': 'GTY',
+    'GTY/PTY': 'GTY',
+
+    'PTY': 'PTY',
+    'PEGAWAI TETAP YAYASAN': 'PTY',
+
+    'GTTY': 'GTTY',
+    'GURU TIDAK TETAP YAYASAN': 'GTTY',
+    'GTT': 'GTTY',
+    'GURU TIDAK TETAP': 'GTTY',
+    'TIDAK TETAP': 'GTTY',
+
+    'PTTY': 'PTTY',
+    'PEGAWAI TIDAK TETAP YAYASAN': 'PTTY',
+    'PTT': 'PTTY',
+    'PEGAWAI TIDAK TETAP': 'PTTY',
+
+    'PKY': 'PKY',
+    'PEGAWAI KONTRAK YAYASAN': 'PKY',
+
+    'GKY': 'GKY',
+    'GURU KONTRAK YAYASAN': 'GKY',
+    'KONTRAK': 'GKY'
+  };
+  if (statusMap[raw]) return statusMap[raw];
+
+  // Fallback dari jenis SK (tentang_type) bila status kepegawaian kosong/tidak dikenal
+  const typeMap = {
+    'honorer_guru': 'HONOR',
+    'honorer_pegawai': 'HONOR',
+    'kontrak_guru': 'GKY',
+    'kontrak_pegawai': 'PKY',
+    'tetap_guru': 'GTY',
+    'tetap_pegawai': 'PTY'
+  };
+  const t = String(tentangType || '').toLowerCase();
+  if (typeMap[t]) return typeMap[t];
+
+  return 'GTY';
+}
+
+// Masa berlaku SK: aktif bila tanggal selesai >= hari ini
+function isSkStillActive(tglSelesaiStr, referenceDate) {
+  const end = parseIndoDate(tglSelesaiStr) || parseDate(tglSelesaiStr);
+  if (!end) return false;
+  const ref = referenceDate ? new Date(referenceDate) : new Date();
+  ref.setHours(0, 0, 0, 0);
+  const endOfDay = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999);
+  return endOfDay >= ref;
+}
+
+// Kelompokkan jenis SK: 'baru' dan 'kembali' sama-sama SK pengangkatan guru
+function skTypeGroup(tentangType) {
+  const v = String(tentangType || 'baru').toLowerCase();
+  if (v === 'baru' || v === 'kembali' || v === 'guru') return 'pengangkatan_guru';
+  return v;
+}
+
+// Cari SK yang masih berlaku untuk guru (opsional: hanya jenis SK yang sama)
+async function getActiveSkForTeacher(teacherId, tenantId, tentangType) {
+  try {
+    const params = [teacherId];
+    let sql = 'SELECT id, no_surat, tgl_selesai, tentag_type FROM sk_guru WHERE teacher_id = ?';
+    if (tenantId) {
+      sql += ' AND tenant_id = ?';
+      params.push(tenantId);
+    }
+    const rows = await db.query(sql, params);
+    const group = tentangType ? skTypeGroup(tentangType) : null;
+    return (rows || []).filter(r => {
+      if (group && skTypeGroup(r.tentag_type) !== group) return false;
+      return isSkStillActive(r.tgl_selesai);
+    });
+  } catch (e) {
+    console.error('[SK] getActiveSkForTeacher error:', e.message);
+    return [];
+  }
+}
 
 function getSkStatusLabel(tentangType) {
   const map = {
@@ -675,7 +751,7 @@ const birthDay = String(birthDate.getDate()).padStart(2, '0');
       tglSelesai,
   unit: teacher.nama_sekolah || teacher.unit || 'Guru',
          jabatan: (tentang_type === 'baru' || tentang_type === 'guru') ? 'GURU' : (jabatanCustom ? jabatanCustom : formatJabatanList(teacher.unit)),
-        status: getStatusKepegawaian(teacher.status_kepegawaian),
+        status: getStatusKepegawaian(teacher.status_kepegawaian, tentang_type),
         periode,
         tglMulaiMonth,
         tglSelesaiMonth,
@@ -709,6 +785,16 @@ router.post('/generate', authenticateToken, async (req, res) => {
         }
       } else if (!verifyTenantAccess(req, teacher.tenant_id)) {
         return res.status(403).json({ success: false, message: 'Akses ditolak untuk tenant ini' });
+      }
+
+      // Cek masa berlaku: SK baru tidak boleh terbit selama SK sebelumnya masih berlaku
+      const activeSkList = await getActiveSkForTeacher(teacher_id, teacher.tenant_id, tentang_type);
+      if (activeSkList.length > 0) {
+        const activeSk = activeSkList[0];
+        return res.status(409).json({
+          success: false,
+          message: 'Guru masih memiliki SK yang berlaku (No. ' + (activeSk.no_surat || '-') + ') sampai ' + (activeSk.tgl_selesai || '-') + '. SK pembaharuan dapat dibuat setelah masa berlaku berakhir.'
+        });
       }
 
       const htmlTemplatePath = path.join(__dirname, '../../SKTEMPLATE/test.html');
@@ -971,9 +1057,18 @@ router.get('/list', authenticateOperator, async (req, res) => {
     }
     const skList = await db.query(dataQuery, dataParams);
 
+    // Info masa berlaku SK (aktif bila tgl_selesai >= hari ini)
+    const data = (skList || []).map(r => {
+      const stillActive = isSkStillActive(r.tgl_selesai);
+      return Object.assign({}, r, {
+        is_active: stillActive,
+        sk_status: stillActive ? 'aktif' : 'kedaluwarsa'
+      });
+    });
+
     res.json({ 
       success: true, 
-      data: skList,
+      data: data,
       pagination: {
         page,
         limit,
@@ -1046,7 +1141,7 @@ router.get('/file/:skId', authenticateToken, async (req, res) => {
       unit: sk.unit || '',
       jabatan: sk.jabatan || (teacher ? formatJabatan(teacher.unit) : 'Guru'),
       tglMulai: tglMulai,
-      status: sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian) : ''),
+      status: sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian, sk.tentag_type) : ''),
       tglSelesai: tglSelesai,
       bhFormatted: sk.bh || '',
       bmFormatted: sk.bm || '',
@@ -1081,8 +1176,8 @@ router.get('/file/:skId', authenticateToken, async (req, res) => {
           .replace(/<<JABATAN>>/g, sk.jabatan || (teacher ? formatJabatan(teacher.unit) : 'Guru'))
           .replace(/&lt;&lt;TGL_MULAI&gt;&gt;/g, tglMulai)
           .replace(/<<TGL_MULAI>>/g, tglMulai)
-          .replace(/&lt;&lt;STATUS&gt;&gt;/g, sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian) : ''))
-          .replace(/<<STATUS>>/g, sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian) : ''))
+          .replace(/&lt;&lt;STATUS&gt;&gt;/g, sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian, sk.tentag_type) : ''))
+          .replace(/<<STATUS>>/g, sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian, sk.tentag_type) : ''))
           .replace(/&lt;&lt;TGL_SELESAI&gt;&gt;/g, tglSelesai)
           .replace(/<<TGL_SELESAI>>/g, tglSelesai)
           .replace(/&lt;&lt;BH&gt;&gt;/g, sk.bh || '')
@@ -1284,9 +1379,16 @@ router.get('/bulk-candidates', authenticateOperator, async (req, res) => {
       teachers = [];
     }
 
-    const existingSkRows = await db.query('SELECT DISTINCT teacher_id, tenant_id FROM sk_guru');
+    const existingSkRows = await db.query('SELECT teacher_id, tenant_id, no_surat, tgl_selesai, tentag_type FROM sk_guru');
     const existingSkRowsArr = Array.isArray(existingSkRows) ? existingSkRows : [];
-    const existingSkSet = new Set(existingSkRowsArr.map(r => (r.teacher_id || '') + '|' + (r.tenant_id || '')));
+    // Hanya SK pengangkatan guru yang MASIH BERLAKU yang dihitung (masa berlaku habis -> boleh SK pembaharuan)
+    const activeSkMap = new Map();
+    for (const r of existingSkRowsArr) {
+      if (skTypeGroup(r.tentag_type) !== 'pengangkatan_guru') continue;
+      if (!isSkStillActive(r.tgl_selesai)) continue;
+      const key = (r.teacher_id || '') + '|' + (r.tenant_id || '');
+      if (!activeSkMap.has(key)) activeSkMap.set(key, r);
+    }
 
     const tenantPeekBase = {};
     const tenantSeqCounter = {};
@@ -1351,7 +1453,9 @@ router.get('/bulk-candidates', authenticateOperator, async (req, res) => {
         qualified,
         years_of_service: yearsOfService,
         min_years: minYearsRequired,
-        already_has_sk: existingSkSet.has((teacher.teacher_id || '') + '|' + (teacher.tenant_id || '')),
+        already_has_sk: activeSkMap.has((teacher.teacher_id || '') + '|' + (teacher.tenant_id || '')),
+        sk_active: activeSkMap.has((teacher.teacher_id || '') + '|' + (teacher.tenant_id || '')),
+        sk_valid_until: activeSkMap.get((teacher.teacher_id || '') + '|' + (teacher.tenant_id || ''))?.tgl_selesai || null,
         sk: {
           tentang_type: 'baru',
           no_surat: skData.noSurat,
@@ -1460,6 +1564,13 @@ router.post('/bulk-generate', authenticateOperator, async (req, res) => {
         const manualOverride = !qualified && manualVerified;
         if (!qualified && !manualVerified) {
           skipped.push({ teacher_id, nama: teacher.nama, reason: 'Belum layak: masa kerja ' + yearsOfService + ' thn < syarat ' + minYearsRequired + ' thn. Centang verifikasi manual untuk tetap generate.' });
+          continue;
+        }
+
+        // Masa berlaku: blokir jika masih ada SK aktif untuk jenis SK yang sama
+        const activeSkList = await getActiveSkForTeacher(teacher_id, teacher.tenant_id, tentang_type);
+        if (activeSkList.length > 0) {
+          skipped.push({ teacher_id, nama: teacher.nama, reason: 'Masih ada SK berlaku sampai ' + activeSkList[0].tgl_selesai + '. SK pembaharuan hanya dapat dibuat setelah masa berlaku berakhir.' });
           continue;
         }
 
@@ -1802,7 +1913,7 @@ router.post('/bulk-download', authenticateOperator, async (req, res) => {
           unit: sk.unit || '',
           jabatan: sk.jabatan || (teacher ? formatJabatanList(teacher.unit) : 'Guru'),
           tglMulai: tglMulai,
-          status: sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian) : ''),
+          status: sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian, sk.tentag_type) : ''),
           tglSelesai: tglSelesai,
           bhFormatted: sk.bh || '',
           bmFormatted: sk.bm || '',
@@ -2082,7 +2193,7 @@ router.post('/sync-drive/:skId', authenticateOperator, async (req, res) => {
       unit: sk.unit || '',
       jabatan: sk.jabatan || (teacher ? formatJabatan(teacher.unit) : 'Guru'),
       tglMulai: tglMulai,
-      status: sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian) : ''),
+      status: sk.status || (teacher ? getStatusKepegawaian(teacher.status_kepegawaian, sk.tentag_type) : ''),
       tglSelesai: tglSelesai,
       bhFormatted: sk.bh || '',
       bmFormatted: sk.bm || '',

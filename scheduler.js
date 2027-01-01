@@ -629,19 +629,26 @@ async function runAutoSkGeneration() {
         return jabatanDiUnit;
       }
       
-      function getStatusKepegawaian(status) {
+      function getStatusKepegawaian(status, tentangType) {
+        const raw = String(status || '').trim().toUpperCase();
         const statusMap = {
-          'Guru Tetap Yayasan': 'GTY',
-          'Guru Tidak Tetap Yayasan': 'GTTY',
-          'Guru Kontrak Yayasan': 'GKY',
-          'Tetap': 'GTY',
-          'Tidak Tetap': 'GTTY',
-          'Kontrak': 'GKY',
-          'GTY': 'GTY',
-          'GTTY': 'GTTY',
-          'GKY': 'GKY'
+          'HONOR': 'HONOR', 'HONORER': 'HONOR', 'GURU HONOR': 'HONOR', 'GURU HONORER': 'HONOR',
+          'GTY': 'GTY', 'GURU TETAP YAYASAN': 'GTY', 'TETAP': 'GTY', 'GTY/PTY': 'GTY',
+          'PTY': 'PTY', 'PEGAWAI TETAP YAYASAN': 'PTY',
+          'GTTY': 'GTTY', 'GURU TIDAK TETAP YAYASAN': 'GTTY', 'GTT': 'GTTY', 'GURU TIDAK TETAP': 'GTTY', 'TIDAK TETAP': 'GTTY',
+          'PTTY': 'PTTY', 'PEGAWAI TIDAK TETAP YAYASAN': 'PTTY', 'PTT': 'PTTY', 'PEGAWAI TIDAK TETAP': 'PTTY',
+          'PKY': 'PKY', 'PEGAWAI KONTRAK YAYASAN': 'PKY',
+          'GKY': 'GKY', 'GURU KONTRAK YAYASAN': 'GKY', 'KONTRAK': 'GKY'
         };
-        return statusMap[status] || (status || 'GTY');
+        if (statusMap[raw]) return statusMap[raw];
+        const typeMap = {
+          'honorer_guru': 'HONOR', 'honorer_pegawai': 'HONOR',
+          'kontrak_guru': 'GKY', 'kontrak_pegawai': 'PKY',
+          'tetap_guru': 'GTY', 'tetap_pegawai': 'PTY'
+        };
+        const t = String(tentangType || '').toLowerCase();
+        if (typeMap[t]) return typeMap[t];
+        return 'GTY';
       }
       
       function buildSkData(teacher, tentangType, pt, hijriYear) {
@@ -690,7 +697,7 @@ async function runAutoSkGeneration() {
           tglMulai,
           tglSelesai,
           jabatan: formatJabatan(teacher.unit),
-          status: getStatusKepegawaian(teacher.status_kepegawaian)
+          status: getStatusKepegawaian(teacher.status_kepegawaian, teacher.tentang_type || 'baru')
         };
       }
       
@@ -718,8 +725,8 @@ async function runAutoSkGeneration() {
         const skData = buildSkData(teacher, teacher.tentang_type || 'baru', 'Ya', hijriToday.year);
         
         await db.query(
-          'INSERT INTO sk_guru (teacher_id, tenant_id, no_surat, tentang, ttl, tmt, pt, niy, unit, bh, bm, jabatan, status, tentag_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-          [teacher.teacher_id, teacher.tenant_id || teacher.tenant_id, skData.noSurat, skData.tentang, skData.ttl, skData.tmtFormatted, teacher.pendidikan_terakhir, skData.niy, skData.unit, skData.bhFormatted, skData.bmFormatted, skData.jabatan, skData.status, teacher.tentang_type || 'baru']
+          'INSERT INTO sk_guru (teacher_id, tenant_id, no_surat, tentang, ttl, tmt, pt, niy, unit, bh, bm, jabatan, status, tentag_type, tgl_mulai, tgl_selesai, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+          [teacher.teacher_id, teacher.tenant_id || teacher.tenant_id, skData.noSurat, skData.tentang, skData.ttl, skData.tmtFormatted, teacher.pendidikan_terakhir, skData.niy, skData.unit, skData.bhFormatted, skData.bmFormatted, skData.jabatan, skData.status, teacher.tentang_type || 'baru', skData.tglMulai || null, skData.tglSelesai || null]
         );
         
         await db.query('UPDATE sk_approval_queue SET status = ? WHERE teacher_id = ? AND tentang_type = ?',

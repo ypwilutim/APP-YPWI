@@ -2161,6 +2161,30 @@ async function deleteRule(id) {
     }
 }
 
+function toggleMobileMenu() {
+    const modal = document.getElementById('mobileMenuModal');
+    const menuBtn = document.getElementById('mobileMenuBtn');
+    if (!modal) return;
+
+    if (modal.classList.contains('hidden')) {
+        modal.classList.remove('hidden');
+        modal.classList.add('show');
+        setTimeout(() => {
+            modal.style.display = 'flex';
+        }, 10);
+        if (menuBtn) {
+            menuBtn.innerHTML = '<i class="fas fa-times"></i>';
+        }
+    } else {
+        modal.style.display = 'none';
+        modal.classList.add('hidden');
+        modal.classList.remove('show');
+        if (menuBtn) {
+            menuBtn.innerHTML = '<i class="fas fa-bars"></i> Menu';
+        }
+    }
+}
+
 // Bulk actions
 function toggleSelectAll() {
     const selectAll = document.getElementById('selectAll');
@@ -2429,18 +2453,26 @@ function showSettingsTab(tabName) {
         navItem.classList.remove('text-gray-500', 'border-transparent');
     }
 
-    // Load data based on tab
+    // Load data based on tab (semua fungsi dijaga dengan typeof agar tidak error jika belum terdefinisi)
     if (tabName === 'locations') {
-        fetchTenantLocations();
+        if (typeof fetchTenantLocations === 'function') fetchTenantLocations();
         // Update all toggle visuals after loading
-        setTimeout(updateAllToggleVisuals, 100);
+        if (typeof updateAllToggleVisuals === 'function') setTimeout(updateAllToggleVisuals, 100);
     } else if (tabName === 'locations-multi') {
-        loadTenantLocations();
+        if (typeof loadTenantLocations === 'function') loadTenantLocations();
     } else if (tabName === 'attendance') {
-        fetchRules();
+        if (typeof fetchRules === 'function') fetchRules();
     } else if (tabName === 'sk-automation') {
         if (typeof window.loadSkAutomationSettings === 'function') window.loadSkAutomationSettings();
         if (typeof window.loadSkApprovalList === 'function') window.loadSkApprovalList();
+    } else if (tabName === 'system') {
+        if (typeof window.loadSystemSettings === 'function') window.loadSystemSettings();
+    } else if (tabName === 'security') {
+        if (typeof window.loadSecuritySettings === 'function') window.loadSecuritySettings();
+    } else if (tabName === 'bill') {
+        if (typeof window.loadBillSettings === 'function') window.loadBillSettings();
+    } else if (tabName === 'payments') {
+        if (typeof window.loadPaymentSettings === 'function') window.loadPaymentSettings();
     }
 }
 
@@ -3876,7 +3908,7 @@ window.showSkGuruModal = async function () {
     }
     
     try {
-        const res = await fetch('/api/last-number', { headers: skGuruAuthHdr() });
+        const res = await fetch('/api/sk-guru/last-number', { headers: skGuruAuthHdr() });
         const result = await res.json();
         if (result.success && result.data && result.data.no_surat) {
             if (hintEl) {
@@ -4034,7 +4066,7 @@ window.previewSkGuru = async function () {
     }
 
     try {
-        const res = await fetch('/api/preview', {
+        const res = await fetch('/api/sk-guru/preview', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({ teacher_id: teacherId, tentang_type: tentangType, pt: pt || '', tmt_custom: tmt || '', no_surat: noSurat || '', tgl_mulai_custom: tglMulai || '', tgl_selesai_custom: tglSelesai || '', tentang: tentang || '' })
@@ -4101,7 +4133,7 @@ window.confirmGenerateSk = async function () {
     }
 
     try {
-        const res = await fetch('/api/generate', {
+        const res = await fetch('/api/sk-guru/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({ teacher_id: teacherId, tentang_type: tentangType, pt: pt || '', tmt_custom: tmt || '', format: format, no_surat: noSurat || '', tgl_mulai_custom: tglMulai || '', tgl_selesai_custom: tglSelesai || '', tentang: tentang || '' })
@@ -4258,7 +4290,11 @@ window.loadSkBulkCandidates = async function () {
     const infoEl = document.getElementById('skBulkInfo');
     if (infoEl) infoEl.textContent = 'Memuat daftar guru...';
     try {
-        const res = await fetch('/api/bulk-candidates?tenant_id=' + encodeURIComponent(tenantId), { headers: skGuruAuthHdr() });
+        const res = await fetch('/api/sk-guru/bulk-candidates?tenant_id=' + encodeURIComponent(tenantId), { headers: skGuruAuthHdr() });
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) {
+            throw new Error('Respons server tidak valid (HTTP ' + res.status + '). Endpoint /api/sk-guru/bulk-candidates tidak mengembalikan JSON.');
+        }
         const data = await res.json();
         if (data.success) {
             skBulkRows = (data.data || []).map(r => ({
@@ -4293,8 +4329,9 @@ window.loadSkBulkCandidates = async function () {
         }
     } catch (e) {
         console.error('[SK BULK CANDIDATES]', e);
-        showToast('Terjadi kesalahan saat memuat kandidat', 'error');
-        if (infoEl) infoEl.textContent = 'Gagal memuat data.';
+        const msg = (e && e.message) ? e.message : 'Terjadi kesalahan saat memuat kandidat';
+        showToast('Gagal memuat kandidat SK: ' + msg, 'error');
+        if (infoEl) infoEl.textContent = 'Gagal memuat data: ' + msg;
     }
 };
 
@@ -4550,7 +4587,7 @@ window.submitSkBulkGenerate = async function () {
 
     let previewData;
     try {
-        const previewRes = await fetch('/api/bulk-generate', {
+        const previewRes = await fetch('/api/sk-guru/bulk-generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({ ...payload, preview_only: true })
@@ -4606,7 +4643,7 @@ window.submitSkBulkGenerate = async function () {
     const jobId = 'sk-bulk-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
 
     try {
-        const res = await fetch('/api/bulk-generate', {
+        const res = await fetch('/api/sk-guru/bulk-generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({ ...payload, jobId })
@@ -4634,7 +4671,7 @@ window.downloadSkBulkZip = async function (teacherIds) {
 
     // First, get the SK IDs from the list (since bulk generate returns teacher_ids, not SK IDs)
     try {
-        const res = await fetch('/api/list', { headers: skGuruAuthHdr() });
+        const res = await fetch('/api/sk-guru/list', { headers: skGuruAuthHdr() });
         const data = await res.json();
         if (!data.success || !data.data) {
             showToast('Gagal memuat daftar SK', 'error');
@@ -4661,7 +4698,7 @@ window.downloadSkBulkZip = async function (teacherIds) {
         updateSkLoading(20, 'Server memproses PDF...', 'Ini bisa memakan waktu beberapa detik...');
         
         // Download ZIP
-        const downloadRes = await fetch('/api/bulk-download', {
+        const downloadRes = await fetch('/api/sk-guru/bulk-download', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({ sk_ids: skIds })
@@ -4699,7 +4736,7 @@ window.downloadSkBulkZip = async function (teacherIds) {
 
 window.loadSkAutomationSettings = async function () {
     try {
-        const res = await fetch('/api/settings', { headers: skGuruAuthHdr() });
+        const res = await fetch('/api/sk-guru/settings', { headers: skGuruAuthHdr() });
         const data = await res.json();
         if (data.success && data.data) {
             const s = data.data;
@@ -4734,11 +4771,11 @@ window.loadSkAutomationSettings = async function () {
 
 window.toggleAutoGenerateSk = async function () {
     try {
-        const res = await fetch('/api/settings', { headers: skGuruAuthHdr() });
+        const res = await fetch('/api/sk-guru/settings', { headers: skGuruAuthHdr() });
         const data = await res.json();
         if (data.success && data.data) {
             const currentlyEnabled = data.data.auto_generate_enabled ? true : false;
-            const res2 = await fetch('/api/save-settings', {
+            const res2 = await fetch('/api/sk-guru/save-settings', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
                 body: JSON.stringify({
@@ -4768,7 +4805,7 @@ window.loadSkApprovalList = async function () {
     container.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin mr-2"></i>Memuat data...</td></tr>';
 
     try {
-        const res = await fetch('/api/approval', { headers: skGuruAuthHdr() });
+        const res = await fetch('/api/sk-guru/approval', { headers: skGuruAuthHdr() });
         const data = await res.json();
         if (data.success && data.data && data.data.length > 0) {
             container.innerHTML = data.data.map(t => {
@@ -4804,7 +4841,7 @@ window.loadSkApprovalList = async function () {
 
 window.approveSkGuru = async function (teacherId) {
     try {
-        const res = await fetch('/api/approve', {
+        const res = await fetch('/api/sk-guru/approve', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({ teacher_ids: [teacherId] })
@@ -4830,7 +4867,7 @@ window.approveSelectedSkGuru = async function () {
     }
     const teacherIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
     try {
-        const res = await fetch('/api/approve', {
+        const res = await fetch('/api/sk-guru/approve', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({ teacher_ids: teacherIds })
@@ -4860,7 +4897,7 @@ window.saveSkAutomationSettings = async function () {
     }
 
     try {
-        const res = await fetch('/api/save-settings', {
+        const res = await fetch('/api/sk-guru/save-settings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({
@@ -4893,7 +4930,7 @@ window.loadSkGuruList = async function () {
     tableBody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin mr-2"></i>Memuat data SK Guru...</td></tr>';
 
     try {
-        const res = await fetch('/api/list', { headers: skGuruAuthHdr() });
+        const res = await fetch('/api/sk-guru/list', { headers: skGuruAuthHdr() });
         const data = await res.json();
         if (data.success && data.data && data.data.length > 0) {
             tableBody.innerHTML = data.data.map(sk => {
@@ -4971,7 +5008,7 @@ window.downloadSkListBulkZip = async function () {
     showSkLoading('Mengunduh ZIP SK', 'Menyiapkan ' + skIds.length + ' file PDF...', 'Mengirim request ke server...');
     try {
         updateSkLoading(20, 'Server memproses PDF...', 'Ini bisa memakan waktu beberapa detik...');
-        const res = await fetch('/api/bulk-download', {
+        const res = await fetch('/api/sk-guru/bulk-download', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({ sk_ids: skIds })
@@ -5036,7 +5073,7 @@ window.deleteSkListBulk = async function () {
             updateSkLoading(Math.round((i / skIds.length) * 90), 'Menghapus SK ' + (i + 1) + ' dari ' + skIds.length, 'ID: ' + skId);
             
             try {
-                const res = await fetch('/api/' + skId, {
+                const res = await fetch('/api/sk-guru/' + skId, {
                     method: 'DELETE',
                     headers: skGuruAuthHdr()
                 });
@@ -5142,7 +5179,7 @@ window.downloadSkGuru = async function (skId) {
     showSkLoading('Mengunduh SK', 'Menghubungi server...', 'SK ID: ' + skId);
     try {
         updateSkLoading(20, 'Meminta file PDF...', 'Menyiapkan respons...');
-        const res = await fetch('/api/file/' + skId + '?format=pdf', {
+        const res = await fetch('/api/sk-guru/file/' + skId + '?format=pdf', {
             headers: skGuruAuthHdr()
         });
         updateSkLoading(60, 'Menerima data...', 'Memproses file...');
@@ -5213,7 +5250,7 @@ window.selectSkTeacher = async function (id, nama, nik) {
      if (suggestionsBox) { suggestionsBox.innerHTML = ''; suggestionsBox.classList.add('hidden'); }
 
      try {
-         const res = await fetch('/api/teachers/' + id + '/data', { headers: skGuruAuthHdr() });
+         const res = await fetch('/api/sk-guru/teachers/' + id + '/data', { headers: skGuruAuthHdr() });
          const data = await res.json();
          if (data.success && data.data) {
              const d = data.data;
@@ -5318,7 +5355,7 @@ async function confirmGenerateSkDirect() {
     }
 
     try {
-        const res = await fetch('/api/generate', {
+        const res = await fetch('/api/sk-guru/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...skGuruAuthHdr() },
             body: JSON.stringify({ teacher_id: teacherId, tentang_type: tentangType, pt: pt || '', tmt_custom: tmt || '', format: format, no_surat: noSurat || '', tgl_mulai_custom: tglMulai || '', tgl_selesai_custom: tglSelesai || '', tentang: tentang || '' })
@@ -5957,10 +5994,14 @@ function closeAccountModal() {
 }
 
 async function loadNoAccountTeachers() {
-    const tbody = document.getElementById('noAccountTableBody');
-    if (!tbody) return;
+    // Tabel ada di tab akun-guru dan di modal; keduanya perlu diisi
+    const tbodies = ['noAccountTableBody', 'noAccountTableBodyModal']
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+    if (tbodies.length === 0) return;
+    const setHtml = (html) => tbodies.forEach(t => { t.innerHTML = html; });
 
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>';
+    setHtml('<tr><td colspan="6" class="text-center py-8 text-gray-500"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>');
 
     try {
         const response = await fetch('/api/admin/teacher-account-summary', {
@@ -5968,14 +6009,14 @@ async function loadNoAccountTeachers() {
         });
 
         if (response.status === 401 || response.status === 403) {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-500">Akses ditolak</td></tr>';
+            setHtml('<tr><td colspan="8" class="text-center py-8 text-gray-500">Akses ditolak</td></tr>');
             return;
         }
 
         const data = await response.json();
 
         if (data.success && data.data && data.data.length > 0) {
-            tbody.innerHTML = data.data.map(teacher => `
+            setHtml(data.data.map(teacher => `
                 <tr class="hover:bg-gray-50">
                     <td class="px-4 py-3">
                         <input type="checkbox" class="no-account-checkbox" value="${teacher.id}">
@@ -5992,20 +6033,20 @@ async function loadNoAccountTeachers() {
                         </button>
                     </td>
                 </tr>
-            `).join('');
+            `).join(''));
         } else {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-500">Semua guru sudah memiliki akun</td></tr>';
+            setHtml('<tr><td colspan="8" class="text-center py-8 text-gray-500">Semua guru sudah memiliki akun</td></tr>');
         }
     } catch (error) {
         console.error('Error loading no account teachers:', error);
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-red-500">Error memuat data</td></tr>';
+        setHtml('<tr><td colspan="8" class="text-center py-8 text-red-500">Error memuat data</td></tr>');
     }
 }
 
-function toggleSelectAllNoAccount() {
-    const selectAll = document.getElementById('selectAllNoAccount');
-    const checkboxes = document.querySelectorAll('.no-account-checkbox');
-    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+function toggleSelectAllNoAccount(source) {
+    const selectAll = source || document.getElementById('selectAllNoAccount') || document.getElementById('selectAllNoAccountModal');
+    if (!selectAll) return;
+    document.querySelectorAll('.no-account-checkbox').forEach(cb => { cb.checked = selectAll.checked; });
 }
 
 async function sendEmailToSelected() {

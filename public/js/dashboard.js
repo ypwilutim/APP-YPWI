@@ -4471,3 +4471,27 @@ function getAuthToken() {
     || (window.opener && window.opener.localStorage && window.opener.localStorage.getItem('token'))
     || (window.parent && window.parent !== window && window.parent.localStorage && window.parent.localStorage.getItem('token'));
 }
+
+function toggleMobileNavMenu() {
+    const modal = document.getElementById("mobileNavModal");
+    const toggleBtn = document.getElementById("mobileNavToggle");
+    if (!modal) return;
+
+    if (modal.classList.contains("hidden")) {
+        modal.classList.remove("hidden");
+        modal.classList.add("show");
+        setTimeout(() => {
+            modal.style.display = "flex";
+        }, 10);
+        if (toggleBtn) {
+            toggleBtn.innerHTML = `<i class="fas fa-times"></i> Menu Navigasi`;
+        }
+    } else {
+        modal.style.display = "none";
+        modal.classList.add("hidden");
+        modal.classList.remove("show");
+        if (toggleBtn) {
+            toggleBtn.innerHTML = `<i class="fas fa-bars"></i>Menu Navigasi`;
+        }
+    }
+}

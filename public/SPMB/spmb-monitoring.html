@@ -284,7 +284,7 @@
       setTimeout(() => toast.remove(), 5000);
     }
 
-    function fileUrl(p) { if (!p) return ''; const idx = p.indexOf('public/'); const rel = idx >= 0 ? p.slice(idx + 7) : p.replace(/^\/+/, ''); return '/' + rel; }
+    function fileUrl(p) { if (!p) return ''; // Jika path dimulai dengan http, ini adalah path dari server (bukan lokal) if (p.startsWith('http')) return p; const idx = p.indexOf('public/'); const rel = idx >= 0 ? p.slice(idx + 7) : p.replace(/^\/+/, ''); return '/' + rel; }
 
     function formatRupiah(num) {
       return 'Rp ' + (num || 0).toLocaleString('id-ID');

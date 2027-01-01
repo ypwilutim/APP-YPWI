@@ -267,6 +267,13 @@ app.use('/api/idcard', idcardRoutes);
 app.use('/api', chatRoutes);
 app.use('/api', notificationsRoutes);
 app.use('/api/sk-guru', skGuruRoutes);
+// Alias kompatibilitas: endpoint SK Guru tanpa prefix /sk-guru (mis. GET /api/bulk-candidates)
+app.use('/api', (req, res, next) => {
+  if (req.method === 'GET' && req.path === '/bulk-candidates') {
+    return skGuruRoutes(req, res, next);
+  }
+  next();
+});
 app.use('/api/admqu', require('./src/routes/admqu'));
 app.use('/api', kafalahRoutes);
 app.use('/api', require('./src/routes/paktaIntegritas'));
@@ -1657,6 +1664,45 @@ await ensureColumn('sk_guru', 'drive_uploaded_at', 'DATETIME DEFAULT NULL AFTER 
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `, 'sk_approval_queue');
 
+    // Pastikan tabel sk_automation_settings ada dengan id AUTO_INCREMENT
+    await ensureTable(`
+      CREATE TABLE IF NOT EXISTS sk_automation_settings (
+        id INT(11) NOT NULL AUTO_INCREMENT,
+        min_service_years INT(11) NOT NULL DEFAULT 2,
+        auto_generate_enabled TINYINT(1) NOT NULL DEFAULT 1,
+        schedule_day INT(11) NOT NULL DEFAULT 1,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        auto_generate_date VARCHAR(5) DEFAULT '01-01',
+        PRIMARY KEY (id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `, 'sk_automation_settings');
+
+    // Perbaiki tabel lama yang id-nya belum AUTO_INCREMENT (INSERT default row gagal -> settings 500)
+    try {
+      const idColumn = await db.query("SHOW COLUMNS FROM sk_automation_settings LIKE 'id'");
+      if (idColumn && idColumn[0] && !String(idColumn[0].Extra || '').toLowerCase().includes('auto_increment')) {
+        await db.query('ALTER TABLE sk_automation_settings MODIFY COLUMN id INT(11) NOT NULL AUTO_INCREMENT');
+        console.log('[MIGRATION] sk_automation_settings.id -> AUTO_INCREMENT');
+      }
+    } catch (e) {
+      console.log('[MIGRATION] sk_automation_settings auto_increment check:', e.message);
+    }
+
+    // Seed 1 baris default agar scheduler auto-generate menemukan pengaturan
+    try {
+      const skSettingsRows = await db.query('SELECT id FROM sk_automation_settings LIMIT 1');
+      if (!skSettingsRows || skSettingsRows.length === 0) {
+        await db.query(
+          'INSERT INTO sk_automation_settings (min_service_years, auto_generate_enabled, auto_generate_date) VALUES (?, ?, ?)',
+          [2, 1, '01-01']
+        );
+        console.log('[MIGRATION] Seeded sk_automation_settings default row');
+      }
+    } catch (e) {
+      console.log('[MIGRATION] sk_automation_settings seed:', e.message);
+    }
+
     // Migration: Add new columns to existing kafalah_teacher_overrides table.
     // Each column is guarded via information_schema so this is safe to run on
     // every start and on both MySQL and MariaDB (ADD COLUMN IF NOT EXISTS is
@@ -2487,6 +2533,11 @@ await ensureColumn('sk_guru', 'drive_uploaded_at', 'DATETIME DEFAULT NULL AFTER 
     });
 
     res.status(200).send('EVENT_RECEIVED');
+  });
+
+  // 404 untuk endpoint /api yang tidak dikenal: selalu JSON (bukan HTML)
+  app.use('/api', (req, res) => {
+    res.status(404).json({ success: false, message: 'Endpoint API tidak ditemukan: ' + req.method + ' ' + req.originalUrl });
   });
 
   app.use((req, res, next) => {

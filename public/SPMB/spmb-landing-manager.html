@@ -957,18 +957,15 @@
     }
 
     const DOC_SLOTS = [
-      { key: 'foto', label: 'Foto Siswa', required: true },
-      { key: 'kk', label: 'Kartu Keluarga', required: true },
-      { key: 'akta', label: 'Akta Kelahiran', required: true },
-      { key: 'ijazah', label: 'Ijazah', required: true },
-      { key: 'rapor', label: 'Rapor', required: false }
+      { key: 'foto', label: 'Foto Siswa', required: true }
     ];
 
     function dokumenRowHtml(key, label, required) {
+      const nonDeletable = key === 'foto';
       return `<div class="flex spmb-items-center gap-2 dokumen-row" data-key="${key}">
-        <input type="text" class="spmb-input flex-1 doc-label-input" value="${String(label || '').replace(/"/g, '&quot;')}" placeholder="Nama dokumen, cth: Surat Keterangan Sehat" aria-label="Label dokumen">
-        <label class="text-sm" style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><input type="checkbox" class="doc-req-input" ${required ? 'checked' : ''}> Wajib</label>
-        <button type="button" class="spmb-btn spmb-btn-icon spmb-btn-delete" onclick="removeDokumenRow(this)" aria-label="Hapus dokumen"><i class="fa-solid fa-trash-can"></i></button>
+        <input type="text" class="spmb-input flex-1 doc-label-input" value="${String(label || '').replace(/"/g, '&quot;')}" placeholder="Nama dokumen, cth: Surat Keterangan Sehat" aria-label="Label dokumen" ${nonDeletable ? 'readonly' : ''}>
+        <label class="text-sm" style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><input type="checkbox" class="doc-req-input" ${required ? 'checked' : ''} ${nonDeletable ? 'disabled' : ''}> Wajib</label>
+        ${nonDeletable ? '' : `<button type="button" class="spmb-btn spmb-btn-icon spmb-btn-delete" onclick="removeDokumenRow(this)" aria-label="Hapus dokumen"><i class="fa-solid fa-trash-can"></i></button>`}
       </div>`;
     }
 
@@ -999,6 +996,10 @@
       const box = $('dokumenConfigList');
       const row = btn.closest('.dokumen-row');
       if (!box || !row) return;
+      if (row.dataset.key === 'foto') {
+        showToast('Foto Siswa tidak dapat dihapus (dokumen wajib).', 'warning');
+        return;
+      }
       if (box.querySelectorAll('.dokumen-row').length <= 1) {
         showToast('Minimal satu dokumen persyaratan harus ada.', 'warning');
         return;
